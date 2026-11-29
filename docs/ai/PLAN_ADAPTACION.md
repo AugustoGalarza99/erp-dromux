@@ -23,7 +23,7 @@ Detalle de nombres y valores: `supabase/base_nueva/mapa.json`. Columnas y CHECK:
 ## Controles (`npm run base:frontend`)
 - `pruebas/frontend.mjs`: contra la base local, comprueba tablas, columnas, relaciones, permisos por columna, RPC y parámetros, `can()` y que `valores.js` coincida con las restricciones.
 - `pruebas/viejos.mjs`: busca nombres y valores viejos en `src`, con lista de excepciones justificadas.
-- Límite: no prueba PostgREST; los embebidos se confirman recorriendo la app con `npm run dev:nueva`.
+- Límite: no prueba PostgREST; los embebidos se confirman recorriendo la app con `npm run dev`.
 
 ## Decisiones tomadas por defecto (el propietario puede cambiarlas)
 - Se mantienen los textos visibles actuales (p. ej. orden `pendiente` se muestra «En cola»).

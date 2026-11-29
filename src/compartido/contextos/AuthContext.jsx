@@ -123,11 +123,15 @@ export function AuthProvider({ children }) {
   const realRole = supportActive ? 'administrador' : (membership?.roles?.code ?? null);
   const companyId = membership?.company_id ?? null;
 
-  const wasSupportActive = useRef(false);
+  // El soporte terminó sin cambiar de empresa (venció o se cerró). Al cambiar de empresa ya limpia
+  // setActiveCompanyId: repetirlo acá borraba los permisos de la empresa nueva mientras se cargaban.
+  const supportCompanyId = useRef(null);
   useEffect(() => {
-    if (wasSupportActive.current && !supportActive) dropCompanyData();
-    wasSupportActive.current = supportActive;
-  }, [supportActive]);
+    if (!supportActive && supportCompanyId.current && supportCompanyId.current === companyId) {
+      dropCompanyData();
+    }
+    supportCompanyId.current = supportActive ? companyId : null;
+  }, [supportActive, companyId]);
 
   // Solo un administrador real puede mirar como otro rol, y solo dentro de la empresa donde empezó.
   const viewAsActive = Boolean(viewAs && realRole === 'administrador' && viewAs.companyId === companyId);

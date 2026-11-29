@@ -5,13 +5,17 @@ Estado: **todavía no publicar**. «No probado» nunca significa «funciona».
 ## Antes de publicar (obligatorio)
 - [x] Cambios 001–010 aplicados en la base nueva y verificados (9 huellas iguales).
 - [x] Decisiones de seguridad (tabla de abajo).
-- [ ] Cargar la cuenta de soporte y probar soporte por pantalla; repetir ingreso y salida de administrador y operario.
+- [x] Cuenta de soporte cargada y soporte probado por pantalla (29/11; se corrigió la demora al volver a la empresa propia, pendiente de commit).
+- [x] Ingreso y salida de administrador y operario repetidos (29/11).
 - [ ] Supabase: Site URL `https://erp.dromux.com` y Redirect `https://erp.dromux.com/**`.
 - [ ] Copia de respaldo (plan gratuito: manual; Pro al estar en producción).
-- [ ] Confirmar que el servidor del sitio no da error al recargar una ruta interna.
+- [x] El servidor (Hostinger) no da error al recargar una ruta interna (29/11, sitio actual).
+- [x] `.htaccess` del servidor incorporado como `public/.htaccess` (29/11; viaja en `dist/`).
+- [x] Versión 1.0.5.2 en `public/meta.json` y `updates.json` (el publicado era 1.0.4.1).
 - [ ] Commit al día y subido a GitHub.
-- [ ] Armar con `npm run build:nueva`. **No usar `npm run build`**: apunta a la base vieja.
-- [ ] Subir `dist/` a mano, guardando una copia del sitio anterior para poder volver.
+- [ ] Copia del sitio publicado descargada, para poder volver.
+- [ ] Armar con `npm run build` (desde el 29/11 usa la base nueva).
+- [ ] Subir a mano todo el contenido de `dist/`, incluido el archivo oculto `.htaccess`.
 
 ## Seguridad (revisión con Opus)
 Sin fugas entre empresas, sin costos expuestos al operario ni claves secretas en el sitio. Esquema `private` no expuesto; registro público y anónimo desactivados.
@@ -40,7 +44,7 @@ Sin revisar: gran parte de las funciones de ventas, compras y finanzas; archivos
 - PDF (texto): remito, orden de fabricación sin costos, presupuesto, orden de compra, orden de pago.
 
 ## No probado
-- Soporte en la base real; corte de internet durante un cierre; roles vendedor y compras reales.
+- Vencimiento de soporte a las 4 horas; corte de internet durante un cierre; roles vendedor y compras reales.
 - Órdenes de compra, recepciones, ventas y presupuestos con cientos de ítems en pantalla; 500 líneas.
 - Aspecto visual de los PDF (se revisó el texto) y tablet física.
 - Restaurar un respaldo, volver a la versión anterior, vigilancia de errores y responsable del piloto.

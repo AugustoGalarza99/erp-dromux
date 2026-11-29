@@ -20,3 +20,4 @@ Un renglón por cada cambio aplicado a la base real, del más nuevo al más anti
 | Fecha | Ajuste | Estado comprobado |
 |---|---|---|
 | 26/11/2026 | Registro público de usuarios desactivado | Sí (`disable_signup: true`) |
+| 29/11/2026 | Operador de soporte cargado: la cuenta administradora de «Empresa de prueba B» (`insert into private.soporte_operadores(usuario_id) select m.usuario_id from public.empresas_usuarios m join public.empresas e on e.id = m.empresa_id where e.nombre = 'Empresa de prueba B' and m.activo on conflict (usuario_id) do update set activo = true;`). Para cortar: `update private.soporte_operadores set activo = false;` | Sí (lectura: 1 operador activo, 0 sesiones) |

@@ -24,7 +24,7 @@ Medido el 26/11: 58 lecturas directas `.from()`, 168 usos de `can()`, unos 68 ar
 5. Compras, Ventas, Finanzas, Reportes (lista de precios del cliente = `ventas_clientes.lista_precio_id`; sin invitaciones; borrar `AcceptInvite.jsx`).
 6. Controlar que no quede ningún nombre ni valor viejo en `src` (búsqueda por cada valor del mapa) y compilar.
 
-Criterio de aceptación: `npm run build` OK y recorrido de todas las rutas con `npm run dev:nueva`, con alta de ítems, stock, fórmula, orden completa y remito por pantalla.
+Criterio de aceptación: `npm run build` OK y recorrido de todas las rutas con `npm run dev`, con alta de ítems, stock, fórmula, orden completa y remito por pantalla.
 
 ## Etapa B: pruebas y salida
 1. Usuario de prueba (lo crea el propietario en el panel nuevo) y empresas de prueba (al menos 2); activar módulos.

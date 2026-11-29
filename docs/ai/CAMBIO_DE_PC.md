@@ -6,8 +6,7 @@
 
 | Archivo | Para qué | ¿Imprescindible? |
 |---|---|---|
-| `.env.nueva.local` | Dirección y clave pública de la base nueva | Sí (o rehacerlo, ver abajo) |
-| `.env.local` | Lo mismo para la base vieja | No |
+| `.env.local` | Dirección y clave pública de la base nueva | Sí (o rehacerlo, ver abajo) |
 | `docs/ai/referencias/*.xlsx` | Planilla de referencia con datos reales | Solo si se va a usar |
 | `.claude/settings.local.json` | Permisos que ya aceptaste en Claude | No |
 
@@ -23,7 +22,7 @@
    ```powershell
    npm ci
    ```
-4. Poner `.env.nueva.local` en la raíz del proyecto. Si no lo tenés, crear el archivo con estas dos líneas; la clave **pública** está en Supabase → Project Settings → API Keys (nunca la `service_role` ni una `sb_secret_`):
+4. Poner `.env.local` en la raíz del proyecto. Si no lo tenés, crear el archivo con estas dos líneas; la clave **pública** está en Supabase → Project Settings → API Keys (nunca la `service_role` ni una `sb_secret_`):
    ```text
    VITE_SUPABASE_URL=https://nummzswhycklmzbgacnl.supabase.co
    VITE_SUPABASE_PUBLISHABLE_KEY=(clave publicable)
@@ -33,7 +32,7 @@
    npm run base:probar
    ```
    ```powershell
-   npm run build:nueva
+   npm run build
    ```
    `base:probar` tarda unos minutos; esperado: flujo 66/66 y cambios 661/661.
 6. Abrir Claude en esa carpeta y verificar que aparezca el conector de **Supabase** (solo lectura) con acceso al proyecto `nummzswhycklmzbgacnl`; si no, volver a conectarlo.

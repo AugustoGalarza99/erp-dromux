@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.0.5",
+    "publishedAt": "2026-11-29",
+    "title": "Sistema renovado: fabricación y remitos",
+    "changes": [
+      "Entrega y devolución de materiales y cierre desde la misma orden de fabricación.",
+      "Remitos con muchos ítems: lista paginada, sugerencias y respuesta más rápida.",
+      "Correcciones de pantalla en tablet y de fechas y textos en los documentos PDF."
+    ]
+  },
+  {
     "version": "1.0.4",
     "publishedAt": "2026-10-14",
     "title": "Limpieza segura y control de densidad",
