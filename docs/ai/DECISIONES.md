@@ -43,6 +43,16 @@ Decisión del propietario: el operario (Órdenes: ver y editar + Stock por depó
 
 ## 27/11/2026 — Baja completa de empresa
 Pedido del propietario: eliminar una empresa debe borrar todo lo asociado. Se hará después de las pruebas; diseño en `PLAN_REORGANIZACION.md`.
+30/11: EN PAUSA; el propietario no decidió si quiere poder borrar. No implementar sin nuevo pedido (plan en `PLAN_ETAPA_2_BAJA_EMPRESA.md`; el número `cambios/014` queda reservado).
+
+## 30/11/2026 — D-012 — Diseño visual
+El propietario prefiere el diseño actual y rechazó un rediseño cuadrado, de letras rectas, antiguo y oscuro. Consecuencia: no cambiar la estética sin pedido; cualquier propuesta se muestra primero en una sola pantalla (redondeada, clara y suave).
+
+## 30/11/2026 — D-013 — Semielaborados en disponibilidad y reposición
+«¿Alcanza el stock?» calcula por defecto fabricando todas las etapas, como las órdenes. Un semielaborado con fórmula activa se trata como «se fabrica». Obligar a elegir si la mercadería vuelve al anular una venta se decide al planificar Ventas.
+
+## 30/11/2026 — D-014 — Operaciones sin facturar
+Pueden registrarse operaciones todavía sin facturar (presupuestos, pedidos, remitos, comprobantes internos), todo trazable. No se construye ocultamiento al fisco ni doble contabilidad. Ventas no empieza antes de la reunión del propietario con el dueño del cliente.
 
 ## 27/11/2026 — D-011 — Alta de empresa y acceso de soporte
 Decisiones del propietario, pendientes de implementar:

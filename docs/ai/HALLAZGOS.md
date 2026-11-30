@@ -75,6 +75,18 @@ Base observada: proyecto `drcexqsewiwfhiowrgtv`, conexión de solo lectura, 20/1
 - H-012 (P2, latente, revisión crítica de 044): `create_company_invitation`/`revoke_company_invitation` siguen exigiendo solo `users:insert`/`users:delete` y `accept_company_invitation` no deja historial. Hoy NO son ejecutables por `authenticated`; antes de habilitar invitaciones (HI-003) hay que exigir administrador y auditar el alta. El historial de 044 cubre solo la interfaz (3 funciones): `create_company`, el script de operador `operaciones/asignar_usuario_empresa.sql` y el SQL directo no se registran. La FK del historial a companies es NO ACTION: borrar una empresa con eventos se rechaza (decisión de trazabilidad).
 - H-010 (P2, decisión): costos y márgenes atados al código de rol `admin`; un rol personalizado con `finance:read` no los ve.
 
+## Compras, base nueva (30/11/2026, por código; sin probar). Detalle y corrección en `PLAN_COMPRAS.md`
+| ID | Prioridad | Estado | Hallazgo |
+| --- | --- | --- | --- |
+| H-C01 | P1 | abierto, confirmado en código | No se reciben las líneas 100–200 de una orden (`sql/02b_funciones.sql:2259`) |
+| H-C02 | P1 | abierto, confirmado en código | El rol compras no puede recibir: exige `stock` crear (`sql/02b_funciones.sql:2215`, `roleTemplates.js`) |
+| H-C03 | P2 | abierto | Precios de compra y dinero visibles sin permiso de costos («Solo consulta») |
+| H-C04 | P2 | abierto | Compras no puede usar Cuentas de proveedores (exige Finanzas) |
+| H-C05 | P2 | abierto | Sin anulación de recepciones ni de pagos confirmados |
+| H-C06 | P2 | abierto | Cancelar una orden ignora borradores y anticipos; varios borradores quedan trabados |
+| H-C07 | P2 | abierto | Órdenes de compra y de pago sin logo |
+| H-C08 | P3 | hipótesis / abierto | Pago y cancelación simultáneos; centavos impagables; 2 decimales; listas grandes; escritura directa de cotizaciones |
+
 ## Hipótesis o falta de evidencia
 
 - HI-001 (P1): concurrencia e idempotencia. Las funciones usan `request_id`, bloqueos asesores y `for update`, pero no se probaron con llamadas simultáneas ni reintentos. Requiere base de pruebas.

@@ -6,6 +6,8 @@ import { Toaster } from 'sonner';
 import { queryClient } from './compartido/utilidades/queryClient';
 import { configured } from './compartido/utilidades/supabase';
 import { AuthProvider } from './compartido/contextos/AuthContext';
+// Las hojas de los módulos van antes que las globales: así lo define la cascada.
+import './compartido/estilos/modulos';
 import App from './aplicacion/App';
 import VersionMonitor from './compartido/componentes/VersionMonitor';
 import './compartido/estilos/styles.css';

@@ -1,9 +1,9 @@
-# Lista de lanzamiento — actualizada 27/11/2026
+# Lista de lanzamiento — actualizada 30/11/2026
 
-Estado: **1.0.5 publicada el 29/11 con datos de prueba; todavía no apta para datos reales** (respaldo pendiente). «No probado» nunca significa «funciona».
+Estado: **1.0.6 publicada (30/11) con datos de prueba; 1.0.7 con commit, sin publicar. Todavía no apta para datos reales** (respaldo pendiente). «No probado» nunca significa «funciona».
 
 ## Antes de publicar (obligatorio)
-- [x] Cambios 001–010 aplicados en la base nueva y verificados (9 huellas iguales).
+- [x] Cambios 001–013 aplicados en la base nueva y verificados (9 huellas iguales).
 - [x] Decisiones de seguridad (tabla de abajo).
 - [x] Cuenta de soporte cargada y soporte probado por pantalla (29/11; se corrigió la demora al volver a la empresa propia, pendiente de commit).
 - [x] Ingreso y salida de administrador y operario repetidos (29/11).

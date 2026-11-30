@@ -46,5 +46,14 @@ Estados: no revisado, inspeccionado, probado, bloqueado. Anotar funciones por fi
 | C-018 | RLS/grants/funciones ejecutables y funciones de usuarios, roles y permisos (cuerpos) | Inspeccionado (catálogo y código, solo lectura, 24/11) | `AUDITORIA_FASE2_3_2026-11-24.md` | Pendiente: 2 empresas × 3 roles en este proyecto | H-007: probar escalada con usuario `users:update`; migración 044 |
 | C-019 | Migración 043 (cierre con ajustes, estadística, índices) | Verificado por catálogo y script (validaciones, permisos y aislamiento); sin prueba de cierre con orden real | `evidencia/2026-11-24_produccion_cierre_043.md` | Pendiente: lista a–g en `verificaciones/043_comprobaciones.sql` | Recorrido Fase 1 pasos 12–18 |
 | C-020 | Migraciones 044 y 045 (solo admin, historial, catálogo de permisos) | Probado con script de suplantación: 204 casos PASAN (24/11) | `evidencia/2026-11-24_pruebas_roles_empresas.md` | Pendiente: concurrencia, soporte sin costos, recorrido real | 046 Compras |
+
+## Filas agregadas 30/11/2026 (base nueva `nummzswhycklmzbgacnl`, repo `85f6ae2` más cambios sin commit)
+| ID | Área/rutas/objetos | Estado | Evidencia | Prueba negativa o de negocio | Próximo paso |
+| --- | --- | --- | --- | --- | --- |
+| C-023 | `cambios/013`: disponibilidad por etapas y reposición | Probado en local; aplicado y verificado en la base real (4/4 controles, huellas 9 de 9) | `pruebas/niveles.mjs` 715/715; revisión Opus sin P1; pantallas con `demo@` y simuladas | Local: otra empresa, permisos sueltos, ciclo, fórmula archivada. Falta: operario en pantalla, dos usuarios a la vez | Publicar 1.0.7 |
+| C-024 | Compras: `src/modulos/compras/`, funciones, políticas y grants | Inspeccionado (código, solo lectura, Opus); NO probado | `PLAN_COMPRAS.md`; P1-1 y P1-2 confirmados en código | Pendiente: `pruebas/compras.mjs` y roles compras, vendedor, operario | Lote 1 del plan |
+| C-025 | Baja completa de empresa: tablas, claves y disparadores | Inspeccionado (código); sin implementar | `PLAN_ETAPA_2_BAJA_EMPRESA.md` | No aplica | En pausa |
+| C-026 | Carga de pantallas bajo demanda (`aplicacion/pantallas.js`) | Probado en local | Compila; `base:frontend` sin errores; reglas de estilo iguales a las anteriores; 13 pantallas en computadora | Falta: celular tras revertir el diseño, aviso de recarga ante versión nueva, sitio publicado | Verificar al publicar |
+
 - 24/11 (2): Compras 046 (preparada) y vista ver-como-rol: código revisado, sin probar en base ni arnés.
 - 24/11 (final): 046/046b/046c/047 aplicadas; Fase 1 recorrida por Claude (ver evidencia). Pendiente verificar visualmente y con usuarios no admin.

@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { precargar } from "../../aplicacion/pantallas";
+import CargaPantalla from "./CargaPantalla";
+import LimitePantalla from "./LimitePantalla";
 import {
   Building2,
   Lock,
@@ -56,6 +59,12 @@ export default function AdminLayout() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  // Al pasar o enfocar un enlace, la pantalla se empieza a descargar.
+  const anticipar = (event) => {
+    const enlace = event.target.closest?.("a[href]");
+    if (enlace) precargar(enlace.getAttribute("href"));
+  };
+
   async function switchSupportCompany(event) {
     event.preventDefault();
     if (!supportTarget || supportReason.trim().length < 8 || supportBusy)
@@ -86,7 +95,11 @@ export default function AdminLayout() {
 
   return (
     <div className={`app-shell mod-${activeModuleId} ${viewingAs ? "has-view-as" : ""}`}>
-      <aside className={`sidebar ${menuOpen ? "mobile-open" : ""}`}>
+      <aside
+        className={`sidebar ${menuOpen ? "mobile-open" : ""}`}
+        onPointerOver={anticipar}
+        onFocus={anticipar}
+      >
         <div className="sidebar-top">
           <div className="brand">
             <span className="brand-mark">D</span>
@@ -406,8 +419,12 @@ export default function AdminLayout() {
         </header>
 
         <ModuleHelp />
-        <main className="content">
-          <Outlet />
+        <main className="content" onPointerOver={anticipar} onFocus={anticipar}>
+          <LimitePantalla clave={location.pathname}>
+            <Suspense fallback={<CargaPantalla />}>
+              <Outlet />
+            </Suspense>
+          </LimitePantalla>
         </main>
         <ViewAsBar />
         <footer className="footer">

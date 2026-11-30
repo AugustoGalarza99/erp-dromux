@@ -1,8 +1,3 @@
-import ArchivesPage from "../modulos/ajustes/archivados/ArchivesPage";
-import SupplierAccountsPage from "../modulos/compras/cuentas-proveedores/SupplierAccountsPage";
-import PackagingPage from "../modulos/produccion/envases/PackagingPage";
-import ProductionStatsPage from "../modulos/produccion/estadistica/ProductionStatsPage";
-import ProductionDocumentSettings from "../modulos/ajustes/documentos-produccion/ProductionDocumentSettings";
 import { useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ArrowRight, Building2, Lock, ShieldCheck } from "lucide-react";
@@ -16,38 +11,15 @@ import {
 import Login from "../modulos/acceso/Login";
 import Dashboard from "../modulos/inicio/Dashboard";
 import AdminLayout from "../compartido/componentes/AdminLayout";
-import UsersPage from "../modulos/ajustes/usuarios/UsersPage";
-import RolesPage from "../modulos/ajustes/roles/RolesPage";
-import CatalogPage from "../modulos/ajustes/catalogos/CatalogPage";
-import ItemsPage from "../modulos/stock/items/ItemsPage";
-import ItemEditor from "../modulos/stock/items/ItemEditor";
-import StockPage from "../modulos/stock/existencias/StockPage";
-import StockOverview from "../modulos/stock/resumen/StockOverview";
-import PurchasesOverview from "../modulos/compras/resumen/PurchasesOverview";
-import PurchaseRequestsPage from "../modulos/compras/pedidos-internos/PurchaseRequestsPage";
-import ProductionOverview from "../modulos/produccion/resumen/ProductionOverview";
-import MovementsPage from "../modulos/stock/movimientos/MovementsPage";
-import DeliveryNotesPage from "../modulos/stock/remitos/DeliveryNotesPage";
-import SuppliersPage from "../modulos/compras/proveedores/SuppliersPage";
-import PurchaseOrdersPage from "../modulos/compras/ordenes-compra/PurchaseOrdersPage";
-import FormulasPage from "../modulos/produccion/formulas/FormulasPage";
-import ProductionOrdersPage from "../modulos/produccion/ordenes-fabricacion/ProductionOrdersPage";
-import ProductionPlanningPage from "../modulos/produccion/planificacion/ProductionPlanningPage";
-import ManufacturingAvailabilityPage from "../modulos/produccion/disponibilidad/ManufacturingAvailabilityPage";
-import ReplenishmentPage from "../modulos/produccion/reposicion/ReplenishmentPage";
-import CustomersPage from "../modulos/ventas/clientes/CustomersPage";
-import PriceListsPage from "../modulos/ventas/listas-precios/PriceListsPage";
-import SalesOverview from "../modulos/ventas/resumen/SalesOverview";
-import QuotesPage from "../modulos/ventas/presupuestos/QuotesPage";
-import SalesOrdersPage from "../modulos/ventas/registrar-venta/SalesOrdersPage";
-import ReceivablesPage from "../modulos/finanzas/cuentas-por-cobrar/ReceivablesPage";
-import TreasuryPage from "../modulos/finanzas/tesoreria/TreasuryPage";
-import CostsPage from "../modulos/finanzas/rentabilidad/CostsPage";
-import ReportsPage from "../modulos/reportes/ReportsPage";
-import GuidePage from "../modulos/ayuda/GuidePage";
-import ProfilePage from "../modulos/ajustes/perfil/ProfilePage";
-import UpdatesPage from "../modulos/ayuda/UpdatesPage";
-
+import {
+  ArchivesPage, CatalogPage, CostsPage, CustomersPage, DeliveryNotesPage, FormulasPage, GuidePage,
+  ItemEditor, ItemsPage, ManufacturingAvailabilityPage, MovementsPage, PackagingPage, PriceListsPage,
+  ProductionDocumentSettings, ProductionOrdersPage, ProductionOverview, ProductionPlanningPage,
+  ProductionStatsPage, ProfilePage, PurchaseOrdersPage, PurchaseRequestsPage, PurchasesOverview,
+  QuotesPage, ReceivablesPage, ReplenishmentPage, ReportsPage, RolesPage, SalesOrdersPage,
+  SalesOverview, StockOverview, StockPage, SupplierAccountsPage, SuppliersPage, TreasuryPage,
+  UpdatesPage, UsersPage,
+} from "./pantallas";
 function SetupCompany() {
   const { refresh, signOut } = useAuth();
   const [name, setName] = useState("");

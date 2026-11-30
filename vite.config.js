@@ -8,4 +8,15 @@ export default defineConfig({
   optimizeDeps: {
     include: ['jspdf', 'jspdf-autotable'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Las librerías cambian poco: en archivos propios, el navegador las conserva entre versiones.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          datos: ['@supabase/supabase-js', '@tanstack/react-query'],
+        },
+      },
+    },
+  },
 });

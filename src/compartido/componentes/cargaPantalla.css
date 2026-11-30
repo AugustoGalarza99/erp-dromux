@@ -1,0 +1,25 @@
+/* Espera de una pantalla que se está descargando: ocupa su lugar sin saltos. */
+.carga-pantalla {
+  display: grid;
+  gap: 14px;
+  min-height: 55vh;
+  align-content: start;
+}
+
+.carga-pantalla span {
+  height: 18px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #e7eef0 25%, #f5f8f9 50%, #e7eef0 75%);
+  background-size: 200% 100%;
+  animation: carga-brillo 1.2s linear infinite;
+}
+
+.carga-pantalla span:nth-of-type(2) { width: min(420px, 80%); height: 34px; }
+.carga-pantalla span:nth-of-type(3) { height: 120px; border-radius: 13px; }
+.carga-pantalla span:nth-of-type(4) { height: 220px; border-radius: 13px; }
+
+@keyframes carga-brillo { to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .carga-pantalla span { animation: none; }
+}
