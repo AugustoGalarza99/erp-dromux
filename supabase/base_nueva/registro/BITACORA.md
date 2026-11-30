@@ -4,6 +4,8 @@ Un renglón por cada cambio aplicado a la base real, del más nuevo al más anti
 
 | Aplicado | Archivo | Qué cambió | Comprobación |
 |---|---|---|---|
+| 30/11/2026 | `cambios/012_empresas_logo_documentos.sql` | Quien ve un documento puede imprimirlo con el logo de la empresa. 1 función nueva (210 en total). | 2 controles correctos en la base real; local correcto; huellas iguales (9 de 9). |
+| 30/11/2026 | `cambios/011_produccion_ordenes_por_etapas.sql` | Órdenes por etapas: al ordenar un producto se crean las de sus semielaborados; lo fabricado queda reservado para la orden madre. 3 columnas, 4 funciones nuevas. | 6 controles correctos en la base real; local `etapas.mjs` 787/787, cambios 661/661, flujo 66/66; huellas iguales (9 de 9). |
 | 27/11/2026 | `cambios/010_ajustes_funciones_cerradas.sql` | Las funciones nuevas no quedan ejecutables por cualquiera (la base real no tenía regla global previa). | Comprobación correcta en la base real; local 661/661; huellas iguales (9 de 9). |
 | 27/11/2026 | `cambios/009_soporte_nombre_visible.sql` | Lo que hace soporte se muestra como «Soporte Dromux»; el autor real no cambia. 1 función nueva. | Comprobación correcta en la base real; local 661/661; huellas iguales (9 de 9). |
 | 27/11/2026 | `cambios/008_soporte_acceso_completo.sql` | Soporte con acceso completo 4 horas, con motivo y registro; se cierra al salir. 1 función nueva. | Comprobación correcta en la base real; local 661/661; huellas iguales (9 de 9). Operador de soporte sin cargar al verificar. |

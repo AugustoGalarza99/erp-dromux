@@ -1,0 +1,32 @@
+/* Etapas de una orden: resumen y filas compactas; en pantallas angostas se apilan. */
+.production-shell .job-stages { margin: 14px 0; border: 1px solid var(--ui-line); border-radius: 10px; padding: 10px 12px; }
+.production-shell .job-stages summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--ui-ink); font-size: 13px; }
+.production-shell .job-stages progress { flex: 1 1 160px; max-width: 260px; height: 10px; accent-color: var(--module-accent); }
+.production-shell .job-stages ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.production-shell .job-stages li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--ui-line); }
+.production-shell .job-stages-name { flex: 1 1 220px; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.production-shell .job-stages-name small { display: block; color: var(--ui-muted); }
+.production-shell .job-stages-missing { color: #991b1b; font-weight: 800; }
+.production-shell .job-stages li .button { margin: 0; }
+.job-stages-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 8px; }
+.job-stages-tools > label:first-child { flex: 1 1 220px; }
+.stages-preview { margin: 12px 0; }
+.production-page label.job-stages-check,
+.production-shell label.job-stages-check,
+.stages-preview label.job-stages-check { display: flex; align-items: center; gap: 9px; }
+.job-stages-check input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; }
+
+/* Familia: la orden principal y, debajo, las etapas que se abrieron. */
+.production-family { display: grid; gap: 10px; }
+.production-family-stage { margin-left: 22px; }
+.production-shell .production-job-parent { margin: 8px 0 0; font-size: 13px; color: var(--ui-muted); }
+.production-list-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+.production-list-tools > label:first-child { flex: 1 1 260px; max-width: 420px; }
+.production-list-tools input[type="search"] { display: block; width: 100%; height: 42px; margin-top: 6px; padding: 0 11px; border: 1px solid #cfdde1; border-radius: 9px; }
+
+@media (max-width: 650px) {
+  .production-family-stage { margin-left: 8px; }
+  /* Nombre en una línea; estado y botón juntos en la siguiente, para que la lista no se haga eterna. */
+  .production-shell .job-stages-name { flex-basis: 100%; }
+  .production-shell .job-stages li .button { margin-left: auto; padding: 8px 14px; font-size: 13px; }
+}

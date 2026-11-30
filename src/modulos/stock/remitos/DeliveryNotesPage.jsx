@@ -25,6 +25,7 @@ import { listSales } from "../../ventas/compartido/sales";
 import DeliveryNoteComposer from "./DeliveryNoteComposer";
 import StockShell from "../compartido/StockShell";
 import { lotLabel, dateTimeEs } from "../../../compartido/utilidades/display";
+import { logoDocumentos } from "../../../compartido/servicios/logoDocumentos";
 import "./deliveryNotes.css";
 
 const kinds = {
@@ -149,6 +150,7 @@ export default function DeliveryNotesPage() {
         note,
         activeCompany?.name,
         job && `OF ${job.number} · ${product?.name ?? "Producto"}`,
+        await logoDocumentos(activeCompanyId),
       );
     } catch (error) {
       notifyError(error);

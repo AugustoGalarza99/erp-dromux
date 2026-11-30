@@ -1,4 +1,4 @@
-# Estado — 29/11/2026: versión 1.0.5 publicada; faltan respaldos, endurecimiento y revisar ventas/compras/finanzas
+# Estado — 30/11/2026: 1.0.6 lista en local (órdenes por etapas), falta commit y publicar; en línea sigue la 1.0.5
 
 ## Resumen en una frase
 La 1.0.5 está publicada en `erp.dromux.com` sobre la base nueva (con datos de prueba). NO está lista para datos reales: faltan respaldos y revisiones. El cliente NO usa el sistema hasta el visto bueno del propietario.
@@ -14,7 +14,6 @@ La 1.0.5 está publicada en `erp.dromux.com` sobre la base nueva (con datos de p
 Ver `CAMBIO_DE_PC.md`. Prompt: `PROMPT_PROXIMA_SESION.md` (actualizado 29/11).
 
 ## Evidencia y entorno
-- Git: base de la sesión `9c738b1` («1.0.5.0»). Cierre previsto «DromuxERP 1.0.5.1»: comprobar con `git log` al retomar.
 - Base NUEVA `nummzswhycklmzbgacnl` (desde el 29/11 en `.env.local`; conector Supabase de solo lectura). Base VIEJA `drcexqsewiwfhiowrgtv` intacta (configuración guardada en `.env.vieja.local`, sin uso); el código ya no funciona contra ella.
 - 29/11: `npm run dev` y `npm run build` usan la base nueva; se quitaron `dev:nueva` y `build:nueva`. Lo que más abajo cita esos nombres o el puerto 5174 es anterior al cambio.
 - `cambios/001`–`010` aplicados por el propietario; 27/11 `base:registro` y 9 huellas iguales (205 funciones, 81 políticas).
@@ -25,7 +24,6 @@ Ver `CAMBIO_DE_PC.md`. Prompt: `PROMPT_PROXIMA_SESION.md` (actualizado 29/11).
 ## PC nueva (revisada 29/11, `D:\Augusto\Dromux\erp-dromux`)
 - Correcto: Git al día en `037e399` («1.0.5.1»), `.env.nueva.local` (base nueva, clave publicable), conector «Supabase nuevo» en solo lectura con 9 huellas iguales, `build:nueva` (armado en carpeta temporal; sin clave `sb_secret_`). Node 22.19.0 (antes 26.13.1).
 - El propietario corrió `npm ci` y `base:probar`: flujo 66/66, cambios 661/661, 0 fallas (9 avisos del revisor estático).
-- `dist/` presente es del 24/11 y apunta a la base VIEJA: no subirlo.
 - El conector «Supabase Dromux — lectura» es la base vieja; «DromuxCRM» es otro proyecto.
 - 29/11: **soporte cargado y verificado** (1 operador activo = cuenta del propietario, única administradora de «Empresa de prueba B»).
 
@@ -44,20 +42,26 @@ Ver `CAMBIO_DE_PC.md`. Prompt: `PROMPT_PROXIMA_SESION.md` (actualizado 29/11).
 - El sitio anterior (1.0.4.1) usaba la base vieja; volver atrás = restaurar la copia de esos archivos (si el propietario la guardó).
 - `scripts/release.mjs` no admite versiones con puntos (se edita a mano).
 
-## Pendiente inmediato (en orden)
-1. **Próximo:** baja completa de empresa (diseño en `PLAN_REORGANIZACION.md`; exige respaldo previo) y ordenamiento (nombres en español por etapas, importaciones Excel, botones de eliminar). Plan con Opus y visto bueno antes de ejecutar.
-2. Protecciones: cabeceras de seguridad en `public/.htaccess` y segundo factor en Supabase/Hostinger/GitHub (no verificado).
-3. Revisión crítica (Opus) de ventas, compras y finanzas, Storage, disparadores y vistas; empezar por la venta anulada con pérdida; probar roles vendedor y compras.
-4. Después de 1 y 3: nuevas implementaciones.
+## Pendiente inmediato (orden pedido el 30/11; plan con Opus y visto bueno por etapa)
+1. **Etapa 1 hecha en local (30/11), sin aplicar, sin publicar y sin commit** (detalle: `PLAN_ETAPAS_SEMIELABORADOS.md`). Órdenes por etapas (`cambios/011`), logo en remitos (`cambios/012`), PDF de orden y remito rehechos.
+   - Probado en local: flujo 66/66, cambios 661/661, `etapas.mjs` 787/787, `base:frontend` sin errores, compila; PDF revisados a la vista; pantallas con 220 materiales y 40 etapas simuladas (computadora, 768 y 375). Revisión Opus: 1 P1 y 3 P2, corregidos y con prueba.
+   - 30/11: el propietario aplicó 011 y 012 (comprobaciones 6/6 y 2/2); registro regenerado, huellas iguales 9 de 9, `BITACORA.md` anotada.
+   - 30/11, recorrido con sesión de administrador (base real, «Empresa de prueba»): vista previa, OF 12 con etapas 13 y 14, OF 14 terminada y sus 5 kg reservados para la 12, cancelación de la 12 (canceló la 13, dejó la 14, liberó reservas); sin errores en consola. Corregido: la orden madre tomaba el color de borde de una etapa.
+   - Datos creados: fórmulas de SE-001 y SE-MASA, ítem y fórmula `PT-ETAPAS`.
+   - 30/11, operario (pantalla y servidor): ve la familia sin costos; sin «Nueva orden», cancelar ni eliminar; vista previa de etapas rechazada (403, esperado); inició, entregó y terminó OF 16 y sus 2 kg quedaron reservados para OF 15. Quedan activas OF 15 y 17 (datos de prueba).
+   - 30/11: el propietario revisó los PDF con su logo (conforme). A pedido suyo, el envasado sale solo si la orden lo lleva. Versión 1.0.6 en `meta.json` y `updates.json`; `base:frontend` sin errores; `dist/` armado con la 1.0.6 (sin claves secretas; solo base nueva).
+   - **Próximo:** confirmar commit «DromuxERP 1.0.6», subir `dist/` a Hostinger y probar en el sitio; después, etapa 2 (baja completa de empresa).
+   - Sin probar: dos usuarios a la vez sobre una familia; tiempos en la base real con volumen (local: 31 órdenes 0,7 s; remito de 110 ítems con 40 órdenes abiertas +30 %); PDF y logo con sesión real.
+   - Visto, previo: en Fórmulas, «¿Aplica factor de rendimiento?» se superpone con la unidad en pantallas angostas; contadores en plural con un solo ítem («1 insumos»).
+2. Baja completa de empresa (diseño en `PLAN_REORGANIZACION.md`; probar en local; recordar respaldo).
+3. Ordenamiento por etapas: nombres en español, importaciones Excel, botones de eliminar o archivar.
+4. Protecciones: cabeceras en `public/.htaccess` y segundo factor en Supabase/Hostinger/GitHub (no verificado).
+- Después: revisión crítica (Opus) de ventas, compras, finanzas, Storage, disparadores y vistas; empezar por la venta anulada con pérdida; roles vendedor y compras.
 - Respaldos: decisión del propietario, pasar a Pro cuando el sistema esté listo. Hasta entonces no cargar datos reales; restauración sin probar.
 - Web comercial, Instagram y posicionamiento: para el futuro (carpeta y repositorio aparte).
 
 ## Hecho el 27/11
-- Órdenes (crear, remito, entrega, devolución, cierre, cancelación), doble clic, dos usuarios a la vez: correcto.
-- Volumen: fórmula/orden de 220, remito de 110 ítems 1,3 s, cierre con 110 devoluciones 0,9 s.
-- Tablet 768/1024 simulada y texto de 5 PDF.
-- Correcciones de pantalla: remito paginado y con sugerencias, horas 24 h, orden cerrada sin «Falta», número OF en remito, fechas y tildes en PDF, frase de IVA del presupuesto, desbordes en tablet.
-- 004 topes de líneas (40 → 500/200). 005 reservas por material (evita el límite de 8 s). 006 una cuenta, una empresa. 007 envasado no se pierde. 008 soporte completo 4 h. 009 «Soporte Dromux». 010 funciones nuevas cerradas.
+- Órdenes, doble clic, dos usuarios a la vez, volumen (220 componentes; remito de 110 ítems 1,3 s), tablet simulada y texto de 5 PDF: correcto. Detalle en `LANZAMIENTO.md` y `BITACORA.md` (004–010).
 - Dos revisiones de seguridad y dos diseños con Opus; sin P0.
 
 ## Cuidados

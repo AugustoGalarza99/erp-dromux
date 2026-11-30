@@ -31,6 +31,7 @@ export default function FinishJobDialog({
   events,
   allocations = [],
   companyId,
+  pendingStages = [],
   onClose,
   onFinished,
 }) {
@@ -215,6 +216,18 @@ export default function FinishJobDialog({
     >
       {step === "form" && (
         <form className="finish-form" onSubmit={(event) => { event.preventDefault(); if (canReview) setStep("review"); }}>
+          {pendingStages.length > 0 && (
+            <p className="finish-alert" role="alert">
+              <AlertTriangle size={20} aria-hidden="true" />
+              <span>
+                <strong>Hay {pendingStages.length} etapa(s) sin terminar.</strong>{" "}
+                {pendingStages.slice(0, 8).map((stage) =>
+                  `OF ${stage.number} (${itemById.get(stage.product_id)?.name ?? "semielaborado"})`).join(", ")}
+                {pendingStages.length > 8 && ` y ${pendingStages.length - 8} más`}.
+                {" "}Podés terminar igual si usaste semielaborado que ya tenías en stock.
+              </span>
+            </p>
+          )}
           <section className="finish-block" aria-labelledby="finish-output">
             <h3 id="finish-output">1. Producto obtenido</h3>
             <div className="finish-grid">

@@ -32,9 +32,16 @@ import ProductionJobCard from "./ProductionJobCard";
 import WorkOrderOptions from "./WorkOrderOptions";
 import {
   createWorkOrder,
+  createWorkOrderWithStages,
   documentSettings,
+  previewStages,
 } from "../compartido/productionDocuments";
+import { logoDocumentos } from "../../../compartido/servicios/logoDocumentos";
+import StagesPreview from "./StagesPreview";
+import JobFamilies from "./JobFamilies";
+import { etapasDe, familiasDe, ordenActiva } from "./etapas";
 import "../compartido/production.css";
+import "./stages.css";
 
 const freshInput = (componentId = "") => ({
   rowId: crypto.randomUUID(),
@@ -230,6 +237,7 @@ export default function ProductionOrdersPage() {
   const [finishRequestId, setFinishRequestId] = useState(() =>
     crypto.randomUUID(),
   );
+  const [withStages, setWithStages] = useState(true);
 
   const itemsQuery = useQuery({
     queryKey: ["production-items-history", user?.id, activeCompanyId],
@@ -289,8 +297,39 @@ export default function ProductionOrdersPage() {
         (Number(line.quantity) * Number(quantity)) /
         Number(formula.batch_quantity),
     })) ?? [];
+  // Las etapas solo se ofrecen al dejar la orden en cola y si la fórmula lleva semielaborados.
+  const offersStages =
+    createOpen &&
+    mode === "queue" &&
+    theoretical.some(
+      (line) => byId[line.componentId]?.item_type === "semielaborado",
+    );
+  const stagesQuery = useQuery({
+    queryKey: [
+      "production-stages-preview",
+      user?.id,
+      activeCompanyId,
+      productId,
+      quantity,
+      formula?.version,
+    ],
+    queryFn: () => previewStages(activeCompanyId, productId, quantity),
+    enabled: Boolean(
+      activeCompanyId &&
+        offersStages &&
+        validQuantity(quantity) &&
+        can("produccion_ordenes", "crear"),
+    ),
+    retry: false,
+  });
+  const useStages =
+    offersStages && withStages && (stagesQuery.data?.length ?? 0) > 0;
+  // Con la casilla marcada no se crea hasta saber qué etapas corresponden.
+  const stagesBlocked =
+    offersStages && withStages && (stagesQuery.isPending || stagesQuery.isError);
 
   useEffect(() => {
+    setWithStages(true);
     setWorkOptions({ packaging: [], observations: {} });
     setProductId("");
     setWarehouseId("");
@@ -395,6 +434,7 @@ export default function ProductionOrdersPage() {
     event.preventDefault();
     if (
       busy ||
+      stagesBlocked ||
       !formula ||
       !validQuantity(quantity) ||
       !warehouseId ||
@@ -443,23 +483,28 @@ export default function ProductionOrdersPage() {
     setBusy(true);
     try {
       if (mode === "queue") {
-        await createWorkOrder(
-          activeCompanyId,
-          {
-            productId,
-            quantity,
-            warehouseId,
-            dueOn,
-            note,
-            planId,
-            workOptions,
-          },
-          requestId,
-        );
-        notifySuccess(
-          "Orden creada",
-          "Se asignó el stock libre a la orden; verificá los faltantes en Disponibilidad.",
-        );
+        const values = {
+          productId,
+          quantity,
+          warehouseId,
+          dueOn,
+          note,
+          planId,
+          workOptions,
+        };
+        if (useStages) {
+          await createWorkOrderWithStages(activeCompanyId, values, requestId);
+          notifySuccess(
+            `${stagesQuery.data.length + 1} órdenes creadas`,
+            "La orden principal y las de sus semielaborados quedaron en cola.",
+          );
+        } else {
+          await createWorkOrder(activeCompanyId, values, requestId);
+          notifySuccess(
+            "Orden creada",
+            "Se asignó el stock libre a la orden; verificá los faltantes en Disponibilidad.",
+          );
+        }
       } else {
         await createWorkOrder(
           activeCompanyId,
@@ -515,12 +560,17 @@ export default function ProductionOrdersPage() {
     try {
       const { downloadProductionJobPdf } = await import("./productionJobPdf");
       const settings = await documentSettings(activeCompanyId);
+      const logo = await logoDocumentos(activeCompanyId);
       downloadProductionJobPdf(
         job,
         items,
         warehouses,
         activeCompany?.name,
-        settings,
+        { ...settings, logo_data: logo },
+        {
+          stages: etapasDe(job, jobs),
+          parent: jobs.find((entry) => entry.id === job.parent_id),
+        },
       );
     } catch (error) {
       notifyError(error);
@@ -532,6 +582,7 @@ export default function ProductionOrdersPage() {
     can("produccion_ordenes", "crear") &&
     (mode === "queue" || can("stock", "crear")) &&
     !busy &&
+    !stagesBlocked &&
     !!formula &&
     validQuantity(quantity) &&
     !!warehouseId &&
@@ -539,15 +590,39 @@ export default function ProductionOrdersPage() {
       (plan?.status === "planificado" &&
         !planTaken &&
         formula.version === plan.formula_version));
-  const activeJobs = jobs.filter((job) =>
-    ["pendiente", "en_proceso"].includes(job.status),
+  const activeJobs = jobs.filter(ordenActiva);
+  const closedJobs = jobs.filter((job) => !ordenActiva(job));
+  // Una familia sigue activa mientras alguna de sus órdenes tenga trabajo pendiente.
+  const families = familiasDe(jobs);
+  const activeFamilies = families.filter((family) =>
+    family.ordenes.some(ordenActiva),
   );
-  const closedJobs = jobs.filter((job) =>
-    ["terminada", "cancelada"].includes(job.status),
+  const closedFamilies = families.filter(
+    (family) => !family.ordenes.some(ordenActiva),
   );
   const historicRuns = (runsQuery.data ?? []).filter(
     (run) => !jobs.some((job) => job.run_id === run.id),
   );
+
+  function renderJob(job, stagesProps) {
+    return (
+      <ProductionJobCard
+        job={job}
+        items={items}
+        warehouses={warehouses}
+        allocations={(locationsQuery.data ?? []).filter(
+          (row) => row.job_id === job.id,
+        )}
+        remitos={(deliveryQuery.data ?? []).filter(
+          (note) => note.job_id === job.id,
+        )}
+        jobs={jobs}
+        {...stagesProps}
+        onUpdated={refresh}
+        onPrint={printJob}
+      />
+    );
+  }
 
   return (
     <ProductionShell
@@ -616,53 +691,34 @@ export default function ProductionOrdersPage() {
           No hay procesos activos. Creá una orden para comenzar.
         </p>
       )}
-      {activeJobs.map((job) => (
-        <div
-          key={job.id}
-          id={`job-${job.id}`}
-          className={job.id === focusJob ? "production-job-focused" : ""}
-        >
-          <ProductionJobCard
-            job={job}
-            items={items}
-            warehouses={warehouses}
-            allocations={(locationsQuery.data ?? []).filter(
-              (row) => row.job_id === job.id,
-            )}
-            remitos={(deliveryQuery.data ?? []).filter(
-              (note) => note.job_id === job.id,
-            )}
-            onUpdated={refresh}
-            onPrint={printJob}
-          />
-        </div>
-      ))}
-      {!!closedJobs.length && (
+      <JobFamilies
+        key={`activas-${activeCompanyId}`}
+        families={activeFamilies}
+        jobs={jobs}
+        items={items}
+        focusJob={focusJob}
+        renderJob={renderJob}
+      />
+      {!!closedFamilies.length && (
         <details
           className="production-closed"
-          open={closedJobs.some((job) => job.id === focusJob) || undefined}
+          open={
+            closedFamilies.some((family) =>
+              family.ordenes.some((job) => job.id === focusJob),
+            ) || undefined
+          }
         >
           <summary>
             Órdenes finalizadas o canceladas ({closedJobs.length})
           </summary>
-          {closedJobs.map((job) => (
-            <div
-              key={job.id}
-              id={`job-${job.id}`}
-              className={job.id === focusJob ? "production-job-focused" : ""}
-            >
-              <ProductionJobCard
-                job={job}
-                items={items}
-                warehouses={warehouses}
-                remitos={(deliveryQuery.data ?? []).filter(
-                  (note) => note.job_id === job.id,
-                )}
-                onUpdated={refresh}
-                onPrint={printJob}
-              />
-            </div>
-          ))}
+          <JobFamilies
+            key={`cerradas-${activeCompanyId}`}
+            families={closedFamilies}
+            jobs={jobs}
+            items={items}
+            focusJob={focusJob}
+            renderJob={renderJob}
+          />
         </details>
       )}
       <ActionDialog
@@ -769,6 +825,14 @@ export default function ProductionOrdersPage() {
             </strong>{" "}
             · Factor {yieldFactor.toLocaleString("es-AR")}
           </p>
+          {offersStages && (
+            <StagesPreview
+              query={stagesQuery}
+              items={items}
+              checked={withStages}
+              onChange={setWithStages}
+            />
+          )}
           <WorkOrderOptions value={workOptions} onChange={setWorkOptions} />
           <label>
             Observaciones

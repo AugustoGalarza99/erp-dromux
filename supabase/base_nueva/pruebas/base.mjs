@@ -6,7 +6,8 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 
 const sql = fileURLToPath(new URL('../sql', import.meta.url));
 
-export async function crearBase({ mostrar = true } = {}) {
+// «hasta»: número del último cambio a cargar (por ejemplo '010'); sin él, se cargan todos.
+export async function crearBase({ mostrar = true, hasta = null } = {}) {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
     create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -25,7 +26,8 @@ export async function crearBase({ mostrar = true } = {}) {
     .map((nombre) => [nombre, `${sql}/${nombre}`]);
   const cambios = fileURLToPath(new URL('../cambios', import.meta.url));
   const posteriores = existsSync(cambios)
-    ? readdirSync(cambios).filter((n) => /^\d{3}_.*\.sql$/.test(n)).sort().map((n) => [n, `${cambios}/${n}`])
+    ? readdirSync(cambios).filter((n) => /^\d{3}_.*\.sql$/.test(n) && (!hasta || n.slice(0, 3) <= hasta))
+      .sort().map((n) => [n, `${cambios}/${n}`])
     : [];
   for (const [archivo, ruta] of [...inicial, ...posteriores]) {
     const texto = readFileSync(ruta, 'utf8')

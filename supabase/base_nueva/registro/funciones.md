@@ -40,6 +40,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | create_quote | Aplicación | p_company uuid, p_customer uuid, p_name text, p_tax_id text, p_email text, p_phone text, p_address text, p_valid_until date, p_note text, p_show_tax boolean, p_lines jsonb, p_request_id uuid, p_tax_included boolean | ajustes_perfiles, empresas, empresas_numeradores, stock_items, stock_unidades, ventas_clientes, ventas_precios_config, ventas_presupuestos, ventas_presupuestos_lineas |
 | create_supplier_payment_order | Aplicación | p_company uuid, p_supplier uuid, p_account uuid, p_on date, p_note text, p_reference text, p_lines jsonb, p_request uuid | compras_ordenes, compras_ordenes_lineas, compras_pagos, compras_pagos_lineas, compras_proveedores, empresas, empresas_numeradores, finanzas_cuentas, finanzas_movimientos |
 | create_treasury_account | Aplicación | p_company uuid, p_name text, p_kind text, p_opening numeric | finanzas_cuentas |
+| empresa_logo_documentos | Aplicación | p_empresa uuid | empresas_perfil, produccion_documentos_config |
 | end_support_session | Aplicación |  | private.soporte_sesiones |
 | erp_admin_price_list_rows | Aplicación | p_company uuid, p_list uuid, p_search text, p_filter text, p_page integer, p_page_size integer | ventas_listas_precios, ventas_precios_config |
 | erp_admin_product_costs | Aplicación | p_company uuid, p_search text |  |
@@ -88,6 +89,9 @@ _Generado por `documentar.mjs`; no editar a mano._
 | post_stock_operation | Aplicación | p_company uuid, p_item uuid, p_warehouse uuid, p_to_warehouse uuid, p_kind text, p_quantity numeric, p_note text, p_request_id uuid, p_lot_code text, p_expires_on date | empresas, produccion_ordenes, produccion_reservas_ubicaciones, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_operaciones, stock_saldos |
 | post_treasury_entry | Aplicación | p_company uuid, p_account uuid, p_kind text, p_amount numeric, p_order uuid, p_note text, p_on date, p_request uuid, p_target uuid | compras_ordenes, compras_ordenes_lineas, empresas, finanzas_cuentas, finanzas_movimientos |
 | preview_item_import | Aplicación | p_company uuid, p_rows jsonb |  |
+| produccion_cancelar_orden_con_etapas | Aplicación | p_empresa uuid, p_orden uuid, p_motivo text | produccion_ordenes, produccion_ordenes_eventos |
+| produccion_crear_orden_con_etapas | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad numeric, p_deposito uuid, p_fecha date, p_nota text, p_solicitud uuid, p_plan uuid, p_opciones jsonb | produccion_ordenes |
+| produccion_previsualizar_etapas | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad numeric | produccion_formulas, produccion_formulas_lineas |
 | production_formula_cost | Aplicación | p_company uuid, p_product uuid |  |
 | production_output_by_product | Aplicación | p_company uuid, p_from date, p_to date, p_search text, p_limit integer, p_offset integer, p_tz text | produccion_ordenes, stock_items, stock_unidades |
 | production_output_summary | Aplicación | p_company uuid, p_from date, p_to date, p_bucket text, p_product uuid, p_tz text | produccion_ordenes, stock_items, stock_unidades |
@@ -185,6 +189,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | private.price_require_cost_view | Interna | p_company uuid |  |
 | private.price_round | Interna | p numeric, p_step numeric |  |
 | private.price_write | Interna | p_company uuid, p_list uuid, p_item uuid, p_new numeric, p_method text, p_value numeric, p_cost numeric, p_keep_cost boolean, p_source text, p_reason text | ventas_listas_items, ventas_listas_items_historial, ventas_listas_items_metodo |
+| private.produccion_expandir_etapas | Interna | p_company uuid, p_lineas jsonb, p_ruta uuid[], p_nivel integer, p_madre integer, p_nodos jsonb | produccion_formulas, produccion_formulas_lineas, stock_items |
 | private.production_unit_cost | Interna | p_company uuid, p_item uuid, p_path uuid[] | produccion_formulas, produccion_formulas_lineas, stock_items |
 | private.protect_archived_activity | Interna |  |  |
 | private.protect_preferred_material_cost | Interna |  | compras_proveedores_items |
@@ -193,7 +198,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | private.quote_lines_immutable | Interna |  |  |
 | private.quotes_guard | Interna |  |  |
 | private.rebalance_production_on_event | Interna |  |  |
-| private.rebalance_production_reservations | Interna | p_company uuid | produccion_ordenes, produccion_ordenes_eventos, produccion_ordenes_reservas, produccion_reservas_ubicaciones, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_saldos |
+| private.rebalance_production_reservations | Interna | p_company uuid | produccion_ordenes, produccion_ordenes_reservas, produccion_reservas_ubicaciones |
 | private.rebalance_production_reservations_item | Interna | p_company uuid, p_item uuid | produccion_ordenes, produccion_ordenes_eventos, produccion_ordenes_reservas, produccion_reservas_ubicaciones, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_saldos |
 | private.refresh_fx_costs | Interna |  | compras_proveedores_items, stock_items |
 | private.refresh_quote_cost | Interna |  |  |

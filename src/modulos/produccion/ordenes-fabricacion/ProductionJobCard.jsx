@@ -35,6 +35,9 @@ import {
   returnProductionMaterial,
   startProductionJob,
 } from "../compartido/production";
+import { cancelJobWithStages } from "../compartido/productionDocuments";
+import JobStages from "./JobStages";
+import { ordenActiva } from "./etapas";
 
 const defaultIssue = () => ({
   componentId: "",
@@ -59,6 +62,10 @@ export default function ProductionJobCard({
   warehouses,
   allocations = [],
   remitos = [],
+  jobs = [],
+  stages = [],
+  openedStages,
+  onToggleStage,
   onUpdated,
   onPrint,
 }) {
@@ -300,15 +307,47 @@ export default function ProductionJobCard({
     }
   }
 
+  // Etapas sin cancelar: al cancelar esta orden hay que resolver qué pasa con ellas.
+  const hasLiveStages = jobs.some(
+    (entry) => entry.parent_id === job.id && entry.status !== "cancelada",
+  );
+  const pendingStages = jobs.filter(
+    (entry) => entry.parent_id === job.id && ordenActiva(entry),
+  );
+  // Una orden ya cerrada puede haber dejado etapas en cola que siguen reservando material.
+  const hasQueuedStages = pendingStages.some(
+    (entry) =>
+      entry.status === "pendiente" && !entry.production_job_events?.length,
+  );
+
   async function cancel(event) {
     event.preventDefault();
     if (cancelReason.trim().length < 5 || busy) return;
     setBusy(true);
     try {
-      await cancelProductionJob(activeCompanyId, job.id, cancelReason);
-      setAction(null);
-      await onUpdated();
-      notifySuccess("Orden cancelada");
+      if (hasLiveStages) {
+        const result = await cancelJobWithStages(
+          activeCompanyId,
+          job.id,
+          cancelReason,
+        );
+        setAction(null);
+        await onUpdated();
+        notifySuccess(
+          ordenActiva(job) ? "Orden cancelada" : "Etapas canceladas",
+          [
+            `Etapas canceladas: ${result.cancelled}.`,
+            result.active.length
+              ? `Siguen activas porque ya se trabajó en ellas: OF ${result.active.join(", ")}.`
+              : "",
+          ].join(" "),
+        );
+      } else {
+        await cancelProductionJob(activeCompanyId, job.id, cancelReason);
+        setAction(null);
+        await onUpdated();
+        notifySuccess("Orden cancelada");
+      }
     } catch (error) {
       notifyError(error);
     } finally {
@@ -316,7 +355,7 @@ export default function ProductionJobCard({
     }
   }
 
-  const active = ["pendiente", "en_proceso"].includes(job.status);
+  const active = ordenActiva(job);
   const options = eligible.filter((item) =>
     `${item.code} ${item.name}`
       .toLowerCase()
@@ -350,6 +389,12 @@ export default function ProductionJobCard({
           }
         </span>
       </header>
+      {job.parent_number != null && (
+        <p className="production-job-parent">
+          Etapa de <strong>OF {job.parent_number}</strong>
+          {job.parent_status === "cancelada" && " (cancelada)"}
+        </p>
+      )}
       <div className="production-job-summary">
         <span>
           Planificado{" "}
@@ -386,6 +431,15 @@ export default function ProductionJobCard({
           </span>
         )}
       </div>
+      {stages.length > 0 && (
+        <JobStages
+          stages={stages}
+          jobs={jobs}
+          items={items}
+          opened={openedStages}
+          onToggle={onToggleStage}
+        />
+      )}
       <JobComponentsTable
         expected={expected}
         net={net}
@@ -484,6 +538,15 @@ export default function ProductionJobCard({
             onClick={() => setAction("cancel")}
           >
             <XCircle size={16} /> Cancelar orden
+          </button>
+        )}
+        {!active && hasQueuedStages && can("produccion_ordenes", "gestionar") && (
+          <button
+            type="button"
+            className="button outline"
+            onClick={() => setAction("cancel")}
+          >
+            <XCircle size={16} /> Cancelar etapas en cola
           </button>
         )}
       </div>
@@ -756,6 +819,7 @@ export default function ProductionJobCard({
           events={events}
           allocations={allocations}
           companyId={activeCompanyId}
+          pendingStages={pendingStages}
           onClose={() => setAction(null)}
           onFinished={async () => {
             setAction(null);
@@ -791,12 +855,26 @@ export default function ProductionJobCard({
       />
       <ActionDialog
         open={action === "cancel"}
-        title="¿Seguro que querés cancelar la orden?"
-        description="Devolvé todos los insumos pendientes antes de cancelar."
+        title={
+          active
+            ? "¿Seguro que querés cancelar la orden?"
+            : "¿Seguro que querés cancelar las etapas en cola?"
+        }
+        description={
+          active
+            ? "Devolvé todos los insumos pendientes antes de cancelar."
+            : "Esta orden ya está cerrada: solo cambian sus etapas sin material entregado."
+        }
         busy={busy}
         onClose={() => setAction(null)}
       >
         <form onSubmit={cancel}>
+          {active && hasLiveStages && (
+            <p role="note">
+              También se cancelarán sus etapas que estén en cola y sin material entregado.
+              Las que ya se estén trabajando seguirán activas y su producción quedará libre.
+            </p>
+          )}
           <label>
             Motivo de cancelación
             <textarea
@@ -820,7 +898,7 @@ export default function ProductionJobCard({
               className="button erp-confirm-danger"
               disabled={busy || cancelReason.trim().length < 5}
             >
-              Cancelar orden
+              {active ? "Cancelar orden" : "Cancelar etapas"}
             </button>
           </div>
         </form>

@@ -158,6 +158,9 @@ Seguridad por filas: produccion_formulas_lineas_read (SELECT).
 | opciones_trabajo_solicitadas | jsonb | sí | '{}'::jsonb |  | ver |
 | detalles_actualizado_en | timestamp with time zone | sí | clock_timestamp() |  | ver |
 | archivado | boolean | sí | false |  | ver |
+| orden_madre_id | uuid | no |  | → produccion_ordenes | ver |
+| orden_raiz_id | uuid | no |  | → produccion_ordenes | ver |
+| nivel | smallint | sí | 0 |  | ver |
 
 Reglas:
 - `CHECK ((cantidad_planificada > (0)::numeric))`
@@ -168,6 +171,7 @@ Reglas:
 - `UNIQUE (empresa_id, plan_id)`
 - `UNIQUE (empresa_id, solicitud_id)`
 - `CHECK ((estado = ANY (ARRAY['pendiente'::text, 'en_proceso'::text, 'terminada'::text, 'cancelada'::text])))`
+- `CHECK ((((orden_madre_id IS NULL) = (nivel = 0)) AND ((orden_madre_id IS NULL) = (orden_raiz_id IS NULL)) AND (orden_madre_id IS DISTINCT FROM id) AND ((nivel >= 0) AND (nivel <= 15))))`
 - `CHECK (((length(btrim(nota)) >= 3) AND (length(btrim(nota)) <= 400)))`
 - `UNIQUE (empresa_id, numero)`
 

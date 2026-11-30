@@ -9,6 +9,8 @@ La línea base (`../sql/`) ya está aplicada y no se edita. Todo agregado o corr
 | `deshacer/NNN_modulo_descripcion.sql` | Cómo volver atrás |
 | `comprobaciones/NNN_modulo_descripcion.sql` | Consultas de solo lectura y resultado esperado |
 
+Para volver atrás se deshace en orden inverso (primero el número más alto).
+
 Ejemplo de nombre: `001_stock_importar_saldos.sql`. El número no se repite ni se reutiliza, y un archivo ya aplicado no se modifica: se corrige con otro.
 
 ## Pasos

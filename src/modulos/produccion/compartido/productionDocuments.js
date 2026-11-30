@@ -59,6 +59,49 @@ export async function savePackaging(company, form) {
   );
 }
 
+/* La base puede no tener todavía el cambio 011: en ese caso la función nueva no existe. */
+const functionMissing = (error) =>
+  error?.code === 'PGRST202' || error?.code === '42883';
+
+/* Etapas (semielaborados) que se crearían. Devuelve null si la base aún no las admite. */
+export async function previewStages(company, product, quantity) {
+  const { data, error } = await supabase.rpc('produccion_previsualizar_etapas', {
+    p_empresa: company,
+    p_producto: product,
+    p_cantidad: quantity,
+  });
+  if (functionMissing(error)) return null;
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function createWorkOrderWithStages(company, values, request) {
+  return unwrap(
+    await supabase.rpc('produccion_crear_orden_con_etapas', {
+      p_empresa: company,
+      p_producto: values.productId,
+      p_cantidad: values.quantity,
+      p_deposito: values.warehouseId,
+      p_fecha: values.dueOn || null,
+      p_nota: values.note.trim(),
+      p_solicitud: request,
+      p_plan: values.planId || null,
+      p_opciones: values.workOptions ?? { packaging: [], observations: {} },
+    }),
+  );
+}
+
+/* Cancela la orden y sus etapas en cola sin material. Devuelve { cancelled, active: [números] }. */
+export async function cancelJobWithStages(company, job, reason) {
+  return unwrap(
+    await supabase.rpc('produccion_cancelar_orden_con_etapas', {
+      p_empresa: company,
+      p_orden: job,
+      p_motivo: reason.trim(),
+    }),
+  );
+}
+
 export async function createWorkOrder(company, values, request, finish = null) {
   return unwrap(
     await supabase.rpc('create_production_work_order', {

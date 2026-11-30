@@ -676,9 +676,10 @@
 .production-shell .production-badge.planificado { color: #5b4b8a; background: #f1eefa; border-color: #cdc3e6; }
 
 .production-shell .production-job { margin: 0; border-color: var(--ui-line); border-left: 5px solid #cbd5e1; border-radius: 14px; box-shadow: none; }
-.production-shell .production-job:has(.production-badge.en_proceso) { border-left-color: var(--module-accent); }
-.production-shell .production-job:has(.production-badge.terminada) { border-left-color: #15803d; }
-.production-shell .production-job:has(.production-badge.cancelada) { border-left-color: #94a3b8; }
+/* El color del borde sigue el estado de la orden (su encabezado), no el de sus etapas. */
+.production-shell .production-job:has(> .production-job-head > .production-badge.en_proceso) { border-left-color: var(--module-accent); }
+.production-shell .production-job:has(> .production-job-head > .production-badge.terminada) { border-left-color: #15803d; }
+.production-shell .production-job:has(> .production-job-head > .production-badge.cancelada) { border-left-color: #94a3b8; }
 .production-shell .production-job:hover { border-color: var(--module-accent); }
 .production-shell .production-job-focused .production-job { border-color: var(--module-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--module-accent) 22%, transparent); }
 .production-shell .production-job-head strong { font-size: 16px; }

@@ -90,7 +90,7 @@ export default function ProductionDocumentSettings() {
         <div>
           <span className="eyebrow">AJUSTES / PRODUCCIÓN</span>
           <h1>Documentos de producción</h1>
-          <p>Cómo se ve la hoja de fabricación (PDF): logo, código de documento y campos de control propios de tu empresa.</p>
+          <p>Cómo se ven los PDF: logo (órdenes de fabricación y remitos), código de documento y campos de control propios de tu empresa.</p>
         </div>
       </div>
       {query.error && <p className="error" role="alert">{friendlyError(query.error)}</p>}
@@ -100,7 +100,7 @@ export default function ProductionDocumentSettings() {
         <div className="docs-fields">
           <section className="settings-card">
             <h2 className="card-title">Logo</h2>
-            <p className="muted">Aparece en el encabezado del PDF. PNG, JPG o WebP de hasta 2 MB; se ajusta solo.</p>
+            <p className="muted">Aparece en el encabezado de las órdenes de fabricación y de los remitos. PNG, JPG o WebP de hasta 2 MB; se ajusta solo.</p>
             <div className="logo-box">
               {form.logo_data
                 ? <img src={form.logo_data} alt="Logo de la empresa" />

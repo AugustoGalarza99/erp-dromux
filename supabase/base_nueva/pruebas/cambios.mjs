@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { crearBase } from './base.mjs';
 
-const db = await crearBase({ mostrar: false });
+// Los cambios 001 a 010; desde el 011 se prueban aparte (etapas.mjs), porque deshacer uno
+// anterior exige haber deshecho antes los posteriores.
+const db = await crearBase({ mostrar: false, hasta: '010' });
 const [jefa, operario, ajeno, sinPermiso] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
 await db.query(`insert into auth.users(id,email,raw_user_meta_data) values
   ($1,'jefa@ejemplo.test','{"full_name":"Jefa de Prueba"}'), ($2,'operario@ejemplo.test','{}'),
