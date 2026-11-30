@@ -1,7 +1,14 @@
-# Estado — 29/11/2026: soporte, administrador y operario probados; falta dirección del sitio, hosting, respaldos y publicar
+# Estado — 29/11/2026: versión 1.0.5 publicada; faltan respaldos, endurecimiento y revisar ventas/compras/finanzas
 
 ## Resumen en una frase
-La base nueva está al día y coincide con el proyecto; órdenes, volumen, concurrencia, tablet y PDF probados. NO está publicada ni lista para producción. El cliente NO usa el sistema hasta el visto bueno del propietario.
+La 1.0.5 está publicada en `erp.dromux.com` sobre la base nueva (con datos de prueba). NO está lista para datos reales: faltan respaldos y revisiones. El cliente NO usa el sistema hasta el visto bueno del propietario.
+
+## Publicación (29/11, consulta de solo lectura, sin ingresar)
+- Commit `fd1dc9f` «DromuxERP 1.0.5», igual que `origin/main`. Nombre de commit = versión de `public/meta.json` y `updates.json`.
+- Publicado: `meta.json` y `updates.json` 1.0.5; el programa apunta solo a la base nueva, sin `sb_secret_`/`service_role` ni mapa de código; rutas internas 200; `.env`, `.git/config` y `.htaccess` responden 403.
+- `public/meta.json` del proyecto decía 1.0.5.2: igualado a lo publicado (sin commit).
+- Faltan cabeceras `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y HSTS (agregar en `public/.htaccess` y probar). Comprobado otra vez tras volver a subir el sitio: siguen sin enviarse.
+- El propietario informa (29/11): ingreso probado en el sitio publicado y direcciones cargadas en Supabase.
 
 ## Retomar en otra PC
 Ver `CAMBIO_DE_PC.md`. Prompt: `PROMPT_PROXIMA_SESION.md` (actualizado 29/11).
@@ -13,7 +20,7 @@ Ver `CAMBIO_DE_PC.md`. Prompt: `PROMPT_PROXIMA_SESION.md` (actualizado 29/11).
 - `cambios/001`–`010` aplicados por el propietario; 27/11 `base:registro` y 9 huellas iguales (205 funciones, 81 políticas).
 - Local (27/11): `base:probar` flujo 66/66 y cambios 661/661; `base:frontend` sin errores; `build:nueva` correcto.
 - **Publicar con `npm run build`**. El propietario sube a mano el contenido de `dist/` (incluido `.htaccess`) a `erp.dromux.com` (provisorio).
-- Usuarios de prueba: `demo@dromuxerp.com` (administrador) y `operario@dromuxerp.com` en «Empresa de prueba». «Empresa de prueba B» la administra la cuenta personal del propietario. Dos sesiones a la vez: `localhost:5174` y `127.0.0.1:5174`.
+- Usuarios de prueba: `demo@dromuxerp.com` (administrador) y `operario@dromuxerp.com` en «Empresa de prueba». «Empresa de prueba B» la administra la cuenta personal del propietario. Dos sesiones a la vez: `localhost:5173` y `127.0.0.1:5173`.
 
 ## PC nueva (revisada 29/11, `D:\Augusto\Dromux\erp-dromux`)
 - Correcto: Git al día en `037e399` («1.0.5.1»), `.env.nueva.local` (base nueva, clave publicable), conector «Supabase nuevo» en solo lectura con 9 huellas iguales, `build:nueva` (armado en carpeta temporal; sin clave `sb_secret_`). Node 22.19.0 (antes 26.13.1).
@@ -34,16 +41,16 @@ Ver `CAMBIO_DE_PC.md`. Prompt: `PROMPT_PROXIMA_SESION.md` (actualizado 29/11).
 ## Hosting (29/11, consulta de solo lectura a `erp.dromux.com`)
 - Hostinger (hPanel). `http` redirige a `https`; rutas internas responden 200 con la página (no hay 404 al recargar). Página sin caché.
 - `.htaccess` del servidor (pasado por el propietario) copiado sin cambios en `public/.htaccess`.
-- El sitio publicado (25/11, versión 1.0.4.1) usa la base **VIEJA**: publicar cambia la base que ven los usuarios. Volver atrás = restaurar los archivos actuales.
-- Versión preparada: 1.0.5.2. Armado de prueba en carpeta temporal: apunta solo a la base nueva, sin claves secretas, `.htaccess` idéntico. `scripts/release.mjs` no admite versiones con puntos (se editó a mano).
+- El sitio anterior (1.0.4.1) usaba la base vieja; volver atrás = restaurar la copia de esos archivos (si el propietario la guardó).
+- `scripts/release.mjs` no admite versiones con puntos (se edita a mano).
 
 ## Pendiente inmediato (en orden)
-1. Commit «1.0.5.2» (con confirmación) y subida a GitHub.
-2. Supabase (propietario): Authentication → URL Configuration: Site URL `https://erp.dromux.com`, Redirect `https://erp.dromux.com/**`. Estado no verificado.
-3. Copia del sitio actual de Hostinger.
-4. Respaldos: plan gratuito sin copias automáticas (preparar copia manual); pasa a Pro al estar en producción.
-5. Publicar solo con confirmación (lista en `LANZAMIENTO.md`).
-6. Después: baja completa de empresa (`PLAN_REORGANIZACION.md`), ordenamiento (nombres en español, importaciones Excel, botones de eliminar).
+1. **Próximo:** baja completa de empresa (diseño en `PLAN_REORGANIZACION.md`; exige respaldo previo) y ordenamiento (nombres en español por etapas, importaciones Excel, botones de eliminar). Plan con Opus y visto bueno antes de ejecutar.
+2. Protecciones: cabeceras de seguridad en `public/.htaccess` y segundo factor en Supabase/Hostinger/GitHub (no verificado).
+3. Revisión crítica (Opus) de ventas, compras y finanzas, Storage, disparadores y vistas; empezar por la venta anulada con pérdida; probar roles vendedor y compras.
+4. Después de 1 y 3: nuevas implementaciones.
+- Respaldos: decisión del propietario, pasar a Pro cuando el sistema esté listo. Hasta entonces no cargar datos reales; restauración sin probar.
+- Web comercial, Instagram y posicionamiento: para el futuro (carpeta y repositorio aparte).
 
 ## Hecho el 27/11
 - Órdenes (crear, remito, entrega, devolución, cierre, cancelación), doble clic, dos usuarios a la vez: correcto.

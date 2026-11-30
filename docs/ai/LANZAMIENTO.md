@@ -1,21 +1,22 @@
 # Lista de lanzamiento — actualizada 27/11/2026
 
-Estado: **todavía no publicar**. «No probado» nunca significa «funciona».
+Estado: **1.0.5 publicada el 29/11 con datos de prueba; todavía no apta para datos reales** (respaldo pendiente). «No probado» nunca significa «funciona».
 
 ## Antes de publicar (obligatorio)
 - [x] Cambios 001–010 aplicados en la base nueva y verificados (9 huellas iguales).
 - [x] Decisiones de seguridad (tabla de abajo).
 - [x] Cuenta de soporte cargada y soporte probado por pantalla (29/11; se corrigió la demora al volver a la empresa propia, pendiente de commit).
 - [x] Ingreso y salida de administrador y operario repetidos (29/11).
-- [ ] Supabase: Site URL `https://erp.dromux.com` y Redirect `https://erp.dromux.com/**`.
-- [ ] Copia de respaldo (plan gratuito: manual; Pro al estar en producción).
+- [x] Supabase: Site URL `https://erp.dromux.com` y Redirect `https://erp.dromux.com/**` (29/11, informado por el propietario).
+- [ ] Copia de respaldo: el propietario pasa a Pro cuando el sistema esté listo. Sin respaldo no se cargan datos reales.
 - [x] El servidor (Hostinger) no da error al recargar una ruta interna (29/11, sitio actual).
 - [x] `.htaccess` del servidor incorporado como `public/.htaccess` (29/11; viaja en `dist/`).
-- [x] Versión 1.0.5.2 en `public/meta.json` y `updates.json` (el publicado era 1.0.4.1).
-- [ ] Commit al día y subido a GitHub.
-- [ ] Copia del sitio publicado descargada, para poder volver.
-- [ ] Armar con `npm run build` (desde el 29/11 usa la base nueva).
-- [ ] Subir a mano todo el contenido de `dist/`, incluido el archivo oculto `.htaccess`.
+- [x] Versión 1.0.5 publicada y `public/meta.json` igualado (29/11; ese ajuste está sin commit).
+- [x] Commit «DromuxERP 1.0.5» subido a GitHub.
+- [ ] Copia del sitio anterior guardada, para poder volver (sin confirmar).
+- [x] Armado con `npm run build` y subido a mano; verificado sin ingresar (base nueva, `.htaccess` activo).
+- [x] Ingreso en el sitio publicado (29/11, informado por el propietario).
+- [ ] Cabeceras de seguridad en `public/.htaccess` (el sitio todavía no las envía).
 
 ## Seguridad (revisión con Opus)
 Sin fugas entre empresas, sin costos expuestos al operario ni claves secretas en el sitio. Esquema `private` no expuesto; registro público y anónimo desactivados.
