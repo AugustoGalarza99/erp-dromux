@@ -9,6 +9,7 @@ import { notifyError, notifySuccess, friendlyError } from '../../../compartido/u
 import ActionDialog from '../../../compartido/componentes/ActionDialog';
 import ProductionShell from '../compartido/ProductionShell';
 import './packaging.css';
+import { contar } from '../../../compartido/utilidades/plural';
 
 const empty = { id: '', name: '', capacity: '', unit_id: '', active: true };
 const PAGE_SIZE = 25;
@@ -163,7 +164,7 @@ export default function PackagingPage() {
 
       {count > PAGE_SIZE && (
         <nav className="mod-pager" aria-label="Paginación de presentaciones">
-          <span className="mod-pager-count">{count} presentaciones</span>
+          <span className="mod-pager-count">{contar(count, 'presentación', 'presentaciones')}</span>
           <div className="mod-pager-buttons">
             <button type="button" aria-label="Página anterior" disabled={!page}
               onClick={() => setPage(page - 1)}><ChevronLeft size={18} /></button>

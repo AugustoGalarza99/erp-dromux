@@ -11,6 +11,7 @@ import {
 } from "../compartido/production";
 import ProductionShell from "../compartido/ProductionShell";
 import "./productionStats.css";
+import { contar } from '../../../compartido/utilidades/plural';
 
 /*
  * Estadística de producción: cuánto se fabricó, en base a las órdenes TERMINADAS (cantidad real obtenida),
@@ -286,7 +287,7 @@ export default function ProductionStatsPage() {
               <ol className="stats-bars" aria-label={`Producción por ${bucketNames[bucket]}`}>
                 {buckets.map((entry, index) => (
                   <li key={entry.start}
-                    title={`${bucketLabel(entry.start, bucket)}: ${quantity(entry.actual)} ${activeUnit} en ${entry.orders} órdenes`}>
+                    title={`${bucketLabel(entry.start, bucket)}: ${quantity(entry.actual)} ${activeUnit} en ${contar(entry.orders, 'orden', 'órdenes')}`}>
                     <span className="stats-bar" style={{ height: `${peak ? Math.max(entry.actual ? 3 : 0, (entry.actual / peak) * 100) : 0}%` }} />
                     <small>{index % labelEvery === 0 ? bucketLabel(entry.start, bucket, true) : ""}</small>
                   </li>
@@ -321,7 +322,7 @@ export default function ProductionStatsPage() {
                   </tbody>
                 </table>
               </div>
-              <ListPager pager={detail} noun="períodos" sizes={[12, 24, 48]} />
+              <ListPager pager={detail} noun={["período", "períodos"]} sizes={[12, 24, 48]} />
             </>
           )}
         </section>

@@ -20,6 +20,7 @@ import { listDeliveryNotes } from "../remitos/deliveryNotes";
 import { listStockMovements } from "../compartido/stock";
 import { formatQuantity } from "../compartido/stockNumber";
 import StockShell from "../compartido/StockShell";
+import { contar } from '../../../compartido/utilidades/plural';
 
 const movementKinds = {
   ingreso: ["Entrada", ArrowDownToLine],
@@ -101,7 +102,7 @@ export default function StockOverview() {
 
   const cards = [
     canItems && { key: "items", label: "Ítems activos", value: show(total), icon: Boxes,
-      note: others == null ? "" : `${show(raw)} materias primas · ${show(finished)} productos · ${others} otros`,
+      note: others == null ? "" : `${contar(show(raw), 'materia prima', 'materias primas')} · ${contar(show(finished), 'producto', 'productos')} · ${contar(others, 'otro', 'otros')}`,
       to: "/inventory/items" },
     canStock && canItems && { key: "low", label: "Bajo el mínimo", icon: AlertTriangle,
       value: show(lowStock), warn: Number(lowStock) > 0,
@@ -203,7 +204,7 @@ export default function StockOverview() {
                 <span className="movement-icon"><Truck size={17} aria-hidden="true" /></span>
                 <span className="stock-line-text">
                   <strong>Remito Nº {note.number} · {note.recipient}</strong>
-                  <small>{new Date(note.created_at).toLocaleDateString("es-AR")} · {note.delivery_note_lines?.length ?? 0} ítems</small>
+                  <small>{new Date(note.created_at).toLocaleDateString("es-AR")} · {contar(note.delivery_note_lines?.length ?? 0, 'ítem', 'ítems')}</small>
                 </span>
                 <span className={`delivery-status ${note.status}`}>
                   {note.status === "anulado" ? "Anulado" : "Entregado"}

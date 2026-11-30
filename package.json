@@ -8,7 +8,7 @@
     "build": "vite build",
     "release": "node scripts/release.mjs",
     "preview": "vite preview",
-    "base:probar": "node supabase/base_nueva/pruebas/cargar.mjs && node supabase/base_nueva/pruebas/revisar.mjs && node supabase/base_nueva/pruebas/flujo.mjs && node supabase/base_nueva/pruebas/cambios.mjs && node supabase/base_nueva/pruebas/etapas.mjs",
+    "base:probar": "node supabase/base_nueva/pruebas/cargar.mjs && node supabase/base_nueva/pruebas/revisar.mjs && node supabase/base_nueva/pruebas/flujo.mjs && node supabase/base_nueva/pruebas/cambios.mjs && node supabase/base_nueva/pruebas/etapas.mjs && node supabase/base_nueva/pruebas/niveles.mjs",
     "base:frontend": "node supabase/base_nueva/pruebas/frontend.mjs && node supabase/base_nueva/pruebas/viejos.mjs",
     "base:registro": "node supabase/base_nueva/registro/documentar.mjs"
   },

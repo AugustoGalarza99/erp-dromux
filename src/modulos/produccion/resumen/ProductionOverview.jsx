@@ -16,16 +16,15 @@ import { useAuth } from "../../../compartido/contextos/AuthContext";
 import { supabase } from "../../../compartido/utilidades/supabase";
 import { friendlyError } from "../../../compartido/utilidades/notifications";
 import { dateEs } from "../../../compartido/utilidades/display";
-import { getReplenishmentForecast } from "../reposicion/replenishment";
+import { getReplenishmentForecast, seFabrica } from "../reposicion/replenishment";
 import ProductionShell from "../compartido/ProductionShell";
+import { contar as plural } from '../../../compartido/utilidades/plural';
 
 const rpc = async (name, companyId) => {
   const { data, error } = await supabase.rpc(name, { p_company: companyId });
   if (error) throw error;
   return data;
 };
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-
 /* Resumen de Producción: qué se está fabricando, qué falta y qué hay que decidir hoy. */
 export default function ProductionOverview() {
   const { activeCompanyId, user, can } = useAuth();
@@ -62,7 +61,9 @@ export default function ProductionOverview() {
   const shortages = (forecast.data ?? [])
     .filter((row) => row.alert_level === "critical" || row.alert_level === "warning")
     .sort((a, b) => Number(a.days_left ?? 9999) - Number(b.days_left ?? 9999));
-  const critical = shortages.filter((row) => row.alert_level === "critical");
+  const urgentRows = shortages.filter((row) => row.alert_level === "critical");
+  const critical = urgentRows.filter((row) => !seFabrica(row));
+  const toMake = urgentRows.filter(seFabrica);
   const loading = jobs.isPending || summary.isPending;
   const error = jobs.error || summary.error || forecast.error;
 
@@ -79,6 +80,13 @@ export default function ProductionOverview() {
       key: "short", level: "urgent", icon: AlertOctagon, to: "/production/replenishment",
       title: plural(critical.length, "material se agota pronto", "materiales se agotan pronto"),
       ask: `Revisá qué comprar: ${critical.slice(0, 3).map((row) => row.item_name).join(", ")}${critical.length > 3 ? "…" : ""}.`,
+    });
+  }
+  if (toMake.length > 0) {
+    decisions.push({
+      key: "make", level: "urgent", icon: Factory, to: "/production/replenishment",
+      title: plural(toMake.length, "semielaborado por fabricar", "semielaborados por fabricar"),
+      ask: `Creá las órdenes: ${toMake.slice(0, 3).map((row) => row.item_name).join(", ")}${toMake.length > 3 ? "…" : ""}.`,
     });
   }
   if (queued > 0 && inProgress === 0) {
@@ -199,8 +207,8 @@ export default function ProductionOverview() {
               <span className="mod-line-text">
                 <strong>{row.item_name}</strong>
                 <small>
-                  {row.days_left != null ? `Alcanza para ~${Math.max(0, Math.round(Number(row.days_left)))} días` : "Sin consumo registrado"}
-                  {row.supplier_name ? ` · ${row.supplier_name}` : ""}
+                  {row.days_left != null ? `Alcanza para ~${plural(Math.max(0, Math.round(Number(row.days_left))), "día", "días")}` : "Sin consumo registrado"}
+                  {seFabrica(row) ? " · Se fabrica" : row.supplier_name ? ` · ${row.supplier_name}` : ""}
                 </small>
               </span>
               <span className={`mod-chip ${row.alert_level === "critical" ? "is-urgent" : ""}`}>

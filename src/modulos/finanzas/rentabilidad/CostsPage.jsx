@@ -8,6 +8,7 @@ import { getSalesProfitSummary, listProductCosts } from '../../../compartido/ser
 import { saveSalePrice } from '../../ventas/compartido/sales';
 import SalesProfitTable from './SalesProfitTable';
 import '../compartido/financeExtra.css';
+import { contar } from '../../../compartido/utilidades/plural';
 
 const ars = (value) => value == null ? 'Pendiente' : Number(value).toLocaleString('es-AR', {
   style: 'currency', currency: 'ARS',
@@ -116,7 +117,7 @@ export default function CostsPage() {
           <article className="finance-extra-account">
             <small>GANANCIA BRUTA IDENTIFICADA</small>
             <strong>{ars(profitQuery.data.estimated_profit)}</strong>
-            <span>{profitQuery.data.missing_lines} productos sin costo excluidos</span>
+            <span>{contar(profitQuery.data.missing_lines, 'producto sin costo excluido', 'productos sin costo excluidos')}</span>
           </article>
           </div>
         </>

@@ -16,6 +16,7 @@ import StockShell from '../compartido/StockShell';
 import { dateEs, lotLabel } from '../../../compartido/utilidades/display';
 import { formatQuantity, isAtOrBelow } from '../compartido/stockNumber';
 import '../compartido/stock.css';
+import { contar } from '../../../compartido/utilidades/plural';
 
 export default function StockPage() {
   const { activeCompanyId, user, can } = useAuth();
@@ -149,14 +150,14 @@ export default function StockPage() {
                   <span className="stock-row-total">
                     <strong>{row.infinite_stock ? '∞' : `${formatQuantity(row.total_quantity)} ${row.unit_symbol}`}</strong>
                     <small className={low ? 'low' : ''}>
-                      {row.infinite_stock ? 'Sin control de existencias' : low ? 'En mínimo' : `${row.warehouse_count} depósitos`}
+                      {row.infinite_stock ? 'Sin control de existencias' : low ? 'En mínimo' : contar(row.warehouse_count, 'depósito', 'depósitos')}
                     </small>
                   </span>
                 </button>
               );
             })}
             <div className="stock-pagination">
-              <span>{count} ítems · página {page + 1} de {pages}</span>
+              <span>{contar(count, 'ítem', 'ítems')} · página {page + 1} de {pages}</span>
               <div>
                 <button
                   aria-label="Página anterior"

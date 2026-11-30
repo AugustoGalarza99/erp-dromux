@@ -13,6 +13,7 @@ import { LINE_LIMITS } from '../../../compartido/utilidades/limits';
 import ListPager, { usePagedList } from '../../../compartido/componentes/ListPager';
 import '../../../compartido/componentes/moduleShell.css';
 import './deliveryNotes.css';
+import { contar } from '../../../compartido/utilidades/plural';
 
 const newLine = (itemId = '', quantity = '', warehouseId = '', lotCode = '') => ({
   key: crypto.randomUUID(),
@@ -603,7 +604,7 @@ export default function DeliveryNoteComposer({
       {kind !== 'venta' && lines.length > linePager.size && (
         <div className="delivery-lines-summary">
           <p>
-            <strong>{lines.length} ítems</strong>
+            <strong>{contar(lines.length, 'ítem', 'ítems')}</strong>
             {withoutWarehouse > 0 && ` · ${withoutWarehouse} sin depósito elegido`}
           </p>
           {withoutWarehouse > 0 && (
@@ -635,7 +636,7 @@ export default function DeliveryNoteComposer({
           />
         ))}
       {kind !== 'venta' && lines.length > linePager.size && (
-        <ListPager pager={linePager} noun="ítems" sizes={[10, 25, 50]} />
+        <ListPager pager={linePager} noun={["ítem", "ítems"]} sizes={[10, 25, 50]} />
       )}
       {kind !== 'venta' && (
         <button
@@ -669,7 +670,7 @@ export default function DeliveryNoteComposer({
             ))}
           </ul>
           {reviewRows.length > reviewPager.size && (
-            <ListPager pager={reviewPager} noun="ítems" sizes={[25, 50, 100]} />
+            <ListPager pager={reviewPager} noun={["ítem", "ítems"]} sizes={[25, 50, 100]} />
           )}
           <p className="delivery-review-effect">
             {kind === 'venta'

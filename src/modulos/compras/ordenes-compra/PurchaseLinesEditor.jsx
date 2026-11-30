@@ -254,7 +254,7 @@ export default function PurchaseLinesEditor({
           </table>
         </div>
       )}
-      <ListPager pager={pager} noun="ítems" sizes={[15, 30, 60]} />
+      <ListPager pager={pager} noun={["ítem", "ítems"]} sizes={[15, 30, 60]} />
     </div>
   );
 }

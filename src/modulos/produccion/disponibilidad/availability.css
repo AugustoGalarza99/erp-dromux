@@ -1,4 +1,6 @@
-.manufacturing-availability { display: grid; gap: 22px; }
+/* La columna no crece con la tabla: en pantallas angostas la tabla se desplaza dentro de su caja. */
+.manufacturing-availability { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.manufacturing-availability > * { min-width: 0; }
 .manufacturing-availability .page-head p { color: #4e6570; }
 .manufacturing-check { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(155px, .6fr) auto; gap: 15px; align-items: end; padding: 23px; background: #fff; border: 1px solid #d9e6e7; border-radius: 16px; box-shadow: 0 10px 24px #12354009; }
 .manufacturing-check label { min-width: 0; display: grid; gap: 7px; font-size: 13px; font-weight: 700; color: #2a424f; }
@@ -20,6 +22,13 @@
 .manufacturing-slots summary { cursor: pointer; font-weight: 700; }
 .manufacturing-slots small { line-height: 1.5; }
 .manufacturing-note { color: #4c6570; font-size: 12px; line-height: 1.65; }
+.manufacturing-mode { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 10px; margin: 0 0 16px; padding: 0; border: 0; }
+.manufacturing-mode legend { margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 800; color: #2a424f; }
+.manufacturing-mode label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid #d9e6e7; border-radius: 10px; cursor: pointer; }
+.manufacturing-mode label:has(input:checked) { border-color: #168b81; background: #f1f9f8; }
+.manufacturing-mode input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: #118577; }
+.manufacturing-mode span { display: grid; gap: 3px; font-size: 13px; color: #183445; }
+.manufacturing-mode small { color: #4b6069; font-size: 12px; line-height: 1.5; }
 .manufacturing-commitments-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .manufacturing-commitments-head h2 { margin: 6px 0; font-size: 18px; }
 .manufacturing-commitments > p { margin: 7px 0 17px; color: #4e6570; font-size: 12px; line-height: 1.6; }

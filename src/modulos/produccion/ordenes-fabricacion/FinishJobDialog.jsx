@@ -369,7 +369,7 @@ export default function FinishJobDialog({
                 </tbody>
               </table>
             </div>
-            <ListPager pager={pager} noun="insumos" sizes={[10, 25, 50]} />
+            <ListPager pager={pager} noun={["insumo", "insumos"]} sizes={[10, 25, 50]} />
           </section>
 
           {tooMany && (

@@ -7,6 +7,7 @@ import { supabase } from '../../../../compartido/utilidades/supabase';
 import { mapWorkbookRows, normalizeRows, typeLabels, validateLocalRows } from './itemImportSchema';
 import { refreshSupplierData, money } from '../../../compras/compartido/supplierUi';
 import './itemImport.css';
+import { contar, segunCantidad } from '../../../../compartido/utilidades/plural';
 
 async function loadZip() {
   if (window.JSZip) return window.JSZip;
@@ -155,7 +156,7 @@ export default function ItemImport({ onClose }) {
       });
       if (importError) throw importError;
       await refreshSupplierData(queryClient);
-      notifySuccess('Importación completada', `${data} ítems creados.`);
+      notifySuccess('Importación completada', contar(data, 'ítem creado.', 'ítems creados.'));
       onClose();
     } catch (err) {
       setError(notifyError(err));
@@ -219,7 +220,7 @@ export default function ItemImport({ onClose }) {
         {rows.length > 0 && (
           <div className="item-import-preview">
             <h3>
-              <FileSpreadsheet size={17} /> {filename} · {rows.length} ítems
+              <FileSpreadsheet size={17} /> {filename} · {contar(rows.length, 'ítem', 'ítems')}
             </h3>
             {issues.length ? (
               <div role="alert" className="item-import-errors">
@@ -240,7 +241,7 @@ export default function ItemImport({ onClose }) {
             ) : (
               <>
                 <p role="status">
-                  Validación lista. Al confirmar se crean los {rows.length} ítems y sus asociaciones
+                  Validación lista. Al confirmar se {segunCantidad(rows.length, 'crea', 'crean')} {contar(rows.length, 'ítem', 'ítems')} y sus asociaciones
                   juntos. Las filas con proveedor lo dejan como principal.
                 </p>
                 <div className="item-import-table">

@@ -13,6 +13,7 @@ import {
   listPurchaseReceipts,
   receivePurchaseOrder,
 } from '../compartido/purchases';
+import { contar } from '../../../compartido/utilidades/plural';
 
 function LotFields({ companyId, userId, line, value, update, disabled }) {
   const query = useQuery({
@@ -271,7 +272,7 @@ export default function ReceiveOrderPanel({ order, onClose, onBusyChange }) {
           {pending.length > 0 && (
             <div className="receive-tools">
               <p className="mod-muted">
-                <strong>{chosen.length}</strong> de {pending.length} ítems marcados para recibir.
+                <strong>{chosen.length}</strong> de {contar(pending.length, 'ítem marcado', 'ítems marcados')} para recibir.
               </p>
               <div className="receive-tools-actions">
                 <button type="button" className="button outline" disabled={reviewRequired}
@@ -322,7 +323,7 @@ export default function ReceiveOrderPanel({ order, onClose, onBusyChange }) {
               </div>
             );
           })}
-          <ListPager pager={linesPager} noun="ítems pendientes" sizes={[10, 25, 50]} />
+          <ListPager pager={linesPager} noun={["ítem pendiente", "ítems pendientes"]} sizes={[10, 25, 50]} />
           {!pending.length && (
             <p className="purchase-muted">No quedan cantidades pendientes.</p>
           )}
@@ -380,7 +381,7 @@ export default function ReceiveOrderPanel({ order, onClose, onBusyChange }) {
             ))}
           </div>
         ))}
-        <ListPager pager={historyPager} noun="recepciones" sizes={[5, 10, 25]} />
+        <ListPager pager={historyPager} noun={["recepción", "recepciones"]} sizes={[5, 10, 25]} />
       </div>
     </section>
   );

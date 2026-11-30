@@ -31,7 +31,7 @@ function ChangesTable({ rows, currency }) {
           </tbody>
         </table>
       </div>
-      <ListPager pager={pager} noun="cambios" sizes={[10, 25, 50]} />
+      <ListPager pager={pager} noun={["cambio", "cambios"]} sizes={[10, 25, 50]} />
     </>
   );
 }

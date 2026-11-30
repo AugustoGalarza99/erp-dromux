@@ -5,6 +5,7 @@ import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { useDebouncedValue } from '../../../compartido/hooks/useDebouncedValue';
 import { friendlyError } from '../../../compartido/utilidades/notifications';
 import { listSalesProfitDetail } from '../../../compartido/servicios/costing';
+import { contar } from '../../../compartido/utilidades/plural';
 
 const today = () => new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'America/Argentina/Buenos_Aires',
@@ -57,7 +58,7 @@ export default function SalesProfitTable() {
         <div className="profit-page-summary">
           <span>En esta página: vendido <strong>{currency(pageRevenue)}</strong></span>
           <span>Costo identificado <strong>{currency(pageCost)}</strong></span>
-          {missing > 0 && <span className="finance-negative">{missing} productos sin costo</span>}
+          {missing > 0 && <span className="finance-negative">{contar(missing, 'producto sin costo', 'productos sin costo')}</span>}
         </div>
         <div className="finance-extra-table-wrap" role="region" aria-label="Detalle de rentabilidad por venta" tabIndex={0}>
           <table className="finance-extra-table profit-table">
@@ -68,7 +69,13 @@ export default function SalesProfitTable() {
             <tbody>{rows.map((row) => <tr key={row.sale_id}>
               <td><strong>Venta Nº {row.sale_number}</strong>
                 <small>{row.customer_name} · {new Date(row.sold_at).toLocaleDateString('es-AR')}</small>
-                {row.cancelled && <small className="finance-negative">Anulada</small>}
+                {row.cancelled && (
+                  <small className="finance-negative">
+                    {Number(row.known_cost) > 0
+                      ? 'Anulada · mercadería no reingresada: el costo queda como pérdida'
+                      : 'Anulada'}
+                  </small>
+                )}
               </td>
               <td>{row.product_summary}</td>
               <td>{currency(row.net_revenue)}</td>
@@ -82,7 +89,7 @@ export default function SalesProfitTable() {
           </table>
         </div>
         <nav className="profit-pagination" aria-label="Páginas de ventas">
-          <span>{total} ventas · Página {page + 1} de {Math.ceil(total / 25)}</span>
+          <span>{contar(total, 'venta', 'ventas')} · Página {page + 1} de {Math.ceil(total / 25)}</span>
           <button type="button" className="button outline" disabled={page === 0 || query.isFetching}
             onClick={() => setPage((current) => current - 1)} aria-label="Página anterior">
             <ChevronLeft size={17} /> Anterior

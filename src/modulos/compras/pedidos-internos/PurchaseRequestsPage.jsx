@@ -67,7 +67,7 @@ function RequestLines({ request }) {
           </tbody>
         </table>
       </div>
-      <ListPager pager={pager} noun="líneas" sizes={[10, 25, 50]} />
+      <ListPager pager={pager} noun={["línea", "líneas"]} sizes={[10, 25, 50]} />
     </details>
   );
 }

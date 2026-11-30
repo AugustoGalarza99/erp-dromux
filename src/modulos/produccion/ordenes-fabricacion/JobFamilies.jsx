@@ -97,7 +97,7 @@ export default function JobFamilies({ families, jobs, items, focusJob, renderJob
         <p className="production-muted">Ninguna orden coincide con la búsqueda.</p>
       )}
       {/* Agrupadas, cada fila es una orden principal con sus etapas. */}
-      <ListPager pager={pager} noun={rows.length === 1 ? "orden" : "órdenes"} sizes={[10, 25, 50]} />
+      <ListPager pager={pager} noun={["orden", "órdenes"]} sizes={[10, 25, 50]} />
     </>
   );
 }

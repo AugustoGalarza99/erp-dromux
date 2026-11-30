@@ -19,6 +19,7 @@ import { money, argentinaToday } from '../compartido/supplierUi';
 import PurchasesShell from '../compartido/PurchasesShell';
 import './supplierAccounts.css';
 import { dateEs } from '../../../compartido/utilidades/display';
+import { contar } from '../../../compartido/utilidades/plural';
 
 function Pager({ page, count, onChange }) {
   return (
@@ -301,7 +302,7 @@ export default function SupplierAccountsPage() {
                     {index + 1}. {entry.name}
                   </strong>
                   <span>{money(entry.amount)}</span>
-                  <small>{entry.receipts} recepciones</small>
+                  <small>{contar(entry.receipts, 'recepción', 'recepciones')}</small>
                 </div>
               ))}
             </article>
@@ -325,7 +326,7 @@ export default function SupplierAccountsPage() {
                   </strong>
                   <span>{money(entry.amount)}</span>
                   <small>
-                    {entry.frequency != null && `${entry.frequency} recepciones · `}
+                    {entry.frequency != null && `${contar(entry.frequency, 'recepción', 'recepciones')} · `}
                     {Number(entry.quantity).toLocaleString('es-AR', {
                       maximumFractionDigits: 6,
                     })}{' '}

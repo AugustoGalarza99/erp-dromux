@@ -193,7 +193,7 @@ export default function JobComponentsTable({
           </table>
         </div>
       )}
-      <ListPager pager={pager} noun="insumos" sizes={[15, 30, 60]} />
+      <ListPager pager={pager} noun={["insumo", "insumos"]} sizes={[15, 30, 60]} />
     </details>
   );
 }

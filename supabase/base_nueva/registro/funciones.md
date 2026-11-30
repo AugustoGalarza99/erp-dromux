@@ -60,7 +60,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | erp_public_price_list | Aplicación | p_company uuid, p_search text | stock_items, stock_unidades |
 | erp_quote_detail | Aplicación | p_company uuid, p_quote uuid | ventas_presupuestos, ventas_presupuestos_lineas |
 | erp_quotes_page | Aplicación | p_company uuid, p_search text, p_status text, p_page integer, p_size integer | ventas_presupuestos, ventas_presupuestos_lineas |
-| erp_replenishment_forecast | Aplicación | p_company uuid | compras_ordenes, compras_ordenes_lineas, compras_proveedores, compras_proveedores_items, produccion_ordenes, produccion_reservas_ubicaciones, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_movimientos, stock_saldos, stock_unidades |
+| erp_replenishment_forecast | Aplicación | p_company uuid | compras_ordenes, compras_ordenes_lineas, compras_proveedores, compras_proveedores_items, produccion_formulas, produccion_ordenes, produccion_ordenes_eventos, produccion_ordenes_reservas, produccion_reservas_ubicaciones, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_movimientos, stock_saldos, stock_unidades |
 | erp_resolve_sale_price | Aplicación | p_company uuid, p_customer uuid, p_item uuid |  |
 | erp_sale_discount_policy | Aplicación | p_company uuid | ventas_precios_config |
 | erp_sale_prices | Aplicación | p_company uuid, p_customer uuid, p_items uuid[] | stock_items, ventas_listas_precios |
@@ -91,6 +91,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | preview_item_import | Aplicación | p_company uuid, p_rows jsonb |  |
 | produccion_cancelar_orden_con_etapas | Aplicación | p_empresa uuid, p_orden uuid, p_motivo text | produccion_ordenes, produccion_ordenes_eventos |
 | produccion_crear_orden_con_etapas | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad numeric, p_deposito uuid, p_fecha date, p_nota text, p_solicitud uuid, p_plan uuid, p_opciones jsonb | produccion_ordenes |
+| produccion_disponibilidad_por_etapas | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad numeric | produccion_formulas, produccion_formulas_lineas, produccion_ordenes, produccion_reservas_ubicaciones, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_saldos, stock_unidades |
 | produccion_previsualizar_etapas | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad numeric | produccion_formulas, produccion_formulas_lineas |
 | production_formula_cost | Aplicación | p_company uuid, p_product uuid |  |
 | production_output_by_product | Aplicación | p_company uuid, p_from date, p_to date, p_search text, p_limit integer, p_offset integer, p_tz text | produccion_ordenes, stock_items, stock_unidades |

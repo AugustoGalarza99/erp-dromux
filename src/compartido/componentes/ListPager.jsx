@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { contar } from "../utilidades/plural";
 
 /*
  * Paginación en cliente para listas que pueden tener cientos de filas (D-007).
@@ -23,18 +24,20 @@ export function usePagedList(rows, { pageSize = 25, resetKey = "" } = {}) {
   return { visible, page, pages, size, setPage, setSize, total: rows.length };
 }
 
-export default function ListPager({ pager, noun = "filas", sizes = [25, 50, 100] }) {
+/* `noun` es el par [singular, plural] de lo que se está contando. */
+export default function ListPager({ pager, noun = ["fila", "filas"], sizes = [25, 50, 100] }) {
   const { page, pages, size, setPage, setSize, total } = pager;
+  const [uno, varios] = noun;
   if (total <= Math.min(...sizes)) {
-    return total ? <p className="mod-pager-count">{total} {noun}</p> : null;
+    return total ? <p className="mod-pager-count">{contar(total, uno, varios)}</p> : null;
   }
   const from = page * size + 1;
   const to = Math.min(total, page * size + size);
 
   return (
-    <nav className="mod-pager" aria-label={`Paginación de ${noun}`}>
+    <nav className="mod-pager" aria-label={`Paginación de ${varios}`}>
       <span className="mod-pager-count">
-        {from}–{to} de {total} {noun}
+        {from}–{to} de {contar(total, uno, varios)}
       </span>
       <label className="mod-pager-size">
         Por página

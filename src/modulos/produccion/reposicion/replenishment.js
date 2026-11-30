@@ -8,3 +8,6 @@ export async function getReplenishmentForecast(companyId) {
   if (error) throw error;
   return data ?? [];
 }
+
+/* Semielaborado con fórmula. Sin el cambio 013 la base no lo informa y todo se trata como compra. */
+export const seFabrica = (row) => row.accion === 'fabricar';

@@ -95,7 +95,7 @@
 }
 .production-input-row {
   align-items: center;
-  grid-template-columns: 160px 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 .production-input-row span {
   color: #556b78;
@@ -712,6 +712,8 @@
 
 .formula-form { display: grid; gap: 14px; }
 .formula-form h2 { margin: 0; }
+/* Las columnas pasan una debajo de otra cuando el formulario se angosta. */
+.formula-form .production-two-columns { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); align-items: end; }
 .formula-output { margin: 0; color: var(--ui-ink); font-size: 14px; }
 .formula-output small { color: var(--ui-muted); font-size: 12.5px; }
 .formula-lines { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--ui-line); }

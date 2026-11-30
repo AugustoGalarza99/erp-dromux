@@ -251,7 +251,7 @@ export default function FormulaLinesEditor({
           </table>
         </div>
       )}
-      <ListPager pager={pager} noun="componentes" sizes={[15, 30, 60]} />
+      <ListPager pager={pager} noun={["componente", "componentes"]} sizes={[15, 30, 60]} />
 
       {removed.length > 0 && (
         <details className="formula-removed">

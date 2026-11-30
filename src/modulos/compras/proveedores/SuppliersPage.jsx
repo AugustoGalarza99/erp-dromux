@@ -15,6 +15,7 @@ import { refreshSupplierData } from '../compartido/supplierUi';
 import PurchasesShell from '../compartido/PurchasesShell';
 import '../compartido/purchases.css';
 import '../compartido/suppliers.css';
+import { contar } from '../../../compartido/utilidades/plural';
 
 export default function SuppliersPage() {
   const { activeCompanyId, user, can } = useAuth();
@@ -123,7 +124,7 @@ export default function SuppliersPage() {
               <span className="supplier-name">
                 <strong>{supplier.name}</strong>
                 <span>{supplier.supplies_description || 'Sin descripción de lo que provee'}</span>
-                <small>{supplier.item_count} ítem(s) · Entrega habitual: {supplier.lead_time_days} días
+                <small>{contar(supplier.item_count, 'ítem', 'ítems')} · Entrega habitual: {contar(supplier.lead_time_days, 'día', 'días')}
                   {!supplier.active ? ' · Inactivo' : ''}</small>
               </span>
               <ChevronDown className={openId === supplier.id ? 'supplier-chevron open' : 'supplier-chevron'} size={19} />

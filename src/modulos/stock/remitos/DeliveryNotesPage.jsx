@@ -27,6 +27,7 @@ import StockShell from "../compartido/StockShell";
 import { lotLabel, dateTimeEs } from "../../../compartido/utilidades/display";
 import { logoDocumentos } from "../../../compartido/servicios/logoDocumentos";
 import "./deliveryNotes.css";
+import { contar } from '../../../compartido/utilidades/plural';
 
 const kinds = {
   produccion: "Para fabricación",
@@ -290,7 +291,7 @@ export default function DeliveryNotesPage() {
             )}
             <details>
               <summary>
-                {note.delivery_note_lines?.length ?? 0} ítems · Ver detalle
+                {contar(note.delivery_note_lines?.length ?? 0, 'ítem', 'ítems')} · Ver detalle
               </summary>
               <ul>
                 {[...(note.delivery_note_lines ?? [])]

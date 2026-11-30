@@ -50,7 +50,7 @@ export default function StagesPreview({ query, items, checked, onChange }) {
               );
             })}
           </ul>
-          <ListPager pager={pager} noun="etapas" sizes={[10, 25, 50]} />
+          <ListPager pager={pager} noun={["etapa", "etapas"]} sizes={[10, 25, 50]} />
         </details>
       )}
       <p className="production-muted">

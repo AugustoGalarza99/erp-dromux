@@ -17,8 +17,7 @@ import { isMissingFunction, money } from "../compartido/pricing";
 import { listAdminPriceRows, listPriceLists, listPriceRows } from "../listas-precios/priceLists";
 import { getSalesSummary } from "../compartido/sales";
 import SalesShell from "../compartido/SalesShell";
-
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+import { contar as plural } from '../../../compartido/utilidades/plural';
 
 /* Resumen de Ventas: qué se vendió, qué falta cobrar y qué precios requieren atención. */
 export default function SalesOverview() {

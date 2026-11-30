@@ -10,6 +10,7 @@ import {
 } from './catalogs';
 import { MAGNITUD_ETIQUETA } from '../../../compartido/valores';
 import './catalogs.css';
+import { contar } from '../../../compartido/utilidades/plural';
 
 const configurations = {
   unidades: {
@@ -222,7 +223,7 @@ export default function CatalogPage({ resource }) {
           ))}
 
           <div className="catalog-pagination">
-            <span>{count} registros · página {page + 1} de {totalPages}</span>
+            <span>{contar(count, 'registro', 'registros')} · página {page + 1} de {totalPages}</span>
             <div>
               <button
                 aria-label="Página anterior"

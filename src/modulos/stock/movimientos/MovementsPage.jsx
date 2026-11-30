@@ -23,6 +23,7 @@ import { formatQuantity } from '../compartido/stockNumber';
 import { findSalesByIds } from '../../ventas/compartido/sales';
 import { readableMovementNote, saleIdFromNote } from './movementLabels';
 import '../compartido/stock.css';
+import { contar } from '../../../compartido/utilidades/plural';
 
 const labels = {
   ingreso: ['Entrada', ArrowDownToLine],
@@ -268,7 +269,7 @@ export default function MovementsPage() {
           );
         })}
         <div className="stock-pagination">
-          <span>{count} movimientos · página {page + 1} de {pages}</span>
+          <span>{contar(count, 'movimiento', 'movimientos')} · página {page + 1} de {pages}</span>
           <div>
             <button
               aria-label="Página anterior"

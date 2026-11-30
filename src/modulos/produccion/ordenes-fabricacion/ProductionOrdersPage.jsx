@@ -340,6 +340,15 @@ export default function ProductionOrdersPage() {
     setFinishRequestId(crypto.randomUUID());
   }, [activeCompanyId]);
 
+  // Desde Reposición se llega con el producto y la cantidad ya elegidos.
+  useEffect(() => {
+    const sugerido = params.get("product");
+    if (planId || params.get("new") !== "1" || !sugerido) return;
+    setProductId(sugerido);
+    const cantidad = params.get("quantity");
+    if (cantidad && validQuantity(cantidad)) setQuantity(cantidad);
+  }, [params]);
+
   useEffect(() => {
     if (!plan) return;
     setProductId(plan.product_id);
@@ -924,7 +933,7 @@ export default function ProductionOrdersPage() {
                   />
                 );
               })}
-              <ListPager pager={inputsPager} noun="insumos" sizes={[10, 25, 50]} />
+              <ListPager pager={inputsPager} noun={["insumo", "insumos"]} sizes={[10, 25, 50]} />
               {formula && (
                 <button
                   type="button"

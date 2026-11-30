@@ -22,8 +22,8 @@ import { listPurchaseRequests } from "../pedidos-internos/purchaseRequests";
 import { getReplenishmentForecast } from "../../produccion/reposicion/replenishment";
 import { paymentOrders } from "../cuentas-proveedores/supplierFinance";
 import PurchasesShell from "../compartido/PurchasesShell";
+import { contar as plural } from '../../../compartido/utilidades/plural';
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const daysSince = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
 
 /* Avance de una orden: cuántas líneas ya llegaron completas. */
@@ -234,7 +234,7 @@ export default function PurchasesOverview() {
                 <span className="mod-line-text">
                   <strong>Orden Nº {order.number} · {order.supplier_name}</strong>
                   <small>
-                    {dateEs(order.created_at)} · hace {age} {age === 1 ? "día" : "días"} · {done} de {total} líneas completas
+                    {dateEs(order.created_at)} · hace {age} {age === 1 ? "día" : "días"} · {done} de {plural(total, "línea completa", "líneas completas")}
                   </small>
                 </span>
                 <span className={`mod-chip ${age >= 14 ? "is-urgent" : ""}`}>

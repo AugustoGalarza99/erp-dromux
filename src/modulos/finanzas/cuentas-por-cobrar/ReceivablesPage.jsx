@@ -11,6 +11,7 @@ import {
 import { getTreasuryBalances } from '../tesoreria/treasury';
 import { MEDIO_PAGO_ETIQUETA } from '../../../compartido/valores';
 import './receivables.css';
+import { contar } from '../../../compartido/utilidades/plural';
 
 const money = (value) => Number(value).toLocaleString('es-AR', {
   minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -204,7 +205,7 @@ export default function ReceivablesPage() {
           </span>
         </button>)}
         <div className="finance-pagination">
-          <span>{receivablesQuery.data?.count ?? 0} ventas · Página {page + 1}</span>
+          <span>{contar(receivablesQuery.data?.count ?? 0, 'venta', 'ventas')} · Página {page + 1}</span>
           <div>
             <button type="button" disabled={page === 0}
               onClick={() => { setPage((current) => current - 1); setSaleId(''); }}>Anterior</button>

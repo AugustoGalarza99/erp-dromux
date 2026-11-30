@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.7",
+    "publishedAt": "2026-11-30",
+    "title": "Materiales de todos los niveles y reposición más precisa",
+    "changes": [
+      "«¿Alcanza el stock?» puede sumar los materiales de todos los niveles, mostrando las etapas y dónde se usa cada material.",
+      "Reposición distingue lo que se compra de lo que se fabrica y permite crear la orden de un semielaborado desde la misma pantalla.",
+      "Inicio y el resumen de Producción avisan por separado lo que hay que comprar y lo que hay que fabricar.",
+      "Correcciones de textos en singular y plural, de pantallas angostas y de la explicación de ventas anuladas en Rentabilidad."
+    ]
+  },
+  {
     "version": "1.0.6",
     "publishedAt": "2026-11-30",
     "title": "Órdenes por etapas y documentos con logo",

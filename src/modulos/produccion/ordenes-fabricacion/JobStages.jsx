@@ -86,7 +86,7 @@ export default function JobStages({ stages, jobs, items, opened, onToggle }) {
         })}
       </ul>
       {!rows.length && <p className="production-muted">Ninguna etapa coincide.</p>}
-      <ListPager pager={pager} noun="etapas" sizes={[10, 25, 50]} />
+      <ListPager pager={pager} noun={["etapa", "etapas"]} sizes={[10, 25, 50]} />
     </details>
   );
 }

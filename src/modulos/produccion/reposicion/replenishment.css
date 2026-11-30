@@ -4,6 +4,8 @@
 .replenishment-level.warning { border-color: #f1c58a; background: #fff4e5; color: #92400e; }
 .replenishment-level.critical { border-color: #e3a3a3; background: #fff1f1; color: #991b1b; }
 .replenishment-lead { color: var(--ui-muted); }
+.replenishment-making { display: block; font-size: 12px; }
+.replenishment-made { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #e8f1fb; color: #1e4f85; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .replenishment-buy { min-height: 38px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
 .replenishment-method { padding: 12px 14px; border: 1px solid var(--ui-line); border-radius: 11px; background: #f7fafa; color: var(--ui-ink); font-size: 13px; line-height: 1.6; }
 .replenishment-method summary { cursor: pointer; color: var(--module-accent); font-weight: 800; }

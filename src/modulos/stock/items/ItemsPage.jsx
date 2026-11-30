@@ -21,6 +21,7 @@ import ItemImport from "./importacion/ItemImport";
 import StockShell from "../compartido/StockShell";
 import { itemTypeLabels } from "./itemTypes";
 import "./items.css";
+import { contar } from '../../../compartido/utilidades/plural';
 
 const typeLabels = itemTypeLabels;
 
@@ -217,7 +218,7 @@ export default function ItemsPage() {
           ))}
 
           <div className="items-pagination">
-            <span>{count} ítems · página {page + 1} de {pages}</span>
+            <span>{contar(count, 'ítem', 'ítems')} · página {page + 1} de {pages}</span>
             <div>
               <button
                 type="button"

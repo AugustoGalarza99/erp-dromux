@@ -9,12 +9,12 @@ import { useAuth } from '../../compartido/contextos/AuthContext';
 import { supabase } from '../../compartido/utilidades/supabase';
 import { friendlyError } from '../../compartido/utilidades/notifications';
 import { money } from '../compras/compartido/supplierUi';
-import { getReplenishmentForecast } from '../produccion/reposicion/replenishment';
+import { getReplenishmentForecast, seFabrica } from '../produccion/reposicion/replenishment';
 import { getTreasuryBalances } from '../finanzas/tesoreria/treasury';
 import { useOperationalAlerts } from './avisos/useOperationalAlerts';
 import './dashboard.css';
+import { contar as plural } from '../../compartido/utilidades/plural';
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const day = (iso) => iso?.split('-').reverse().join('/');
 
 function greeting() {
@@ -69,9 +69,11 @@ export default function Dashboard() {
   const data = summary.data ?? {};
   const jobs = jobsQuery.data?.next ?? [];
   const criticalAlerts = alerts.filter((alert) => alert.severity === 'critical').length;
-  const needBuying = (forecast.data ?? [])
+  const urgentRows = (forecast.data ?? [])
     .filter((row) => row.alert_level === 'critical')
     .sort((a, b) => Number(a.days_left ?? 9999) - Number(b.days_left ?? 9999));
+  const needBuying = urgentRows.filter((row) => !seFabrica(row));
+  const needMaking = urgentRows.filter(seFabrica);
   const cash = balances.data
     ? balances.data.filter((row) => row.active !== false)
       .reduce((total, row) => total + Number(row.balance ?? 0), 0)
@@ -100,6 +102,14 @@ export default function Dashboard() {
       key: 'low', level: 'attention', icon: AlertTriangle, to: '/inventory/stock',
       title: `${plural(Number(data.low_stock), 'material bajo el mínimo', 'materiales bajo el mínimo')}`,
       ask: 'Revisá si conviene reponerlos o ajustar el mínimo.',
+    });
+  }
+  if (needMaking.length > 0) {
+    const names = needMaking.slice(0, 3).map((row) => row.item_name).join(', ');
+    decisions.push({
+      key: 'make', level: 'urgent', icon: AlertOctagon, to: '/production/replenishment',
+      title: plural(needMaking.length, 'semielaborado por fabricar', 'semielaborados por fabricar'),
+      ask: `Creá las órdenes de fabricación: ${names}${needMaking.length > 3 ? '…' : ''}.`,
     });
   }
   if (Number(data.receivables) > 0) {

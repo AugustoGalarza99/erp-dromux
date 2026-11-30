@@ -30,7 +30,7 @@ export async function saveDocumentSettings(company, form) {
   );
 }
 
-export async function packagingTypes(company, page = 0, search = '') {
+export async function packagingTypes(company, page = 0, search = '', { soloActivos = false } = {}) {
   let query = supabase
     .from('produccion_tipos_envase')
     .select('id, name:nombre, capacity:capacidad, unit_id:unidad_id, active:activo, unit:stock_unidades!produccion_tipos_envase_empresa_id_unidad_id_fkey(id,name:nombre,symbol:simbolo)', {
@@ -41,6 +41,7 @@ export async function packagingTypes(company, page = 0, search = '') {
     .order('id')
     .range(page * 25, page * 25 + 24);
   if (search.trim()) query = query.ilike('nombre', `%${search.trim()}%`);
+  if (soloActivos) query = query.eq('activo', true);
   const { data, count, error } = await query;
   if (error) throw error;
   return { rows: data ?? [], count: count ?? 0 };
@@ -73,6 +74,47 @@ export async function previewStages(company, product, quantity) {
   if (functionMissing(error)) return null;
   if (error) throw error;
   return data ?? [];
+}
+
+/*
+ * Materiales de todos los niveles, fabricando cada semielaborado como en las órdenes por etapas.
+ * Devuelve null si la base aún no tiene el cambio 013.
+ */
+export async function availabilityByStages(company, product, quantity) {
+  const { data, error } = await supabase.rpc('produccion_disponibilidad_por_etapas', {
+    p_empresa: company,
+    p_producto: product,
+    p_cantidad: quantity,
+  });
+  if (functionMissing(error)) return null;
+  if (error) throw error;
+  // Mismas claves que la consulta de la fórmula directa, para mostrarlas igual.
+  return {
+    formula_version: data.version_formula,
+    quantity: data.cantidad,
+    lines: (data.materiales ?? []).map((material) => ({
+      item_id: material.item_id,
+      item_code: material.codigo,
+      item_name: material.nombre,
+      unit_symbol: material.unidad,
+      required: material.requerido,
+      infinite_stock: material.stock_infinito,
+      physical: material.fisico,
+      usable: material.utilizable,
+      reserved: material.reservado,
+      free: material.libre,
+      locations: (material.ubicaciones ?? []).map((slot) => ({
+        warehouse_id: slot.deposito_id,
+        warehouse_name: slot.deposito,
+        lot_code: slot.lote,
+        expires_on: slot.vence,
+        physical: slot.fisico,
+        free: slot.libre,
+      })),
+      used_in: material.usado_en,
+    })),
+    stages: data.etapas ?? [],
+  };
 }
 
 export async function createWorkOrderWithStages(company, values, request) {

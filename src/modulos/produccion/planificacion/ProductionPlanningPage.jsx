@@ -280,7 +280,7 @@ export default function ProductionPlanningPage() {
                   </div>
                 );
               })}
-              <ListPager pager={requiredPager} noun="insumos" sizes={[10, 25, 50]} />
+              <ListPager pager={requiredPager} noun={["insumo", "insumos"]} sizes={[10, 25, 50]} />
               <p className="production-muted">
                 El plan todavía no reserva stock. La reserva se asigna al crear
                 la orden de fabricación; el depósito y el lote reales se eligen
@@ -410,7 +410,7 @@ export default function ProductionPlanningPage() {
               </div>
             );
           })}
-          <ListPager pager={plansPager} noun="planes" sizes={[10, 25, 50]} />
+          <ListPager pager={plansPager} noun={["plan", "planes"]} sizes={[10, 25, 50]} />
         </aside>
       </div>
       <ConfirmDeleteDialog

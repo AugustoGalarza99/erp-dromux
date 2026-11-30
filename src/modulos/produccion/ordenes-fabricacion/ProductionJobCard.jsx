@@ -38,6 +38,7 @@ import {
 import { cancelJobWithStages } from "../compartido/productionDocuments";
 import JobStages from "./JobStages";
 import { ordenActiva } from "./etapas";
+import { contar } from '../../../compartido/utilidades/plural';
 
 const defaultIssue = () => ({
   componentId: "",
@@ -551,7 +552,7 @@ export default function ProductionJobCard({
         )}
       </div>
       <details className="production-movements">
-        <summary>Historial de insumos ({events.length} movimientos)</summary>
+        <summary>Historial de insumos ({contar(events.length, 'movimiento', 'movimientos')})</summary>
         {events.length === 0 && <p>Todavía no se entregaron materiales.</p>}
         {eventsPager.visible.map((entry) => {
           const returned = events
@@ -587,7 +588,7 @@ export default function ProductionJobCard({
             </div>
           );
         })}
-        <ListPager pager={eventsPager} noun="movimientos" sizes={[10, 25, 50]} />
+        <ListPager pager={eventsPager} noun={["movimiento", "movimientos"]} sizes={[10, 25, 50]} />
       </details>
       <ActionDialog
         open={action === "remito"}

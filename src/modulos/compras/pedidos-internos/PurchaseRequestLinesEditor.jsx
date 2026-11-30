@@ -230,7 +230,7 @@ export default function PurchaseRequestLinesEditor({ companyId, userId, lines, l
           </table>
         </div>
       )}
-      <ListPager pager={pager} noun="líneas" sizes={[15, 30, 60]} />
+      <ListPager pager={pager} noun={["línea", "líneas"]} sizes={[15, 30, 60]} />
     </div>
   );
 }

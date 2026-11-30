@@ -23,6 +23,7 @@ import { formatQuantity } from "../../stock/compartido/stockNumber";
 import FormulaLinesEditor from "./FormulaLinesEditor";
 import ProductionShell from "../compartido/ProductionShell";
 import "../compartido/production.css";
+import { contar } from '../../../compartido/utilidades/plural';
 
 const normalize = (text) =>
   String(text ?? "")
@@ -394,7 +395,7 @@ export default function FormulasPage() {
                   {byId[formula.product_id]?.name ?? "Producto inactivo"}
                 </strong>
                 <small>
-                  Versión {formula.version} · {formula.production_formula_lines.length} componentes · Base{" "}
+                  Versión {formula.version} · {contar(formula.production_formula_lines.length, 'componente', 'componentes')} · Base{" "}
                   {formatQuantity(formula.batch_quantity)}
                 </small>
               </button>
@@ -408,7 +409,7 @@ export default function FormulasPage() {
               />
             </div>
           ))}
-          <ListPager pager={formulasPager} noun="fórmulas" sizes={[10, 25, 50]} />
+          <ListPager pager={formulasPager} noun={["fórmula", "fórmulas"]} sizes={[10, 25, 50]} />
           <p className="production-muted">
             Los semielaborados con fórmula toman el costo de sus componentes.
             Sin fórmula, necesitan costo de referencia.

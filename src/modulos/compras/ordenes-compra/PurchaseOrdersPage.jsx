@@ -30,6 +30,7 @@ import {
 } from '../compartido/purchases';
 import '../compartido/suppliers.css';
 import '../compartido/purchases.css';
+import { contar } from '../../../compartido/utilidades/plural';
 
 const money = (value) => Number(value || 0).toLocaleString('es-AR', {
   style: 'currency', currency: 'ARS', maximumFractionDigits: 2,
@@ -80,7 +81,7 @@ function OrderLines({ order }) {
           </tbody>
         </table>
       </div>
-      <ListPager pager={pager} noun="ítems" sizes={[10, 25, 50]} />
+      <ListPager pager={pager} noun={["ítem", "ítems"]} sizes={[10, 25, 50]} />
       {order.note && <p className="mod-muted">Nota: {order.note}</p>}
     </details>
   );
@@ -166,7 +167,7 @@ export default function PurchaseOrdersPage() {
             notifySuccess(
               skipped.length === 1
                 ? '1 línea del pedido no se incluyó'
-                : `${skipped.length} líneas del pedido no se incluyeron`,
+                : contar(skipped.length, 'línea del pedido no se incluyó', 'líneas del pedido no se incluyeron'),
               skipped.length === 1
                 ? 'Estaba escrita a mano y no está en el catálogo. Cargala como ítem para poder comprarla.'
                 : 'Estaban escritas a mano y no están en el catálogo. Cargalas como ítems para poder comprarlas.',
@@ -488,7 +489,7 @@ export default function PurchaseOrdersPage() {
                     aria-valuenow={percent} aria-label="Líneas recibidas">
                     <span style={{ width: `${percent}%` }} />
                   </div>
-                  <small>{done} de {lineCount} líneas recibidas completas</small>
+                  <small>{done} de {contar(lineCount, 'línea recibida completa', 'líneas recibidas completas')}</small>
                 </div>
               )}
               <OrderLines order={order} />

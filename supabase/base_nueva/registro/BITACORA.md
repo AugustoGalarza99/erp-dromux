@@ -4,6 +4,7 @@ Un renglón por cada cambio aplicado a la base real, del más nuevo al más anti
 
 | Aplicado | Archivo | Qué cambió | Comprobación |
 |---|---|---|---|
+| 30/11/2026 | `cambios/013_produccion_disponibilidad_y_reposicion.sql` | «¿Alcanza el stock?» puede mirar todos los niveles; Reposición separa lo que se compra de lo que se fabrica. 1 función nueva (211 en total) y 1 recreada con columnas nuevas. | 4 controles correctos en la base real; local `niveles.mjs` 715/715, etapas 787/787, cambios 661/661, flujo 66/66; huellas iguales (9 de 9). |
 | 30/11/2026 | `cambios/012_empresas_logo_documentos.sql` | Quien ve un documento puede imprimirlo con el logo de la empresa. 1 función nueva (210 en total). | 2 controles correctos en la base real; local correcto; huellas iguales (9 de 9). |
 | 30/11/2026 | `cambios/011_produccion_ordenes_por_etapas.sql` | Órdenes por etapas: al ordenar un producto se crean las de sus semielaborados; lo fabricado queda reservado para la orden madre. 3 columnas, 4 funciones nuevas. | 6 controles correctos en la base real; local `etapas.mjs` 787/787, cambios 661/661, flujo 66/66; huellas iguales (9 de 9). |
 | 27/11/2026 | `cambios/010_ajustes_funciones_cerradas.sql` | Las funciones nuevas no quedan ejecutables por cualquiera (la base real no tenía regla global previa). | Comprobación correcta en la base real; local 661/661; huellas iguales (9 de 9). |

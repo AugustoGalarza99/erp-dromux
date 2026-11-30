@@ -274,7 +274,7 @@ export default function QuoteEditor({ onCancel, onCreated }) {
                 );
               })}
             </ul>
-            <ListPager pager={pager} noun="productos" sizes={[25, 50, 100]} />
+            <ListPager pager={pager} noun={["producto", "productos"]} sizes={[25, 50, 100]} />
           </>
         )}
       </section>

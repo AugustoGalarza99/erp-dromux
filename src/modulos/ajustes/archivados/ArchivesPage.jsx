@@ -13,6 +13,7 @@ import {
 import { notifyError, notifySuccess, friendlyError } from "../../../compartido/utilidades/notifications";
 import ConfirmDeleteDialog from "../../../compartido/componentes/ConfirmDeleteDialog";
 import "../compartido/settings.css";
+import { contar } from '../../../compartido/utilidades/plural';
 
 const PAGE_SIZE = 25;
 
@@ -125,7 +126,7 @@ export default function ArchivesPage() {
               <button type="button" className="button outline" disabled={!page} onClick={() => setPage(page - 1)}>
                 <ChevronLeft size={16} aria-hidden="true" /> Anterior
               </button>
-              <span>Página {page + 1} de {Math.ceil(count / PAGE_SIZE)} · {count} registros</span>
+              <span>Página {page + 1} de {Math.ceil(count / PAGE_SIZE)} · {contar(count, 'registro', 'registros')}</span>
               <button type="button" className="button outline" disabled={(page + 1) * PAGE_SIZE >= count}
                 onClick={() => setPage(page + 1)}>
                 Siguiente <ChevronRight size={16} aria-hidden="true" />
