@@ -24,6 +24,8 @@
   "stock_remitos_reversiones": "Movimientos que revierten un remito anulado.",
   "produccion_formulas": "Fórmula o receta de cada producto.",
   "produccion_formulas_lineas": "Componentes y cantidades de cada fórmula.",
+  "produccion_formulas_procesos": "Procesos internos de una fórmula (opcionales), con sus instrucciones.",
+  "produccion_formulas_procesos_lineas": "Componentes y cantidades de cada proceso de una fórmula.",
   "produccion_ordenes": "Órdenes de fabricación.",
   "produccion_ordenes_eventos": "Entregas y devoluciones de material de cada orden.",
   "produccion_ordenes_reservas": "Cantidad que cada orden tiene reservada por componente.",

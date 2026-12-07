@@ -2,7 +2,7 @@
 
 _Generado por `documentar.mjs`; no editar a mano._
 
-76 tablas, 211 funciones, 81 reglas de acceso por fila, 60 automatismos.
+78 tablas, 212 funciones, 83 reglas de acceso por fila, 60 automatismos.
 
 Detalle por módulo en cada archivo; funciones en [funciones.md](funciones.md); historial en [BITACORA.md](BITACORA.md).
 Solo describe la estructura: los datos de las empresas no se guardan en el proyecto.
@@ -38,6 +38,8 @@ Solo describe la estructura: los datos de las empresas no se guardan en el proye
 | [produccion_fabricaciones_lineas](produccion.md) | Materiales consumidos en cada fabricación. |
 | [produccion_formulas](produccion.md) | Fórmula o receta de cada producto. |
 | [produccion_formulas_lineas](produccion.md) | Componentes y cantidades de cada fórmula. |
+| [produccion_formulas_procesos](produccion.md) | Procesos internos de una fórmula (opcionales), con sus instrucciones. |
+| [produccion_formulas_procesos_lineas](produccion.md) | Componentes y cantidades de cada proceso de una fórmula. |
 | [produccion_ordenes](produccion.md) | Órdenes de fabricación. |
 | [produccion_ordenes_eventos](produccion.md) | Entregas y devoluciones de material de cada orden. |
 | [produccion_ordenes_reservas](produccion.md) | Cantidad que cada orden tiene reservada por componente. |

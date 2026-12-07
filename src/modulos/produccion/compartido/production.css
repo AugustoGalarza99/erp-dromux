@@ -777,3 +777,15 @@
 .formula-add-search { flex: 1 1 260px; min-width: 220px; }
 .formula-add > label { flex: 0 1 150px; }
 .formula-add > .button { flex: 0 0 auto; }
+
+/* Procesos internos de una fórmula */
+.formula-processes { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--ui-line); }
+.formula-process { border: 1px solid var(--ui-line); border-radius: 14px; background: #fff; }
+.formula-process > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.formula-process > summary::-webkit-details-marker { display: none; }
+.formula-process > summary .mod-muted { margin-left: auto; font-size: 13px; }
+.formula-process-body { display: grid; gap: 12px; padding: 4px 14px 14px; }
+.formula-process-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.formula-process-head label { flex: 1 1 240px; }
+.formula-process-actions { display: flex; gap: 4px; }
+.formula-process textarea { width: 100%; resize: vertical; font: inherit; }

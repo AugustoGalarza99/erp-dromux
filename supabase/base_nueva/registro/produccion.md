@@ -94,6 +94,7 @@ Fórmula o receta de cada producto.
 | version | integer | sí | 1 |  | ver |
 | actualizado_en | timestamp with time zone | sí | now() |  | ver |
 | archivado | boolean | sí | false |  | ver |
+| usa_procesos | boolean | sí | false |  | ver |
 
 Reglas:
 - `CHECK ((cantidad_base > (0)::numeric))`
@@ -118,6 +119,46 @@ Reglas:
 - `CHECK ((producto_id <> componente_id))`
 
 Seguridad por filas: produccion_formulas_lineas_read (SELECT).
+
+## produccion_formulas_procesos
+
+Procesos internos de una fórmula (opcionales), con sus instrucciones.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| id | uuid | sí | gen_random_uuid() | clave | ver |
+| empresa_id | uuid | sí |  |  | ver |
+| producto_id | uuid | sí |  | → produccion_formulas | ver |
+| orden | integer | sí |  |  | ver |
+| nombre | text | sí |  |  | ver |
+| instrucciones | text | sí | ''::text |  | ver |
+
+Reglas:
+- `UNIQUE (empresa_id, id)`
+- `CHECK ((char_length(instrucciones) <= 2000))`
+- `CHECK (((char_length(btrim(nombre)) >= 1) AND (char_length(btrim(nombre)) <= 80)))`
+- `CHECK (((orden >= 1) AND (orden <= 20)))`
+- `UNIQUE (empresa_id, producto_id, orden)`
+
+Seguridad por filas: produccion_formulas_procesos_read (SELECT).
+
+## produccion_formulas_procesos_lineas
+
+Componentes y cantidades de cada proceso de una fórmula.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| empresa_id | uuid | sí |  |  | ver |
+| proceso_id | uuid | sí |  | clave → produccion_formulas_procesos | ver |
+| componente_id | uuid | sí |  | clave → stock_items | ver |
+| orden | integer | sí |  |  | ver |
+| cantidad | numeric(18,6) | sí |  |  | ver |
+
+Reglas:
+- `CHECK ((cantidad > (0)::numeric))`
+- `CHECK ((orden >= 1))`
+
+Seguridad por filas: produccion_formulas_procesos_lineas_read (SELECT).
 
 ## produccion_ordenes
 

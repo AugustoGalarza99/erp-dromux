@@ -20,7 +20,7 @@ export async function listFormulas(companyId) {
     await supabase
       .from("produccion_formulas")
       .select(
-        "product_id:producto_id, batch_quantity:cantidad_base, version, updated_at:actualizado_en, production_formula_lines:produccion_formulas_lineas(component_id:componente_id, quantity:cantidad)",
+        "product_id:producto_id, batch_quantity:cantidad_base, version, updated_at:actualizado_en, uses_processes:usa_procesos, production_formula_lines:produccion_formulas_lineas(component_id:componente_id, quantity:cantidad), processes:produccion_formulas_procesos(id, position:orden, name:nombre, instructions:instrucciones, lines:produccion_formulas_procesos_lineas(component_id:componente_id, position:orden, quantity:cantidad))",
       )
       .eq("empresa_id", companyId)
       .eq("archivado", false)
@@ -49,6 +49,38 @@ export async function saveFormula(
       p_lines: lines.map(({ componentId, quantity }) => ({
         component_id: componentId,
         quantity,
+      })),
+    }),
+  );
+}
+
+/*
+ * Guarda la fórmula con o sin procesos internos. Con procesos, `processes` es
+ * [{ name, instructions, lines: [{ componentId, quantity }] }] y el servidor guarda el total
+ * por componente; sin procesos se usa `lines` como siempre.
+ */
+export async function saveFormulaWithProcesses(
+  companyId,
+  productId,
+  batchQuantity,
+  { lines = [], yieldEnabled = false, yieldFactor = 1, useProcesses = false, processes = [] },
+) {
+  return unwrap(
+    await supabase.rpc("produccion_guardar_formula_procesos", {
+      p_empresa: companyId,
+      p_producto: productId,
+      p_cantidad_base: batchQuantity,
+      p_usa_rendimiento: yieldEnabled,
+      p_factor_rendimiento: yieldFactor,
+      p_usa_procesos: useProcesses,
+      p_lineas: lines.map(({ componentId, quantity }) => ({ component_id: componentId, quantity })),
+      p_procesos: processes.map((process) => ({
+        nombre: process.name,
+        instrucciones: process.instructions ?? "",
+        lineas: process.lines.map(({ componentId, quantity }) => ({
+          componente_id: componentId,
+          cantidad: quantity,
+        })),
       })),
     }),
   );

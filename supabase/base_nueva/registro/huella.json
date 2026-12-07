@@ -6,8 +6,8 @@
   },
   {
     "categoria": "columnas",
-    "cantidad": 722,
-    "huella": "86166112ea0990ed4375caf6a21390b7"
+    "cantidad": 734,
+    "huella": "f84730da837c7385aaa6081575d6c625"
   },
   {
     "categoria": "disparadores",
@@ -16,32 +16,32 @@
   },
   {
     "categoria": "funciones",
-    "cantidad": 211,
-    "huella": "0e49c8cea2fae48722d4cf56d97ebd81"
+    "cantidad": 212,
+    "huella": "b8c59e8c30cac8acaccd1241963c7a93"
   },
   {
     "categoria": "indices",
-    "cantidad": 217,
-    "huella": "57ad67c397f7c39cf0d3e4825e43f319"
+    "cantidad": 223,
+    "huella": "1ab71f6eb78d77e9b9c53a6e5a3be22e"
   },
   {
     "categoria": "permisos_funciones",
-    "cantidad": 211,
-    "huella": "232cc2851140e2707c5f4b40af250efc"
+    "cantidad": 212,
+    "huella": "18f6accbb14428f097e453fc5c3fa655"
   },
   {
     "categoria": "permisos_tablas",
-    "cantidad": 1444,
-    "huella": "09eba02a3e3dbe01c7490ffea8a3da62"
+    "cantidad": 1468,
+    "huella": "c5eb8df9bc9d1d53864a9977f972a510"
   },
   {
     "categoria": "politicas",
-    "cantidad": 81,
-    "huella": "939b3c5c08b026e54200b89af7e68025"
+    "cantidad": 83,
+    "huella": "9033da7b06bfbdcca8aa42c61da92902"
   },
   {
     "categoria": "restricciones",
-    "cantidad": 555,
-    "huella": "054c297956013769cc4d2d029def39a0"
+    "cantidad": 567,
+    "huella": "6c74e558b194bb33d32ea925a5a6ff88"
   }
 ]

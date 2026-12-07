@@ -92,6 +92,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | produccion_cancelar_orden_con_etapas | Aplicación | p_empresa uuid, p_orden uuid, p_motivo text | produccion_ordenes, produccion_ordenes_eventos |
 | produccion_crear_orden_con_etapas | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad numeric, p_deposito uuid, p_fecha date, p_nota text, p_solicitud uuid, p_plan uuid, p_opciones jsonb | produccion_ordenes |
 | produccion_disponibilidad_por_etapas | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad numeric | produccion_formulas, produccion_formulas_lineas, produccion_ordenes, produccion_reservas_ubicaciones, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_saldos, stock_unidades |
+| produccion_guardar_formula_procesos | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad_base numeric, p_usa_rendimiento boolean, p_factor_rendimiento numeric, p_usa_procesos boolean, p_lineas jsonb, p_procesos jsonb | produccion_formulas, produccion_formulas_procesos, produccion_formulas_procesos_lineas |
 | produccion_previsualizar_etapas | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad numeric | produccion_formulas, produccion_formulas_lineas |
 | production_formula_cost | Aplicación | p_company uuid, p_product uuid |  |
 | production_output_by_product | Aplicación | p_company uuid, p_from date, p_to date, p_search text, p_limit integer, p_offset integer, p_tz text | produccion_ordenes, stock_items, stock_unidades |

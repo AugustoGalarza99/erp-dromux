@@ -17,10 +17,11 @@ import {
   getFormulaCost,
   listFormulas,
   listProductionItems,
-  saveFormula,
+  saveFormulaWithProcesses,
 } from "../compartido/production";
 import { formatQuantity } from "../../stock/compartido/stockNumber";
 import FormulaLinesEditor from "./FormulaLinesEditor";
+import ProcesosFormula from "./ProcesosFormula";
 import ProductionShell from "../compartido/ProductionShell";
 import "../compartido/production.css";
 import { contar } from '../../../compartido/utilidades/plural';
@@ -31,15 +32,43 @@ const normalize = (text) =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
 
-const snapshot = (batch, yieldEnabled, yieldFactor, lines) =>
+const sortedLines = (lines) =>
+  lines
+    .map((line) => [line.componentId, Number(line.quantity)])
+    .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+
+const snapshot = (batch, yieldEnabled, yieldFactor, lines, useProcesses = false, processes = []) =>
   JSON.stringify({
     batch: Number(batch),
     yieldEnabled,
     yieldFactor: yieldEnabled ? Number(yieldFactor) : 1,
-    lines: lines
-      .map((line) => [line.componentId, Number(line.quantity)])
-      .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    lines: useProcesses ? [] : sortedLines(lines),
+    processes: useProcesses
+      ? processes.map((process) => [process.name.trim(), process.instructions.trim(), sortedLines(process.lines)])
+      : [],
   });
+
+const MAX_PROCESSES = 20;
+const newProcess = (name, lines = []) => ({
+  key: crypto.randomUUID(),
+  name,
+  instructions: "",
+  lines,
+  baseline: lines.map(({ componentId, quantity }) => ({ componentId, quantity })),
+});
+
+// Suma por componente: es lo que el servidor guarda como total de la fórmula.
+function mergeLines(processes) {
+  const totals = new Map();
+  processes.forEach((process) => process.lines.forEach((line) => {
+    totals.set(line.componentId, (totals.get(line.componentId) ?? 0) + Number(line.quantity));
+  }));
+  return [...totals].map(([componentId, quantity]) => ({
+    key: crypto.randomUUID(),
+    componentId,
+    quantity: String(Math.round(quantity * 1e6) / 1e6),
+  }));
+}
 
 export default function FormulasPage() {
   const { activeCompanyId, user, can, role } = useAuth();
@@ -51,6 +80,9 @@ export default function FormulasPage() {
   const [yieldEnabled, setYieldEnabled] = useState(false);
   const [yieldFactor, setYieldFactor] = useState("1");
   const [lines, setLines] = useState([]);
+  const [useProcesses, setUseProcesses] = useState(false);
+  const [processes, setProcesses] = useState([]);
+  const [pendingUntick, setPendingUntick] = useState(false);
   const [baseline, setBaseline] = useState({ lines: [], key: snapshot("1", false, "1", []) });
   const [pendingProduct, setPendingProduct] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -81,7 +113,9 @@ export default function FormulasPage() {
     [items, productId],
   );
   const byId = Object.fromEntries(items.map((item) => [item.id, item]));
-  const currentKey = snapshot(batch, yieldEnabled, yieldFactor, lines);
+  const currentKey = snapshot(batch, yieldEnabled, yieldFactor, lines, useProcesses, processes);
+  const allLines = useProcesses ? processes.flatMap((process) => process.lines) : lines;
+  const distinctComponents = new Set(allLines.map((line) => line.componentId)).size;
   const dirty = Boolean(productId) && currentKey !== baseline.key;
 
   const visibleFormulas = useMemo(() => {
@@ -119,14 +153,31 @@ export default function FormulasPage() {
       componentId: line.component_id,
       quantity: String(line.quantity),
     }));
+    const nextUseProcesses = Boolean(formula?.uses_processes) && (formula?.processes ?? []).length > 0;
+    const nextProcesses = nextUseProcesses
+      ? [...formula.processes]
+        .sort((a, b) => a.position - b.position)
+        .map((process) => ({
+          ...newProcess(process.name, [...process.lines]
+            .sort((a, b) => a.position - b.position)
+            .map((line) => ({
+              key: crypto.randomUUID(),
+              componentId: line.component_id,
+              quantity: String(line.quantity),
+            }))),
+          instructions: process.instructions ?? "",
+        }))
+      : [];
     setProductId(id);
     setBatch(nextBatch);
     setYieldEnabled(nextYieldOn);
     setYieldFactor(nextYield);
     setLines(nextLines);
+    setUseProcesses(nextUseProcesses);
+    setProcesses(nextProcesses);
     setBaseline({
       lines: nextLines.map(({ componentId, quantity }) => ({ componentId, quantity })),
-      key: snapshot(nextBatch, nextYieldOn, nextYield, nextLines),
+      key: snapshot(nextBatch, nextYieldOn, nextYield, nextLines, nextUseProcesses, nextProcesses),
     });
     setCost(null);
     setFormError("");
@@ -143,15 +194,37 @@ export default function FormulasPage() {
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    if (!lines.length) {
-      setFormError("Agregá al menos un componente a la fórmula.");
-      return;
+    if (useProcesses) {
+      const names = processes.map((process) => process.name.trim().toLowerCase());
+      if (processes.some((process) => !process.name.trim())) {
+        setFormError("Poné un nombre a cada proceso.");
+        return;
+      }
+      if (new Set(names).size !== names.length) {
+        setFormError("No repitas el nombre de un proceso.");
+        return;
+      }
+      const empty = processes.find((process) => !process.lines.length);
+      if (empty) {
+        setFormError(`Agregá al menos un componente al proceso «${empty.name.trim()}» o quitalo.`);
+        return;
+      }
+      if (processes.some((process) =>
+        new Set(process.lines.map((line) => line.componentId)).size !== process.lines.length)) {
+        setFormError("No repitas componentes dentro del mismo proceso.");
+        return;
+      }
+    } else {
+      if (!lines.length) {
+        setFormError("Agregá al menos un componente a la fórmula.");
+        return;
+      }
+      if (new Set(lines.map((line) => line.componentId)).size !== lines.length) {
+        setFormError("No repitas componentes en la misma fórmula.");
+        return;
+      }
     }
-    if (new Set(lines.map((line) => line.componentId)).size !== lines.length) {
-      setFormError("No repitas componentes en la misma fórmula.");
-      return;
-    }
-    const withoutCost = lines
+    const withoutCost = allLines
       .map((line) => byId[line.componentId])
       .find(
         (item) =>
@@ -171,15 +244,18 @@ export default function FormulasPage() {
     setFormError("");
     setBusy(true);
     try {
-      await saveFormula(
-        activeCompanyId,
-        productId,
-        batch,
+      await saveFormulaWithProcesses(activeCompanyId, productId, batch, {
         lines,
         yieldEnabled,
         yieldFactor,
-      );
+        useProcesses,
+        processes: processes.map((process) => ({ ...process, name: process.name.trim() })),
+      });
       // Lo guardado pasa a ser el nuevo punto de comparación.
+      setProcesses((current) => current.map((process) => ({
+        ...process,
+        baseline: process.lines.map(({ componentId, quantity }) => ({ componentId, quantity })),
+      })));
       setBaseline({
         lines: lines.map(({ componentId, quantity }) => ({ componentId, quantity })),
         key: currentKey,
@@ -194,7 +270,7 @@ export default function FormulasPage() {
       });
       notifySuccess(
         "Fórmula guardada",
-        `${byId[productId]?.name ?? "Producto"} · ${lines.length} componente${lines.length === 1 ? "" : "s"}${canSeeCost ? ". El costo estimado se actualizó." : "."}`,
+        `${byId[productId]?.name ?? "Producto"} · ${contar(distinctComponents, "componente", "componentes")}${useProcesses ? ` en ${contar(processes.length, "proceso", "procesos")}` : ""}${canSeeCost ? ". El costo estimado se actualizó." : "."}`,
       );
     } catch (error) {
       setFormError(notifyError(error));
@@ -290,6 +366,35 @@ export default function FormulasPage() {
                   />
                 </label>
               </div>
+              <label className="production-density-toggle">
+                <span>
+                  ¿Esta fórmula lleva más de un proceso interno?
+                  <small className="mod-muted">
+                    {" "}Para semielaborados que se hacen en pasos (cada uno con sus componentes e instrucciones).
+                  </small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={useProcesses}
+                  disabled={!canEdit}
+                  onChange={(event) => {
+                    if (event.target.checked) {
+                      setUseProcesses(true);
+                      setProcesses([
+                        newProcess("Proceso 1", lines),
+                        newProcess("Proceso 2"),
+                      ]);
+                      setLines([]);
+                    } else if (processes.length > 1) {
+                      setPendingUntick(true);
+                    } else {
+                      setLines(mergeLines(processes));
+                      setUseProcesses(false);
+                      setProcesses([]);
+                    }
+                  }}
+                />
+              </label>
               {yieldEnabled && (
                 <label>
                   Factor de rendimiento
@@ -318,17 +423,32 @@ export default function FormulasPage() {
                 )}
               </p>
 
-              <FormulaLinesEditor
-                components={components}
-                lines={lines}
-                baseline={baseline.lines}
-                limit={FORMULA_LINE_LIMIT}
-                disabled={!canEdit}
-                onChange={(next) => {
-                  setFormError("");
-                  setLines(next);
-                }}
-              />
+              {useProcesses ? (
+                <ProcesosFormula
+                  processes={processes}
+                  components={components}
+                  limit={FORMULA_LINE_LIMIT}
+                  maxProcesses={MAX_PROCESSES}
+                  disabled={!canEdit}
+                  newProcess={newProcess}
+                  onChange={(next) => {
+                    setFormError("");
+                    setProcesses(next);
+                  }}
+                />
+              ) : (
+                <FormulaLinesEditor
+                  components={components}
+                  lines={lines}
+                  baseline={baseline.lines}
+                  limit={FORMULA_LINE_LIMIT}
+                  disabled={!canEdit}
+                  onChange={(next) => {
+                    setFormError("");
+                    setLines(next);
+                  }}
+                />
+              )}
 
               {formError && (
                 <p className="production-form-error" role="alert">
@@ -395,7 +515,7 @@ export default function FormulasPage() {
                   {byId[formula.product_id]?.name ?? "Producto inactivo"}
                 </strong>
                 <small>
-                  Versión {formula.version} · {contar(formula.production_formula_lines.length, 'componente', 'componentes')} · Base{" "}
+                  Versión {formula.version} · {contar(formula.production_formula_lines.length, "componente", "componentes")}{formula.uses_processes && formula.processes?.length > 0 ? ` · ${contar(formula.processes.length, "proceso", "procesos")}` : ""} · Base{" "}
                   {formatQuantity(formula.batch_quantity)}
                 </small>
               </button>
@@ -416,6 +536,20 @@ export default function FormulasPage() {
           </p>
         </aside>
       </div>
+      <ConfirmDeleteDialog
+        open={pendingUntick}
+        intent="primary"
+        title="¿Volver a una sola lista de componentes?"
+        description="Se juntan los componentes de todos los procesos en una lista, sumando las cantidades de los repetidos. Los nombres y las instrucciones de los procesos se pierden al guardar."
+        confirmLabel="Unir procesos"
+        onCancel={() => setPendingUntick(false)}
+        onConfirm={() => {
+          setPendingUntick(false);
+          setLines(mergeLines(processes));
+          setUseProcesses(false);
+          setProcesses([]);
+        }}
+      />
       <ConfirmDeleteDialog
         open={Boolean(pendingProduct) || pendingProduct === ""}
         intent="primary"

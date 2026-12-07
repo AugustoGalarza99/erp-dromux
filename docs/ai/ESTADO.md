@@ -24,6 +24,10 @@ Publicar la 1.0.7 y cerrar Compras según `PLAN_COMPRAS.md`, un lote por vez. La
 ## Propuesto, sin aprobar ni implementar
 - `PLAN_COMPRAS.md`: 8 lotes, 6 decisiones del propietario. Cambios de base desde el 015.
 - `PLAN_ETAPA_2_BAJA_EMPRESA.md`: EN PAUSA; el 014 queda reservado.
+- `PLAN_FORMULA_PROCESOS.md` (07/12): procesos internos en Fórmulas. IMPLEMENTADO LOCAL, sin aplicar ni commitear: `cambios/016` (+deshacer, comprobaciones), `pruebas/procesos.mjs` 144/144 (en `base:probar`; flujo 66, cambios 661, etapas 787, niveles 715 sin regresión), `ProcesosFormula.jsx`, `FormulasPage.jsx`, `production.js/css`; compila y `base:frontend` sin errores. Las líneas actuales siguen siendo el total (stock no cambia).
+  - 016 APLICADO por el propietario (07/12): 6/6 controles, 9 huellas iguales, registro y bitácora al día. Probado en navegador con demo en «Empresa de prueba» (PT-001): tildar, 2 procesos con el mismo material (total 5+2,5=7,5 comprobado en base), guardar, reabrir, destildar y celular 375 px sin desborde; PT-001 restaurado (versión 3, mismas 3 líneas). Falta probar: operario/solo lectura, 200+ componentes en pantalla, tablet.
+  - Con el 016 aplicado ya se puede publicar el frontend (commit y publicación los hace el propietario). Mostrar procesos en orden/PDF y «OK» por línea = lote aparte. Usé 016 (014 y 015 reservados) y tope de 20 procesos: confirmar.
+  - Cuidado: la cuenta personal solo ve «Empresa de prueba B» (demostración) y para entrar a «Empresa de prueba» ofrece «Entrar como soporte»; usar `demo@dromuxerp.com`.
 
 ## Hallazgos abiertos
 - P1: no se reciben las líneas 100–200 de una orden de compra; el rol compras no puede recibir (H-C01, H-C02).
