@@ -17,7 +17,7 @@ const STATUS = {
  * niveles) y «parent» la orden madre, cuando la orden es una etapa.
  */
 export function buildProductionJobPdf(
-  job, items, warehouses, companyName, settings = {}, { stages = [], parent = null } = {},
+  job, items, warehouses, companyName, settings = {}, { stages = [], parent = null, formula = null } = {},
 ) {
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   const itemById = Object.fromEntries(items.map((item) => [item.id, item]));
@@ -174,17 +174,53 @@ export function buildProductionJobPdf(
     if (!materials.some((line) => line.component_id === id))
       materials.push({ component_id: id, quantity: 0 });
   const isSemi = (line) => itemById[line.component_id]?.item_type === 'semielaborado';
-  const groups = [
-    ['MATERIAS PRIMAS E INSUMOS', materials.filter((line) => !isSemi(line))],
-    ['SEMIELABORADOS', materials.filter(isSemi)],
-  ].filter(([, lines]) => lines.length);
+  // Si la fórmula tiene procesos, se agrupa por proceso. Las cantidades de la orden son el total
+  // por componente: se reparten en la proporción de cada proceso, así la suma de los procesos
+  // siempre da lo previsto, y lo que ya no esté en ningún proceso va a «Otros materiales».
+  const processes = [...(formula?.processes ?? [])].sort((a, b) => a.position - b.position);
+  const byProcess = Boolean(formula?.uses_processes && processes.length);
+  let groups;
+  if (byProcess) {
+    const totalOf = new Map();
+    for (const process of processes)
+      for (const line of process.lines)
+        totalOf.set(line.component_id, (totalOf.get(line.component_id) ?? 0) + Number(line.quantity));
+    const plannedOf = new Map(materials.map((line) => [line.component_id, Number(line.quantity)]));
+    const placed = new Set();
+    groups = processes.map((process) => {
+      const lines = [...process.lines]
+        .sort((a, b) => a.position - b.position)
+        .filter((line) => plannedOf.has(line.component_id))
+        .map((line) => {
+          placed.add(line.component_id);
+          const total = totalOf.get(line.component_id);
+          return {
+            component_id: line.component_id,
+            quantity: total > 0 ? (plannedOf.get(line.component_id) * Number(line.quantity)) / total : 0,
+          };
+        });
+      return [`PROCESO ${process.position}: ${process.name}`.toUpperCase(), lines, process.instructions];
+    });
+    const rest = materials.filter((line) => !placed.has(line.component_id));
+    if (rest.length) groups.push(['OTROS MATERIALES', rest, '']);
+    groups = groups.filter(([, lines]) => lines.length);
+  } else {
+    groups = [
+      ['MATERIAS PRIMAS E INSUMOS', materials.filter((line) => !isSemi(line))],
+      ['SEMIELABORADOS', materials.filter(isSemi)],
+    ].filter(([, lines]) => lines.length);
+  }
+  const showTitles = byProcess || groups.some(([name]) => name === 'SEMIELABORADOS');
   const stageOf = new Map(stages
     .filter((stage) => stage.parent_id === job.id)
     .map((stage) => [stage.product_id, stage.number]));
   let position = 0;
-  const rows = groups.flatMap(([title, lines]) => [
-    ...(groups.some(([name]) => name === 'SEMIELABORADOS')
+  const rows = groups.flatMap(([title, lines, instructions]) => [
+    ...(showTitles
       ? [[{ content: title, colSpan: 7, styles: { fontStyle: 'bold', fillColor: [243, 246, 247] } }]]
+      : []),
+    ...(byProcess && instructions
+      ? [[{ content: instructions, colSpan: 7, styles: { fontStyle: 'italic' } }]]
       : []),
     ...lines.map((line) => {
       position += 1;

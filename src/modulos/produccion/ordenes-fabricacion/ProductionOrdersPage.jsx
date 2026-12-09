@@ -579,6 +579,7 @@ export default function ProductionOrdersPage() {
         {
           stages: etapasDe(job, jobs),
           parent: jobs.find((entry) => entry.id === job.parent_id),
+          formula: formulas.find((entry) => entry.product_id === job.product_id),
         },
       );
     } catch (error) {
