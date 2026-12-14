@@ -240,13 +240,14 @@ export default function DeliveryNoteComposer({
   useEffect(() => {
     if (
       initialJobId &&
+      items.length &&
       initializedJob.current !== initialJobId &&
       activeJobs.some((job) => job.id === initialJobId)
     ) {
       initializedJob.current = initialJobId;
       selectJob(initialJobId);
     }
-  }, [initialJobId, jobs, allocations]);
+  }, [initialJobId, jobs, allocations, items]);
 
   useEffect(() => {
     if (
@@ -329,8 +330,15 @@ export default function DeliveryNoteComposer({
           );
         left -= amount;
       }
+      // Un material de stock infinito no tiene stock asignado: sale del depósito de la orden.
       if (!proposed.length)
-        proposed.push(newLine(entry.itemId, String(Number(entry.quantity.toFixed(6)))));
+        proposed.push(
+          newLine(
+            entry.itemId,
+            String(Number(entry.quantity.toFixed(6))),
+            items.find((item) => item.id === entry.itemId)?.infinite_stock ? job.warehouse_id : '',
+          ),
+        );
       return proposed;
     });
     setLines(suggestions.length ? suggestions : [newLine()]);
@@ -609,7 +617,9 @@ export default function DeliveryNoteComposer({
           </p>
           {withoutWarehouse > 0 && (
             <button type="button" className="button outline" onClick={removeWithoutWarehouse}>
-              Quitar los {withoutWarehouse} sin depósito
+              {withoutWarehouse === 1
+                ? 'Quitar el que no tiene depósito'
+                : `Quitar los ${withoutWarehouse} sin depósito`}
             </button>
           )}
         </div>

@@ -643,7 +643,7 @@ export default function ProductionOrdersPage() {
           <Link className="button outline" to="/archivados?type=ordenes">
             Archivadas
           </Link>
-          {can("stock_saldos", "ver") && (
+          {can("stock_remitos", "ver") && (
             <Link className="button outline" to="/inventory/delivery-notes">
               <Truck size={17} aria-hidden="true" /> Remitos
             </Link>

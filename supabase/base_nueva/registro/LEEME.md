@@ -2,7 +2,7 @@
 
 _Generado por `documentar.mjs`; no editar a mano._
 
-78 tablas, 212 funciones, 83 reglas de acceso por fila, 60 automatismos.
+81 tablas, 220 funciones, 83 reglas de acceso por fila, 61 automatismos.
 
 Detalle por módulo en cada archivo; funciones en [funciones.md](funciones.md); historial en [BITACORA.md](BITACORA.md).
 Solo describe la estructura: los datos de las empresas no se guardan en el proyecto.
@@ -33,6 +33,8 @@ Solo describe la estructura: los datos de las empresas no se guardan en el proye
 | [stock_saldos](stock.md) | Existencia actual por ítem y depósito. |
 | [stock_unidades](stock.md) | Unidades de medida. |
 | [produccion_documentos_config](produccion.md) | Logo y datos de los documentos de producción. |
+| [produccion_envasados](produccion.md) | Operaciones de envasado: granel consumido, merma y anulación. |
+| [produccion_envasados_lineas](produccion.md) | Presentaciones ingresadas y materiales consumidos en cada envasado. |
 | [produccion_fabricaciones](produccion.md) | Fabricaciones registradas. |
 | [produccion_fabricaciones_antiduplicado](produccion.md) | Evita registrar dos veces una fabricación en un paso. |
 | [produccion_fabricaciones_lineas](produccion.md) | Materiales consumidos en cada fabricación. |
@@ -44,6 +46,7 @@ Solo describe la estructura: los datos de las empresas no se guardan en el proye
 | [produccion_ordenes_eventos](produccion.md) | Entregas y devoluciones de material de cada orden. |
 | [produccion_ordenes_reservas](produccion.md) | Cantidad que cada orden tiene reservada por componente. |
 | [produccion_planes](produccion.md) | Planificación de fabricación. |
+| [produccion_presentaciones](produccion.md) | Qué producto resulta de envasar un granel en cada tipo de envase. |
 | [produccion_reservas_ubicaciones](produccion.md) | De qué depósito y lote sale cada reserva. |
 | [produccion_tipos_envase](produccion.md) | Envases y presentaciones. |
 | [compras_ordenes](compras.md) | Órdenes de compra. |

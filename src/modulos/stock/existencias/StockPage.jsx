@@ -12,6 +12,7 @@ import {
   listStockLotBreakdown,
 } from '../compartido/stock';
 import PostStockOperation from './PostStockOperation';
+import FamiliasPresentacion from '../../produccion/envasado/FamiliasPresentacion';
 import StockShell from '../compartido/StockShell';
 import { dateEs, lotLabel } from '../../../compartido/utilidades/display';
 import { formatQuantity, isAtOrBelow } from '../compartido/stockNumber';
@@ -79,7 +80,7 @@ export default function StockPage() {
     <StockShell
       title="Stock por depósito"
       description="Consultá lo disponible por ítem y por depósito, y registrá entradas, salidas y transferencias."
-      actions={(
+      actions={can("stock_movimientos", "ver") && (
         <Link to="/inventory/movements" className="button outline">
           <ArrowRightLeft size={16} aria-hidden="true" /> Ver historial
         </Link>
@@ -91,6 +92,8 @@ export default function StockPage() {
         Los saldos cambian solo al registrar movimientos. La existencia inicial se carga
         como una entrada con motivo “Conteo inicial”.
       </p>
+
+      <FamiliasPresentacion />
 
       <div className="stock-layout">
         <div className="stock-left">

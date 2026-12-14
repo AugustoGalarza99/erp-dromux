@@ -64,6 +64,7 @@ export const navGroups = [
           { label: "¿Alcanza el stock para fabricar?", to: "/production/availability", permission: "produccion_disponibilidad", crumb: "¿Alcanza el stock?", keywords: "faltantes disponibilidad tengo stock" },
           { label: "Pronóstico y reposición", to: "/production/replenishment", permission: "produccion_reposicion", crumb: "Reposición", keywords: "reponer comprar" },
           { label: "Envases y presentaciones", to: "/production/packaging", permission: "produccion_envasado", crumb: "Envases", keywords: "envasado envase presentación embalaje" },
+          { label: "Envasado", to: "/production/envasado", permission: "produccion_envasado", crumb: "Envasado", keywords: "envasar presentación unidades granel repartir" },
           { label: "Estadística de producción", to: "/production/stats", permission: "produccion_estadistica", crumb: "Estadística", keywords: "producido mes semana rango cuánto se produjo informe" },
         ],
       },

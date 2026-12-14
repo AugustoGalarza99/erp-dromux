@@ -15,7 +15,7 @@ import {
   ArchivesPage, CatalogPage, CostsPage, CustomersPage, DeliveryNotesPage, FormulasPage, GuidePage,
   ItemEditor, ItemsPage, ManufacturingAvailabilityPage, MovementsPage, PackagingPage, PriceListsPage,
   ProductionDocumentSettings, ProductionOrdersPage, ProductionOverview, ProductionPlanningPage,
-  ProductionStatsPage, ProfilePage, PurchaseOrdersPage, PurchaseRequestsPage, PurchasesOverview,
+  ProductionStatsPage, EnvasadoPage, ProfilePage, PurchaseOrdersPage, PurchaseRequestsPage, PurchasesOverview,
   QuotesPage, ReceivablesPage, ReplenishmentPage, ReportsPage, RolesPage, SalesOrdersPage,
   SalesOverview, StockOverview, StockPage, SupplierAccountsPage, SuppliersPage, TreasuryPage,
   UpdatesPage, UsersPage,
@@ -515,6 +515,14 @@ export default function App() {
           element={
             <PermissionGate resource="produccion_envasado">
               <PackagingPage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/production/envasado"
+          element={
+            <PermissionGate resource="produccion_envasado">
+              <EnvasadoPage />
             </PermissionGate>
           }
         />

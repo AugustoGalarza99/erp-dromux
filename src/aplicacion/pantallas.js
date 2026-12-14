@@ -44,6 +44,7 @@ export const ManufacturingAvailabilityPage = pantalla('/production/availability'
 export const ReplenishmentPage = pantalla('/production/replenishment',
   () => import('../modulos/produccion/reposicion/ReplenishmentPage'));
 export const PackagingPage = pantalla('/production/packaging', () => import('../modulos/produccion/envases/PackagingPage'));
+export const EnvasadoPage = pantalla('/production/envasado', () => import('../modulos/produccion/envasado/EnvasadoPage'));
 export const ProductionStatsPage = pantalla('/production/stats',
   () => import('../modulos/produccion/estadistica/ProductionStatsPage'));
 

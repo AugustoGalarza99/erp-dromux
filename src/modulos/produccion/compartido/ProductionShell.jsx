@@ -5,6 +5,7 @@ import {
   Factory,
   FlaskConical,
   LayoutGrid,
+  Package,
   PackageCheck,
   PackageOpen,
   TrendingUp,
@@ -21,6 +22,7 @@ const tabs = [
   { to: "/production/availability", label: "¿Alcanza el stock?", icon: PackageCheck, any: ["produccion_disponibilidad"] },
   { to: "/production/replenishment", label: "Reposición", icon: TrendingUp, any: ["produccion_reposicion"] },
   { to: "/production/packaging", label: "Envases", icon: PackageOpen, any: ["produccion_envasado"] },
+  { to: "/production/envasado", label: "Envasado", icon: Package, any: ["produccion_envasado"] },
   { to: "/production/stats", label: "Estadística", icon: BarChart3, any: ["produccion_estadistica"] },
 ];
 

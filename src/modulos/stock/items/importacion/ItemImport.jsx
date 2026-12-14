@@ -6,6 +6,7 @@ import { friendlyError, notifyError, notifySuccess } from '../../../../compartid
 import { supabase } from '../../../../compartido/utilidades/supabase';
 import { mapWorkbookRows, normalizeRows, typeLabels, validateLocalRows } from './itemImportSchema';
 import { refreshSupplierData, money } from '../../../compras/compartido/supplierUi';
+import { buscarNombreExistente, completarCodigos } from '../items';
 import './itemImport.css';
 import { contar, segunCantidad } from '../../../../compartido/utilidades/plural';
 
@@ -73,6 +74,7 @@ export default function ItemImport({ onClose }) {
   const queryClient = useQueryClient();
   const input = useRef(null);
   const [rows, setRows] = useState([]);
+  const [normalizadas, setNormalizadas] = useState([]);
   const [preview, setPreview] = useState([]);
   const [issues, setIssues] = useState([]);
   const [filename, setFilename] = useState('');
@@ -103,6 +105,20 @@ export default function ItemImport({ onClose }) {
       }));
   };
 
+  // Las filas sin código reciben uno automático; si el nombre ya existe se rechazan para no duplicar.
+  const conCodigos = async (companyId, filas, origen) => {
+    const repetido = await buscarNombreExistente(
+      companyId,
+      filas.filter((fila) => !fila.codigo).map((fila) => fila.nombre),
+    );
+    if (repetido) {
+      const posicion = filas.findIndex((fila) => !fila.codigo && fila.nombre === repetido);
+      throw new Error(`Fila ${origen[posicion]?.number}: ya existe un ítem llamado ${repetido}.`);
+    }
+    const codigos = await completarCodigos(companyId, filas);
+    return filas.map((fila, indice) => ({ ...fila, codigo: codigos[indice] }));
+  };
+
   const pickFile = async (file) => {
     if (!file || busy) return;
     const companyId = activeCompanyId;
@@ -122,9 +138,10 @@ export default function ItemImport({ onClose }) {
       setIssues(localIssues);
       setRows(parsed);
       if (!localIssues.length) {
+        const filas = await conCodigos(companyId, normalizeRows(parsed), parsed);
         const { data, error: validationError } = await supabase.rpc('preview_item_import', {
           p_company: companyId,
-          p_rows: normalizeRows(parsed),
+          p_rows: filas,
         });
         if (currentCompany.current !== companyId) return;
         if (validationError) {
@@ -134,6 +151,7 @@ export default function ItemImport({ onClose }) {
           });
           throw { ...validationError, message };
         }
+        setNormalizadas(filas);
         setPreview(data ?? []);
       }
     } catch (err) {
@@ -149,10 +167,9 @@ export default function ItemImport({ onClose }) {
     setBusy(true);
     setError('');
     try {
-      const normalized = normalizeRows(rows);
       const { data, error: importError } = await supabase.rpc('import_items', {
         p_company: activeCompanyId,
-        p_rows: normalized,
+        p_rows: normalizadas,
       });
       if (importError) throw importError;
       await refreshSupplierData(queryClient);
@@ -205,7 +222,8 @@ export default function ItemImport({ onClose }) {
           </label>
         </div>
         <p className="item-import-tip">
-          Reemplazá las filas de ejemplo. Usá códigos de unidad y categoría existentes. Proveedor y
+          Reemplazá las filas de ejemplo. La columna codigo es opcional: si queda vacía se genera sola.
+          Usá códigos de unidad y categoría existentes. Proveedor y
           tipo de dólar se identifican por su nombre exacto. Las tres columnas nuevas pueden quedar
           vacías; un costo en dólares requiere tipo de dólar con cotización vigente. Se admiten
           importes como $16.500,50 y 16500.50. Si completás ambos costos, se usa el costo en dólares
@@ -263,7 +281,7 @@ export default function ItemImport({ onClose }) {
                       {rows.slice(0, 20).map(({ number, data }, index) => (
                         <tr key={number}>
                           <td>{number}</td>
-                          <td>{data.codigo}</td>
+                          <td>{data.codigo || normalizadas[index]?.codigo}</td>
                           <td>{data.nombre}</td>
                           <td>{typeLabels[data.tipo]}</td>
                           <td>{data.proveedor || 'Sin proveedor'}</td>

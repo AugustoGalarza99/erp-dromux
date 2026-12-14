@@ -197,6 +197,8 @@ export function buildProductionJobPdf(
           return {
             component_id: line.component_id,
             quantity: total > 0 ? (plannedOf.get(line.component_id) * Number(line.quantity)) / total : 0,
+            // Parte del total que le toca a este proceso: se usa también para la cantidad real.
+            share: total > 0 ? Number(line.quantity) / total : 0,
           };
         });
       return [`PROCESO ${process.position}: ${process.name}`.toUpperCase(), lines, process.instructions];
@@ -231,7 +233,9 @@ export function buildProductionJobPdf(
         `${nameOf(line.component_id)}${from ? ` (orden Nº ${from})` : ''}`,
         quantity(line.quantity),
         unitOf(line.component_id),
-        net.has(line.component_id) ? quantity(net.get(line.component_id)) : '',
+        net.has(line.component_id)
+          ? quantity(net.get(line.component_id) * (line.share ?? 1))
+          : '',
         '',
       ];
     }),

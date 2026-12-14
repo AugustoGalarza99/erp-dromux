@@ -10,6 +10,7 @@ import '../../modulos/compras/compartido/purchasesModule.css';
 import '../../modulos/compras/cuentas-proveedores/supplierAccounts.css';
 import '../../modulos/produccion/compartido/production.css';
 import '../../modulos/produccion/envases/packaging.css';
+import '../../modulos/produccion/envasado/envasado.css';
 import '../../modulos/produccion/estadistica/productionStats.css';
 import '../../modulos/inicio/dashboard.css';
 import '../../modulos/ayuda/help.css';

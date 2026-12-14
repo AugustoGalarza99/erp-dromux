@@ -82,11 +82,12 @@ export function normalizeRows(rows) {
 
 export function validateLocalRows(rows) {
   const codes = new Set();
+  const names = new Set();
   const barcodes = new Set();
   const errors = [];
   for (const { number, data: row } of rows) {
     const issues = [];
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,49}$/.test(row.codigo)) issues.push('código inválido');
+    if (row.codigo && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,49}$/.test(row.codigo)) issues.push('código inválido');
     if (row.nombre.length < 2 || row.nombre.length > 160)
       issues.push('nombre de 2 a 160 caracteres');
     if (!typeLabels[row.tipo]) issues.push('tipo inválido');
@@ -116,10 +117,14 @@ export function validateLocalRows(rows) {
     ) {
       issues.push('stock infinito requiere sin lotes y mínimo 0');
     }
-    if (codes.has(row.codigo.toLowerCase())) issues.push('código repetido en el archivo');
+    if (row.codigo && codes.has(row.codigo.toLowerCase())) issues.push('código repetido en el archivo');
+    // Sin código, el nombre es lo que evita cargar dos veces lo mismo.
+    const nombre = row.nombre.toLowerCase();
+    if (!row.codigo && names.has(nombre)) issues.push('nombre repetido en filas sin código');
+    names.add(nombre);
     if (row.codigo_barras && barcodes.has(row.codigo_barras))
       issues.push('código de barras repetido');
-    codes.add(row.codigo.toLowerCase());
+    if (row.codigo) codes.add(row.codigo.toLowerCase());
     if (row.codigo_barras) barcodes.add(row.codigo_barras);
     if (issues.length) errors.push({ number, message: issues.join(' · ') });
   }

@@ -659,6 +659,9 @@
 .production-shell .manufacturing-availability,
 .production-shell .replenishment-page,
 .production-shell .supplier-finance-page { max-width: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+/* La columna puede achicarse: una tabla ancha se desplaza en su caja y no estira la pantalla. */
+.production-shell .production-page,
+.production-shell .production-family { grid-template-columns: minmax(0, 1fr); }
 .production-shell .production-card { padding: 20px; border-color: var(--ui-line); border-radius: 14px; box-shadow: none; }
 .production-shell .production-card h2 svg { color: var(--module-accent); }
 .production-shell .production-card label { color: var(--ui-ink); font-size: 13px; }
@@ -708,6 +711,13 @@
 .job-components-search input { width: 100%; }
 .job-slots { margin: 8px 0 0; padding-left: 18px; color: var(--ui-muted); font-size: 12.5px; line-height: 1.6; }
 .job-components .mod-table-wrap { max-height: 460px; overflow-y: auto; }
+/* Ventana angosta: celdas más juntas para que el estado se vea sin desplazar la tabla. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .job-components-table th,
+  .job-components-table td { padding-inline: 6px; }
+  .job-components-table th { letter-spacing: 0; font-size: 11px; }
+  .job-components-table .is-name { min-width: 116px; }
+}
 .production-shell .production-movements { margin-top: 12px; }
 
 .formula-form { display: grid; gap: 14px; }

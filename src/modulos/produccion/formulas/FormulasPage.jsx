@@ -44,7 +44,9 @@ const snapshot = (batch, yieldEnabled, yieldFactor, lines, useProcesses = false,
     yieldFactor: yieldEnabled ? Number(yieldFactor) : 1,
     lines: useProcesses ? [] : sortedLines(lines),
     processes: useProcesses
-      ? processes.map((process) => [process.name.trim(), process.instructions.trim(), sortedLines(process.lines)])
+      ? processes.map((process) => [process.name.trim(), process.instructions.trim(),
+        // Dentro de un proceso el orden se guarda, así que cambiarlo cuenta como cambio.
+        process.lines.map((line) => [line.componentId, Number(line.quantity)])])
       : [],
   });
 

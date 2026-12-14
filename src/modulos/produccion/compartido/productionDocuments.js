@@ -33,7 +33,7 @@ export async function saveDocumentSettings(company, form) {
 export async function packagingTypes(company, page = 0, search = '', { soloActivos = false } = {}) {
   let query = supabase
     .from('produccion_tipos_envase')
-    .select('id, name:nombre, capacity:capacidad, unit_id:unidad_id, active:activo, unit:stock_unidades!produccion_tipos_envase_empresa_id_unidad_id_fkey(id,name:nombre,symbol:simbolo)', {
+    .select('id, name:nombre, capacity:capacidad, unit_id:unidad_id, active:activo, item_envase_id, unit:stock_unidades!produccion_tipos_envase_empresa_id_unidad_id_fkey(id,name:nombre,symbol:simbolo)', {
       count: 'exact',
     })
     .eq('empresa_id', company)

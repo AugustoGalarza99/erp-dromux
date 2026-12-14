@@ -17,6 +17,63 @@ Logo y datos de los documentos de producción.
 
 Seguridad por filas: produccion_documentos_config_document_settings_read (SELECT).
 
+## produccion_envasados
+
+Operaciones de envasado: granel consumido, merma y anulación.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| id | uuid | sí | gen_random_uuid() | clave | — |
+| empresa_id | uuid | sí |  |  | — |
+| numero | bigint | sí |  |  | — |
+| solicitud_id | uuid | sí |  |  | — |
+| solicitud_datos | jsonb | sí |  |  | — |
+| granel_id | uuid | sí |  | → stock_items | — |
+| orden_id | uuid | no |  | → produccion_ordenes | — |
+| deposito_origen_id | uuid | sí |  | → stock_depositos | — |
+| deposito_destino_id | uuid | sí |  | → stock_depositos | — |
+| lote_codigo | text | no |  |  | — |
+| granel_envasado | numeric(18,6) | sí |  |  | — |
+| merma | numeric(18,6) | sí | 0 |  | — |
+| costo_total | numeric(18,2) | no |  |  | — |
+| nota | text | sí |  |  | — |
+| estado | text | sí | 'registrado'::text |  | — |
+| motivo_anulacion | text | no |  |  | — |
+| anulado_en | timestamp with time zone | no |  |  | — |
+| autor_id | uuid | sí |  |  | — |
+| creado_en | timestamp with time zone | sí | clock_timestamp() |  | — |
+
+Reglas:
+- `CHECK (((estado = 'anulado'::text) = (anulado_en IS NOT NULL)))`
+- `UNIQUE (empresa_id, id)`
+- `CHECK ((estado = ANY (ARRAY['registrado'::text, 'anulado'::text])))`
+- `CHECK ((granel_envasado > (0)::numeric))`
+- `CHECK ((merma >= (0)::numeric))`
+- `CHECK (((char_length(nota) >= 3) AND (char_length(nota) <= 300)))`
+- `UNIQUE (empresa_id, numero)`
+- `UNIQUE (empresa_id, solicitud_id)`
+
+## produccion_envasados_lineas
+
+Presentaciones ingresadas y materiales consumidos en cada envasado.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| empresa_id | uuid | sí |  | clave | — |
+| envasado_id | uuid | sí |  | clave → produccion_envasados | — |
+| linea | integer | sí |  | clave | — |
+| tipo | text | sí |  |  | — |
+| item_id | uuid | sí |  | → stock_items | — |
+| deposito_id | uuid | sí |  |  | — |
+| lote_codigo | text | no |  |  | — |
+| cantidad | numeric(18,6) | sí |  |  | — |
+| costo_unitario | numeric(18,2) | no |  |  | — |
+
+Reglas:
+- `CHECK ((cantidad > (0)::numeric))`
+- `CHECK ((linea >= 1))`
+- `CHECK ((tipo = ANY (ARRAY['salida'::text, 'consumo'::text])))`
+
 ## produccion_fabricaciones
 
 Fabricaciones registradas.
@@ -315,6 +372,28 @@ Seguridad por filas: produccion_planes_read (SELECT).
 
 Automatismos: guard_archived_plan_recipe → guard_archived_recipe.
 
+## produccion_presentaciones
+
+Qué producto resulta de envasar un granel en cada tipo de envase.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| id | uuid | sí | gen_random_uuid() | clave | — |
+| empresa_id | uuid | sí |  |  | — |
+| granel_id | uuid | sí |  | → stock_items | — |
+| tipo_envase_id | uuid | sí |  | → produccion_tipos_envase | — |
+| producto_id | uuid | sí |  | → stock_items | — |
+| contenido | numeric(18,6) | sí |  |  | — |
+| creado_en | timestamp with time zone | sí | clock_timestamp() |  | — |
+| autor_id | uuid | sí |  |  | — |
+
+Reglas:
+- `CHECK ((contenido > (0)::numeric))`
+- `CHECK ((granel_id <> producto_id))`
+- `UNIQUE (empresa_id, id)`
+- `UNIQUE (empresa_id, granel_id, tipo_envase_id)`
+- `UNIQUE (empresa_id, producto_id)`
+
 ## produccion_reservas_ubicaciones
 
 De qué depósito y lote sale cada reserva.
@@ -348,10 +427,14 @@ Envases y presentaciones.
 | capacidad | numeric(18,6) | sí |  |  | ver |
 | unidad_id | uuid | sí |  | → stock_unidades | ver |
 | activo | boolean | sí | true |  | ver |
+| item_envase_id | uuid | no |  | → stock_items | ver |
 
 Reglas:
 - `CHECK ((capacidad > (0)::numeric))`
 - `UNIQUE (empresa_id, id)`
+- `UNIQUE (empresa_id, id)`
 - `CHECK (((length(btrim(nombre)) >= 2) AND (length(btrim(nombre)) <= 100)))`
 
 Seguridad por filas: produccion_tipos_envase_packaging_types_read (SELECT).
+
+Automatismos: produccion_tipos_envase_proteger → produccion_proteger_tipo_envase.

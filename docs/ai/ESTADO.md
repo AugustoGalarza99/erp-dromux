@@ -1,5 +1,10 @@
 # Estado — cierre del 30/11/2026: 1.0.7 sin publicar; Compras planificado, sin empezar
 
+## 14/12: ejemplo para reunión (1.0.8 publicada; correcciones SOLO locales, sin commit)
+- Hecho: código de ítem opcional (se autogenera `MP-/SE-/PT-/IN-0000`, alta e importación; sin SQL); orden de componentes al cargar fórmulas (salía invertido) y reordenar ya cuenta como cambio; agua de stock infinito toma el depósito en la entrega; PDF reparte la cantidad real por proceso. Compila y `base:frontend` sin errores.
+- Probado en navegador («Empresa de prueba», demo): OF 18 «Latex Colorpro» 300 → 372 L, remito Nº 7, envasado 15/7/2, saldos verificados en base. PDF en el escritorio del propietario. Entradas de stock cargadas con el servicio de la app (no por pantalla).
+- Abierto: fórmula no admite cantidad 0; PDF sin columna % ni kilos/densidad; envasado no genera stock por presentación; `key` repetida en `PostStockOperation`; sin probar importación con nombre repetido ni edición borrando el código.
+
 ## Objetivo siguiente
 Publicar la 1.0.7 y cerrar Compras según `PLAN_COMPRAS.md`, un lote por vez. La base NO está lista para datos reales (faltan respaldos y revisiones). El cliente NO usa el sistema hasta el visto bueno del propietario.
 
@@ -80,3 +85,15 @@ D-005 paleta; D-006 multirrubro; D-007 volumen; D-008/D-009 español y cambios d
 
 ## Regla de mantenimiento
 Reemplazar este resumen al avanzar; máximo 100 líneas. No marcar algo resuelto sin evidencia.
+## 14/12: envasado por presentación (017 aplicado en la base real)
+- Modelo: granel (semielaborado o producto) + cada presentación como producto en unidades; «Envasar» atómico, con merma y anulación.
+- Archivos: cambios/017, pruebas/envasado.mjs, src/modulos/produccion/envasado/, botón en la orden terminada y resumen en Stock.
+- Verificado: huellas 9 de 9, base:probar, base:frontend, build. En «Empresa de prueba»: OF 18 envasada 15×20 + 7×10 + 2×1 L, granel 0, costo total 307.211,59.
+- Sin probar en real: anular, merma, envase vacío asignado, lotes, operario, móvil, remito/venta de una presentación.
+- Límites: no descuenta al envasar materiales con lote; sin conversión L/kg; solo los primeros 25 envases activos.
+- Sin commit ni publicación. Datos de ejemplo: conservar.
+- 14/12 (tarde): envases vacíos (20/10/1 L, 100 c/u) y «Mano de obra» (h, $30.000, stock infinito) en «Empresa de prueba»; Latex Colorpro pasó a semielaborado; envasado Nº 1 anulado y Nº 2 descuenta envases. Campo «envase vacío» en Producción → Envases.
+- El granel debe ser semielaborado (la pantalla lo exige; la base 017 aún admite producto terminado, cuya fórmula de presentación no se puede editar). Pendiente: horas de mano de obra por fórmula.
+- 14/12 (noche): segundo ejemplo en la demo (OF 19, 200 L; envasado Nº 3 en 5 tamaños con 2 L de merma; remito Nº 8). Probado: anulación rechazada con unidades entregadas; celular en Stock, Envasado y diálogo. Operario probado: sin costos (pantalla y servidor), no puede envasar, inicia y termina órdenes (OF 17). La hoja usa L y kg para un mismo material: se cargó en kg.
+- 14/12 (cierre, sin commit): ocultos al operario «Remitos» y «Ver historial»; Órdenes sin desplazamiento lateral a ~830 px; texto del cierre aclarado. Saldos contra movimientos: 159 pares, 0 diferencias. build y base:frontend OK. Decidir: ¿el operario envasa?, ¿ve precio de venta?
+- 14/12 (ejemplo metalúrgico): OF 20/21 con etapa, faltante detectado y repuesto, merma de 0,5 m², remito parcial y exceso rechazado; saldos sin diferencias. Pruebas de base completas OK (envasado 38/38). Notas 1.0.9 en public/, sin commit ni publicación.

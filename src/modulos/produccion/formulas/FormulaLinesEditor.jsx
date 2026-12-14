@@ -70,7 +70,10 @@ export default function FormulaLinesEditor({
   function add(event) {
     event?.preventDefault?.();
     if (!picked || !validAmount || full) return;
-    onChange([{ key: crypto.randomUUID(), componentId: picked.id, quantity: amount }, ...lines]);
+    // Al final: el orden de carga es el que sale en la hoja de fabricación.
+    onChange([...lines, { key: crypto.randomUUID(), componentId: picked.id, quantity: amount }]);
+    setFilter("");
+    pager.setPage(Math.ceil((lines.length + 1) / pager.size) - 1);
     setPicked(null);
     setAmount("");
     setQuery("");

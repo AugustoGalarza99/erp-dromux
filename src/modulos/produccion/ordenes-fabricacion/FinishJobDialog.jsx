@@ -258,7 +258,7 @@ export default function FinishJobDialog({
           {packs.length > 0 && (
             <section className="finish-block" aria-labelledby="finish-packs">
               <h3 id="finish-packs">2. Envases y presentaciones</h3>
-              <p className="finish-help">Indicá cuántos envases salieron de cada tipo. Es un registro de lo envasado: no mueve stock por sí solo.</p>
+              <p className="finish-help">Indicá cuántos envases salieron de cada tipo. Acá solo queda anotado: para pasarlo a stock envasado, usá «Envasar» en la orden terminada.</p>
               <div className="finish-grid">
                 {packs.map((entry) => (
                   <label key={entry.id}>
@@ -412,7 +412,7 @@ export default function FinishJobDialog({
               <li className="is-out">
                 <ArrowUpFromLine size={17} aria-hidden="true" />
                 <span>
-                  <strong>Descuenta {issues.length} insumo(s) usado(s) de más</strong>
+                  <strong>Descuenta {issues.length} insumo(s) además de lo entregado</strong>
                   {issues.slice(0, 8).map((entry) => (
                     <small key={entry.componentId}>{entry.row.name}: {q(entry.quantity)} {entry.row.unit} de {warehouseName(entry.warehouseId)}</small>
                   ))}

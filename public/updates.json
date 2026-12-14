@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.0.9",
+    "publishedAt": "2026-12-14",
+    "title": "Envasado por presentación y stock de cada envase",
+    "changes": [
+      "Nueva pantalla «Envasado»: repartí lo fabricado a granel en sus envases, con merma, y anulalo si te equivocaste.",
+      "Stock muestra lo que hay a granel y las unidades de cada presentación.",
+      "Cada tamaño de envase puede descontar su envase vacío.",
+      "El código de materiales y productos ahora es opcional: si no lo cargás, se asigna solo.",
+      "Correcciones en fórmulas, remitos, hoja de la orden, textos al terminar una orden y pantallas angostas."
+    ]
+  },
+  {
     "version": "1.0.8",
     "publishedAt": "2026-12-07",
     "title": "Procesos en formulacion",

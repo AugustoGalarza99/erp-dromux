@@ -273,6 +273,8 @@ export default function ItemEditor() {
           purchaseCost.currency;
       const input = {
         ...form,
+        // Al editar, un código borrado conserva el que ya tenía el ítem.
+        code: form.code.trim() || item?.code || "",
         purchaseCost,
         active: item?.active ?? true,
         expectedUpdatedAt: latestItem?.updated_at,
@@ -281,7 +283,9 @@ export default function ItemEditor() {
       const saved = await saveItem(activeCompanyId, itemId, input);
       savedId = saved.id;
       // Lo guardado pasa a ser el nuevo punto de partida: ya no hay cambios pendientes.
-      baseline.current = snapshotOf(form, purchaseCost);
+      const guardado = { ...form, code: saved.codigo || form.code };
+      setForm(guardado);
+      baseline.current = snapshotOf(guardado, purchaseCost);
       await invalidate();
       if (isNew) navigate(`/inventory/items/${saved.id}`, { replace: true });
       notifySuccess(
@@ -428,17 +432,16 @@ export default function ItemEditor() {
 
               <div className="item-form-pair">
                 <label>
-                  Código interno *
+                  Código interno (opcional)
                   <input
-                    required
                     maxLength={50}
                     pattern="[A-Za-z0-9][A-Za-z0-9._\-]*"
-                    placeholder="Ej.: MP-001"
+                    placeholder="Se genera solo si lo dejás vacío"
                     value={form.code}
                     onChange={(event) => setField("code", event.target.value)}
                   />
                   <small className="field-hint">
-                    Letras, números, punto, guion. Es único en tu empresa.
+                    Si trabajás por nombre, dejalo vacío. Letras, números, punto o guion.
                   </small>
                 </label>
                 <label>

@@ -5,13 +5,15 @@ import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { useDebouncedValue } from '../../../compartido/hooks/useDebouncedValue';
 import { packagingTypes, savePackaging } from '../compartido/productionDocuments';
 import { searchItemOptions } from '../../stock/items/items';
+import { listProductionItems } from '../compartido/production';
+import { asignarEnvaseVacio } from '../envasado/envasado';
 import { notifyError, notifySuccess, friendlyError } from '../../../compartido/utilidades/notifications';
 import ActionDialog from '../../../compartido/componentes/ActionDialog';
 import ProductionShell from '../compartido/ProductionShell';
 import './packaging.css';
 import { contar } from '../../../compartido/utilidades/plural';
 
-const empty = { id: '', name: '', capacity: '', unit_id: '', active: true };
+const empty = { id: '', name: '', capacity: '', unit_id: '', active: true, item_envase_id: '' };
 const PAGE_SIZE = 25;
 
 export default function PackagingPage() {
@@ -35,6 +37,12 @@ export default function PackagingPage() {
     queryFn: () => searchItemOptions(company, 'unit', unitSearch),
     enabled: Boolean(company && form),
   });
+  const items = useQuery({
+    queryKey: ['production-items', user?.id, company],
+    queryFn: () => listProductionItems(company),
+    enabled: Boolean(company && form),
+  });
+  const vacios = (items.data ?? []).filter((item) => ['insumo', 'materia_prima'].includes(item.item_type));
   const options = [form?.unit, ...(units.data ?? [])].filter(
     (entry, index, all) => entry && all.findIndex((other) => other?.id === entry.id) === index,
   );
@@ -54,7 +62,11 @@ export default function PackagingPage() {
     if (busy) return;
     setBusy(true);
     try {
-      await savePackaging(company, form);
+      const id = await savePackaging(company, form);
+      const previo = rows.find((row) => row.id === form.id)?.item_envase_id ?? '';
+      if ((form.item_envase_id || '') !== previo) {
+        await asignarEnvaseVacio(company, id, form.item_envase_id || null);
+      }
       await client.invalidateQueries({ queryKey: ['packaging-types'] });
       notifySuccess(
         isNew ? 'Presentación creada' : 'Presentación actualizada',
@@ -81,8 +93,8 @@ export default function PackagingPage() {
     <section className="packaging-page">
       <p className="packaging-hint">
         <PackageOpen size={17} aria-hidden="true" />
-        La presentación describe cómo se reparte lo fabricado en las órdenes. Los envases físicos
-        se descuentan como insumos de la fórmula.
+        La presentación describe cómo se reparte lo fabricado en las órdenes. Si le asignás un envase
+        vacío, se descuenta del stock al envasar.
       </p>
 
       <div className="mod-filters">
@@ -149,7 +161,7 @@ export default function PackagingPage() {
                         type="button"
                         className="button outline"
                         aria-label={`Editar ${row.name}`}
-                        onClick={() => setForm({ ...row, capacity: String(row.capacity) })}
+                        onClick={() => setForm({ ...row, capacity: String(row.capacity), item_envase_id: row.item_envase_id ?? '' })}
                       >
                         <Pencil size={15} aria-hidden="true" /> Editar
                       </button>
@@ -233,6 +245,21 @@ export default function PackagingPage() {
             {units.error && (
               <p className="error is-wide" role="alert">{friendlyError(units.error)}</p>
             )}
+            <label className="is-wide">
+              Envase vacío que se descuenta (opcional)
+              <select
+                value={form.item_envase_id}
+                onChange={(event) => setForm({ ...form, item_envase_id: event.target.value })}
+              >
+                <option value="">Ninguno</option>
+                {vacios.map((item) => (
+                  <option key={item.id} value={item.id}>{item.name}</option>
+                ))}
+              </select>
+              <small className="mod-muted">
+                Es un insumo del stock. Se usa al crear presentaciones nuevas; en las ya creadas, sumalo en su fórmula.
+              </small>
+            </label>
             <label className="packaging-switch is-wide">
               <input
                 type="checkbox"

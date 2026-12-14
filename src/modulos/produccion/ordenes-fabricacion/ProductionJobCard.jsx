@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   Download,
+  PackageOpen,
   PackagePlus,
   RotateCcw,
   CheckCircle2,
@@ -19,6 +20,7 @@ import ActionDialog from "../../../compartido/componentes/ActionDialog";
 import ConfirmDeleteDialog from "../../../compartido/componentes/ConfirmDeleteDialog";
 import FinishJobDialog from "./FinishJobDialog";
 import DeliveryNoteComposer from "../../stock/remitos/DeliveryNoteComposer";
+import EnvasarDialog from "../envasado/EnvasarDialog";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import {
   notifyError,
@@ -505,6 +507,15 @@ export default function ProductionJobCard({
             <Play size={16} /> Iniciar
           </button>
         )}
+        {job.status === "terminada" && can("produccion_envasado", "crear") && can("stock", "crear") && (
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => setAction("envasar")}
+          >
+            <PackageOpen size={16} /> Envasar
+          </button>
+        )}
         {active && canFull && (
           <button
             type="button"
@@ -811,6 +822,14 @@ export default function ProductionJobCard({
           </div>
         </form>
       </ActionDialog>
+      {action === "envasar" && (
+        <EnvasarDialog
+          granelId={job.product_id}
+          orden={job}
+          onClose={() => setAction(null)}
+          onListo={onUpdated}
+        />
+      )}
       {action === "finish" && (
         <FinishJobDialog
           job={job}
