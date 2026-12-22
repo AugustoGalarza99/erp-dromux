@@ -1,37 +1,67 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronDown, Plus, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../../../compartido/contextos/AuthContext';
+import { useSearchParams } from 'react-router-dom';
+import { Plus } from 'lucide-react';
+import AvisoError from '../../../compartido/componentes/AvisoError';
+import Boton from '../../../compartido/componentes/Boton';
 import ConfirmDeleteDialog from '../../../compartido/componentes/ConfirmDeleteDialog';
-import { notifyError, notifySuccess, friendlyError } from '../../../compartido/utilidades/notifications';
+import Esqueleto from '../../../compartido/componentes/Esqueleto';
+import Fila from '../../../compartido/componentes/Fila';
+import Filtros from '../../../compartido/componentes/Filtros';
+import Insignia from '../../../compartido/componentes/Insignia';
+import ListaDetalle from '../../../compartido/componentes/ListaDetalle';
+import Paginas from '../../../compartido/componentes/Paginas';
+import Vacio from '../../../compartido/componentes/Vacio';
+import Vistas from '../../../compartido/componentes/Vistas';
+import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { useDebouncedValue } from '../../../compartido/hooks/useDebouncedValue';
-import { listSupplierDirectory, removeSupplierQuote, setSupplierActive } from '../compartido/purchases';
 import { listExchangeOverview, setPreferredSupplier } from '../../../compartido/servicios/costing';
-import { SupplierCatalog, SupplierComparison, SupplierPagination } from './SupplierCatalog';
-import { SupplierEditDialog, SupplierQuoteDialog, SupplierAdjustDialog } from './SupplierDialogs';
-import SupplierExchangePanel from './SupplierExchangePanel';
-import { refreshSupplierData } from '../compartido/supplierUi';
-import PurchasesShell from '../compartido/PurchasesShell';
-import '../compartido/purchases.css';
-import '../compartido/suppliers.css';
+import { friendlyError, notifyError, notifySuccess } from '../../../compartido/utilidades/notifications';
 import { contar } from '../../../compartido/utilidades/plural';
+import PurchasesShell from '../compartido/PurchasesShell';
+import { listSupplierDirectory, removeSupplierQuote, setSupplierActive } from '../compartido/purchases';
+import { refreshSupplierData } from '../compartido/supplierUi';
+import DetalleProveedor from './DetalleProveedor';
+import { SupplierComparison } from './SupplierCatalog';
+import { SupplierAdjustDialog, SupplierEditDialog, SupplierQuoteDialog } from './SupplierDialogs';
+import SupplierExchangePanel from './SupplierExchangePanel';
+
+const VISTAS = [
+  { valor: 'directory', nombre: 'Proveedores' },
+  { valor: 'comparison', nombre: 'Comparar precios' },
+  { valor: 'currency', nombre: 'Cotizaciones del dólar' },
+];
 
 export default function SuppliersPage() {
   const { activeCompanyId, user, can } = useAuth();
   const client = useQueryClient();
-  const [tab, setTab] = useState('directory');
+  const [params, setParams] = useSearchParams();
+  const tab = VISTAS.some((vista) => vista.valor === params.get('vista')) ? params.get('vista') : 'directory';
+  const company = useRef(activeCompanyId);
   const [search, setSearch] = useState('');
   const term = useDebouncedValue(search);
   const [page, setPage] = useState(0);
-  const [openId, setOpenId] = useState(null);
   const [action, setAction] = useState(null);
   const [comparisonItem, setComparisonItem] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  function cambiar(cambios, opciones) {
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      for (const [clave, valor] of Object.entries(cambios)) {
+        if (valor) next.set(clave, valor);
+        else next.delete(clave);
+      }
+      return next;
+    }, opciones);
+  }
+  const setTab = (vista) => cambiar({ vista: vista === 'directory' ? null : vista });
+
   useEffect(() => {
-    setAction(null); setOpenId(null); setComparisonItem(null);
-    setSearch(''); setPage(0); setTab('directory');
+    if (company.current === activeCompanyId) return;
+    company.current = activeCompanyId;
+    setAction(null); setComparisonItem(null); setSearch(''); setPage(0);
+    cambiar({ vista: null, proveedor: null }, { replace: true });
   }, [activeCompanyId]);
 
   const directory = useQuery({
@@ -45,6 +75,8 @@ export default function SuppliersPage() {
     enabled: Boolean(activeCompanyId && (tab === 'currency' || action?.kind === 'quote')),
   });
   const rows = directory.data ?? [];
+  const pedido = rows.find((supplier) => supplier.id === params.get('proveedor'));
+  const elegido = pedido ?? rows[0];
   const refresh = () => refreshSupplierData(client);
 
   function openAction(kind, supplier, quote = null) {
@@ -78,95 +110,84 @@ export default function SuppliersPage() {
     return run(async () => {
       await removeSupplierQuote(activeCompanyId, action.quote.supplier_id, action.quote.item_id);
       setAction(null);
-    }, 'Ítem retirado del proveedor');
+    }, 'Se quitó de este proveedor');
   }
 
+  const nuevo = can('compras_proveedores', 'crear') && (
+    <Boton variante="principal" onClick={() => openAction('supplier', null)}>
+      <Plus size={17} aria-hidden="true" /> Nuevo proveedor
+    </Boton>
+  );
+
   return (
-    <PurchasesShell
-      title="Proveedores"
-      description="Encontrá quién te provee cada ítem, compará costos y mantené sus precios al día."
-      actions={(
+    <PurchasesShell actions={nuevo}>
+      <Vistas etiqueta="Vistas de proveedores" opciones={VISTAS} valor={tab} onCambiar={setTab} />
+
+      {tab === 'directory' && (
         <>
-          <Link to="/purchases/orders" className="button outline">Órdenes de compra</Link>
-          {can('compras_proveedores', 'crear') && <button type="button" className="button primary"
-            onClick={() => openAction('supplier', null)}><Plus size={17} aria-hidden="true" /> Nuevo proveedor</button>}
+          {directory.error && (
+            <AvisoError titulo="No se pudieron cargar los proveedores" texto={friendlyError(directory.error)}
+              onReintentar={() => directory.refetch()} />
+          )}
+          {directory.isPending && !search && <Esqueleto />}
+          {directory.data && !rows.length && !search && page === 0 && (
+            <div className="dx-tarjeta">
+              <Vacio titulo="Todavía no hay proveedores" texto="Creá el primero y cargá lo que te vende, con su precio.">{nuevo}</Vacio>
+            </div>
+          )}
+          {(rows.length > 0 || search || page > 0) && (
+            <ListaDetalle
+              etiqueta="Proveedores"
+              abierto={Boolean(pedido)}
+              onVolver={() => cambiar({ proveedor: null })}
+              lista={(
+                <>
+                  <Filtros texto={search} etiqueta="Nombre, CUIT o lo que vende"
+                    onBuscar={(value) => { setSearch(value); setPage(0); cambiar({ proveedor: null }, { replace: true }); }} />
+                  {!rows.length && !directory.isPending && <Vacio titulo="No hay proveedores con esa búsqueda" />}
+                  <ul className="cmp-lista">
+                    {rows.map((supplier) => (
+                      <li key={supplier.id}>
+                        <Fila
+                          seleccionada={supplier.id === elegido?.id}
+                          onClick={() => cambiar({ proveedor: supplier.id })}
+                          titulo={supplier.name}
+                          detalle={`${contar(supplier.item_count, 'precio cargado', 'precios cargados')} · entrega en ${contar(supplier.lead_time_days, 'día', 'días')}`}
+                          fin={!supplier.active && <Insignia estado="atencion">Inactivo</Insignia>}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  <Paginas pagina={page} total={rows[0]?.total_count ?? 0} nombre={['proveedor', 'proveedores']}
+                    onCambiar={(value) => { setPage(value); cambiar({ proveedor: null }, { replace: true }); }} />
+                </>
+              )}
+              detalle={elegido ? (
+                <DetalleProveedor
+                  key={elegido.id}
+                  supplier={elegido}
+                  busy={busy}
+                  onAction={openAction}
+                  onPreferred={preferred}
+                  onActivate={(supplier) => run(() => setSupplierActive(activeCompanyId, supplier.id, true), 'Proveedor activado')}
+                />
+              ) : (
+                <Vacio titulo="Sin resultados" texto="Probá con otro nombre." />
+              )}
+            />
+          )}
         </>
       )}
-    >
-    <div className="purchase-page suppliers-page" aria-busy={busy}>
-      <div className="purchase-tabs" role="tablist" aria-label="Vistas de proveedores">
-        {[
-          ['directory', 'Proveedores e ítems'], ['comparison', 'Comparar precios'], ['currency', 'Cotizaciones del dólar'],
-        ].map(([value, label]) => <button key={value} type="button" role="tab"
-          aria-selected={tab === value} className={tab === value ? 'selected' : ''}
-          onClick={() => setTab(value)}>{label}</button>)}
-      </div>
-
-      {tab === 'directory' && <section className="purchase-card supplier-directory">
-        <label className="purchase-search">
-          <Search size={17} /><input maxLength={100} value={search}
-            aria-label="Buscar proveedor por nombre, CUIT o lo que provee"
-            placeholder="Buscar por nombre, CUIT o lo que nos provee"
-            onChange={(event) => { setSearch(event.target.value); setPage(0); setOpenId(null); }} />
-        </label>
-        <p className="purchase-muted">Abrí un proveedor para ver y gestionar sus ítems y precios.</p>
-        {directory.isPending && <p className="purchase-muted">Cargando proveedores…</p>}
-        {directory.error && <p role="alert" className="error">{friendlyError(directory.error)}</p>}
-        {!directory.isPending && !directory.error && !rows.length && <p className="supplier-empty">
-          {search ? 'No hay proveedores para esta búsqueda.' : 'Todavía no hay proveedores. Creá el primero y agregá los ítems que te provee.'}
-        </p>}
-        {rows.map((supplier) => <article className="supplier-card" key={supplier.id}>
-          <div className="supplier-card-header">
-            <button type="button" className="supplier-open" disabled={busy}
-              aria-expanded={openId === supplier.id} aria-controls={`supplier-${supplier.id}`}
-              onClick={() => setOpenId(openId === supplier.id ? null : supplier.id)}>
-              <span className="purchase-icon"><Building2 size={20} /></span>
-              <span className="supplier-name">
-                <strong>{supplier.name}</strong>
-                <span>{supplier.supplies_description || 'Sin descripción de lo que provee'}</span>
-                <small>{contar(supplier.item_count, 'ítem', 'ítems')} · Entrega habitual: {contar(supplier.lead_time_days, 'día', 'días')}
-                  {!supplier.active ? ' · Inactivo' : ''}</small>
-              </span>
-              <ChevronDown className={openId === supplier.id ? 'supplier-chevron open' : 'supplier-chevron'} size={19} />
-            </button>
-            {can('compras_proveedores', 'editar') && <div className="supplier-header-actions">
-              <button type="button" className="button outline" disabled={busy}
-                onClick={() => openAction('supplier', supplier)}>Editar datos</button>
-              {supplier.active && can('compras_proveedores', 'crear') && (
-                <Link className="button outline" to={`/purchases/orders?new=1&supplier=${supplier.id}`}>
-                  Nueva orden
-                </Link>
-              )}
-              <button type="button" className="button outline" disabled={busy}
-                onClick={() => (supplier.active
-                  ? setAction({ kind: 'deactivate', supplier })
-                  : run(() => setSupplierActive(activeCompanyId, supplier.id, true), 'Proveedor activado'))}>
-                {supplier.active ? 'Desactivar' : 'Activar'}
-              </button>
-            </div>}
-          </div>
-          {openId === supplier.id && <div id={`supplier-${supplier.id}`}>
-            <div className="supplier-contact">
-              {supplier.tax_id && <span>CUIT: {supplier.tax_id}</span>}
-              {supplier.phone && <span>Teléfono: {supplier.phone}</span>}
-              {supplier.email && <span>{supplier.email}</span>}
-              {supplier.notes && <p>{supplier.notes}</p>}
-            </div>
-            <SupplierCatalog key={supplier.id} supplier={supplier} onAction={openAction} onPreferred={preferred} />
-          </div>}
-        </article>)}
-        <SupplierPagination page={page} count={rows[0]?.total_count ?? 0} onChange={(value) => {
-          setPage(value); setOpenId(null);
-        }} />
-      </section>}
 
       {tab === 'comparison' && <SupplierComparison selected={comparisonItem}
         onSelected={setComparisonItem} onAction={openAction} onPreferred={preferred} />}
-      {tab === 'currency' && <>
-        {overview.isPending && <p className="purchase-muted">Cargando cotizaciones…</p>}
-        {overview.error && <p className="error" role="alert">{friendlyError(overview.error)}</p>}
-        {!overview.isPending && !overview.error && <SupplierExchangePanel key={activeCompanyId} types={overview.data ?? []} />}
-      </>}
+      {tab === 'currency' && (
+        <>
+          {overview.isPending && <Esqueleto />}
+          {overview.error && <p className="cmp-error" role="alert">{friendlyError(overview.error)}</p>}
+          {!overview.isPending && !overview.error && <SupplierExchangePanel key={activeCompanyId} types={overview.data ?? []} />}
+        </>
+      )}
 
       {action?.kind === 'supplier' && <SupplierEditDialog key={action.supplier?.id ?? 'new'}
         supplier={action.supplier} onClose={() => setAction(null)} onSaved={refresh} />}
@@ -176,7 +197,7 @@ export default function SuppliersPage() {
       {action?.kind === 'adjust' && <SupplierAdjustDialog key={`${action.supplier.id}:${action.quote?.item_id ?? 'all'}`}
         supplier={action.supplier} quote={action.quote} onClose={() => setAction(null)} onSaved={refresh} />}
       <ConfirmDeleteDialog open={action?.kind === 'remove'} busy={busy}
-        description={action?.quote ? `Se quitará ${action.quote.item_name} de ${action.supplier.name}. El ítem, el stock y las órdenes anteriores se conservan.` : ''}
+        description={action?.quote ? `Se quitará ${action.quote.item_name} de ${action.supplier.name}. El material, el stock y las órdenes anteriores se conservan.` : ''}
         confirmLabel="Quitar relación" onCancel={() => setAction(null)} onConfirm={remove} />
       <ConfirmDeleteDialog open={action?.kind === 'deactivate'} busy={busy}
         title="¿Desactivar este proveedor?"
@@ -186,7 +207,6 @@ export default function SuppliersPage() {
           await setSupplierActive(activeCompanyId, action.supplier.id, false);
           setAction(null);
         }, 'Proveedor desactivado')} />
-    </div>
     </PurchasesShell>
   );
 }

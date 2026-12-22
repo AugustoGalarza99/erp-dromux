@@ -1,0 +1,86 @@
+/*
+ * Base del diseño nuevo. Por ahora solo alcanza a lo que esté dentro de ".dx", para que las
+ * pantallas sin rediseñar no cambien. La sesión 2 la extiende a todo el sistema.
+ */
+.dx {
+  color: var(--tinta);
+  font: 400 var(--t-base)/1.5 var(--letra-texto);
+}
+
+.dx *,
+.dx *::before,
+.dx *::after {
+  box-sizing: border-box;
+}
+
+.dx :where(h1, h2, h3, p, dl, dd, ul, ol) {
+  margin: 0;
+  padding: 0;
+}
+
+.dx :where(ul, ol) {
+  list-style: none;
+}
+
+.dx :where(h1, h2, h3) {
+  font-family: var(--letra-titulo);
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.dx :where(button, input, select, textarea) {
+  font: inherit;
+}
+
+/* ".button" trae su color de la capa base; heredarlo dejaba ilegible el botón de confirmar. */
+.dx :where(button:not(.button), input, select, textarea) {
+  color: inherit;
+}
+
+.dx :where(button) {
+  cursor: pointer;
+}
+
+.dx :where(button:disabled) {
+  cursor: not-allowed;
+}
+
+/* Sin esto, el navegador lo achica por debajo del mínimo de la guía (12 px). */
+.dx :where(small) {
+  font-size: var(--t-chico);
+}
+
+.dx svg {
+  flex: none;
+}
+
+.dx :focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.dx-solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dx-vidrio {
+  background: var(--vidrio);
+  border: 1px solid var(--vidrio-borde);
+  box-shadow: var(--sombra-2);
+  -webkit-backdrop-filter: var(--vidrio-filtro);
+  backdrop-filter: var(--vidrio-filtro);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .dx-vidrio {
+    background: var(--superficie);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

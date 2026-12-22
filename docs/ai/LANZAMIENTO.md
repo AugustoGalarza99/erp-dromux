@@ -1,21 +1,23 @@
-# Lista de lanzamiento — actualizada 30/11/2026
+# Lista de lanzamiento — controles del 30/11/2026, revisada el 22/12/2026
 
-Estado: **1.0.6 publicada (30/11) con datos de prueba; 1.0.7 con commit, sin publicar. Todavía no apta para datos reales** (respaldo pendiente). «No probado» nunca significa «funciona».
+Estado: **1.0.9 publicada con datos de prueba. Todavía no apta para datos reales** (respaldo pendiente). «No probado» nunca significa «funciona».
 
 ## Antes de publicar (obligatorio)
-- [x] Cambios 001–013 aplicados en la base nueva y verificados (9 huellas iguales).
+- [x] Cambios 001 a 018 (sin 014 ni 015) aplicados en la base nueva y verificados (9 huellas iguales).
 - [x] Decisiones de seguridad (tabla de abajo).
-- [x] Cuenta de soporte cargada y soporte probado por pantalla (29/11; se corrigió la demora al volver a la empresa propia, pendiente de commit).
+- [x] Cuenta de soporte cargada y soporte probado por pantalla (29/11; se corrigió la demora al volver a la empresa propia, ya publicado).
 - [x] Ingreso y salida de administrador y operario repetidos (29/11).
 - [x] Supabase: Site URL `https://erp.dromux.com` y Redirect `https://erp.dromux.com/**` (29/11, informado por el propietario).
 - [ ] Copia de respaldo: el propietario pasa a Pro cuando el sistema esté listo. Sin respaldo no se cargan datos reales.
 - [x] El servidor (Hostinger) no da error al recargar una ruta interna (29/11, sitio actual).
 - [x] `.htaccess` del servidor incorporado como `public/.htaccess` (29/11; viaja en `dist/`).
-- [x] Versión 1.0.5 publicada y `public/meta.json` igualado (29/11; ese ajuste está sin commit).
+- [x] Versión 1.0.5 publicada y `public/meta.json` igualado (29/11).
 - [x] Commit «DromuxERP 1.0.5» subido a GitHub.
 - [ ] Copia del sitio anterior guardada, para poder volver (sin confirmar).
 - [x] Armado con `npm run build` y subido a mano; verificado sin ingresar (base nueva, `.htaccess` activo).
 - [x] Ingreso en el sitio publicado (29/11, informado por el propietario).
+- [ ] Pruebas de roles y dos empresas traducidas a la base nueva y corridas (`supabase/base_nueva/pruebas/por_traducir/`).
+- [ ] Guardados probados con las pantallas de la 1.4.0 (`planes/publicar-1.4.0.md`).
 - [ ] Cabeceras de seguridad en `public/.htaccess` (el sitio todavía no las envía).
 
 ## Seguridad (revisión con Opus)

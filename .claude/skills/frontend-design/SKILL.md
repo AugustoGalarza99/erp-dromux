@@ -5,9 +5,13 @@ description: Dirección estética y acabado visual de la interfaz de Dromux (tip
 
 Alcance: $ARGUMENTS. Complementa a `erp-diseno` (flujos, accesibilidad y pruebas). Si chocan, mandan `CLAUDE.md` y la legibilidad.
 
+## Norma vigente
+Leer `docs/ai/diseno/GUIA_VISUAL.md` antes de cualquier decisión visual; el CSS vigente está en `src/compartido/estilos/` y `src/compartido/componentes/` (piezas visibles en `/piezas`); `docs/ai/diseno/muestra.html` queda como referencia aprobada. Lo que sigue la complementa; si chocan, manda la guía. No inventar otra estética por pantalla.
+
 ## Preferencias del propietario (30/11/2026; mandan sobre el resto)
 - Prefiere el diseño actual. Rechazó una propuesta «muy cuadrada, de letras rectas, medio antigua y de colores oscuros».
 - Mantener esquinas redondeadas, letras suaves, fondos claros y acentos amables. Evitar paneles oscuros, cuadrículas y tipografías anchas o rígidas.
+- 22/12/2026: pidió un estilo elegante y premium, con vidrio, color y animaciones, sin perder función ni claridad, y nombres que el cliente entienda.
 - Cualquier cambio visual se muestra primero en una sola pantalla y se aplica al resto solo con su visto bueno.
 
 ## Dirección
@@ -29,7 +33,7 @@ Alcance: $ARGUMENTS. Complementa a `erp-diseno` (flujos, accesibilidad y pruebas
 
 ## Movimiento
 - Pocas animaciones de alto impacto (entrada de pantalla, apertura de panel). Nada que demore una tarea repetida.
-- 120–240 ms, solo `transform` y `opacity`. Respetar `prefers-reduced-motion`.
+- 140–320 ms según la tabla de la guía, solo `transform` y `opacity`. Respetar `prefers-reduced-motion`.
 
 ## Acabado
 - Estados hover, foco visible, activo, deshabilitado, cargando, vacío y error en todo control.

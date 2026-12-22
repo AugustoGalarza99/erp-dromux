@@ -1,0 +1,29 @@
+/* Faltantes: solo lo que no cubren las piezas compartidas. */
+.faltantes-pantalla > .dx-tarjeta { container-type: inline-size; }
+.faltantes-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e3); margin: var(--e2) 0 var(--e3); }
+.faltantes-filtros > .dx-campo { flex: 0 1 240px; }
+.faltantes-resumen { margin-bottom: var(--e2); }
+.faltantes-tabla td { vertical-align: top; }
+.faltantes-tabla td strong { overflow-wrap: anywhere; }
+.faltantes-tabla td small { display: block; color: var(--tinta-suave); font-size: var(--t-chico); font-weight: 400; }
+.faltantes-tabla td:first-child > strong { display: block; }
+.faltantes-tabla summary { min-height: 32px; padding: var(--e1) 0; color: var(--acento); font-size: var(--t-chico); cursor: pointer; }
+.faltantes-tabla dl { display: grid; gap: 2px; max-width: 320px; font-size: var(--t-chico); font-weight: 400; }
+.faltantes-tabla dl div { display: flex; justify-content: space-between; gap: var(--e3); }
+.faltantes-tabla dt { color: var(--tinta-suave); }
+.faltantes-accion { text-align: right; }
+.faltantes-metodo summary { min-height: 40px; padding: var(--e2) 0; color: var(--tinta-suave); cursor: pointer; }
+.dx .faltantes-metodo p { max-width: 80ch; margin-top: var(--e2); color: var(--tinta-suave); }
+
+/* Angosto: cada material pasa a tarjeta, con su botón a lo ancho. */
+@container (max-width: 760px) {
+  .faltantes-tabla thead { position: absolute; clip-path: inset(50%); }
+  .faltantes-tabla, .faltantes-tabla tbody, .faltantes-tabla td { display: block; }
+  .dx .faltantes-tabla tr { display: block; padding: var(--e3) 0; border-bottom: 1px solid var(--linea); }
+  .dx .faltantes-tabla td, .dx .faltantes-tabla td.num { display: flex; justify-content: space-between; gap: var(--e3); padding: 2px 0; border: 0; text-align: right; white-space: normal; }
+  .dx .faltantes-tabla td::before { content: attr(data-titulo); color: var(--tinta-suave); text-align: left; }
+  .dx .faltantes-tabla td:first-child { display: block; text-align: left; }
+  .dx .faltantes-tabla td:first-child::before, .dx .faltantes-tabla td.faltantes-accion::before { content: none; }
+  .dx .faltantes-accion .dx-boton { width: 100%; margin-top: var(--e2); }
+  .faltantes-accion:empty { display: none; }
+}

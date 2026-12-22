@@ -1,0 +1,19 @@
+/* Ingreso y pantallas previas al sistema. Prefijo ing-. */
+.ing-fondo {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--e5) var(--e4);
+  background:
+    radial-gradient(900px 520px at 12% 0%, color-mix(in srgb, var(--acento) 16%, transparent), transparent 70%),
+    radial-gradient(700px 480px at 100% 100%, color-mix(in srgb, var(--acento) 10%, transparent), transparent 70%),
+    var(--fondo);
+}
+.ing-tarjeta { display: grid; gap: var(--e3); width: min(420px, 100%); padding: var(--e6); border: 1px solid var(--linea); border-radius: var(--r-panel); background: var(--superficie); box-shadow: var(--sombra-2); animation: dx-aparecer var(--pausado) var(--curva); }
+.dx .ing-marca { display: flex; align-items: center; gap: var(--e3); margin: 0 0 var(--e3); font: 800 var(--t-medio) var(--letra-titulo); }
+.ing-marca span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: var(--acento); color: var(--sobre-acento); font-size: var(--t-grande); }
+.dx .ing-tarjeta h1 { font-size: var(--t-titulo); font-weight: 800; }
+.ing-tarjeta form { display: grid; gap: var(--e3); margin-top: var(--e2); }
+@media (max-width: 560px) {
+  .ing-tarjeta { padding: var(--e5); }
+}

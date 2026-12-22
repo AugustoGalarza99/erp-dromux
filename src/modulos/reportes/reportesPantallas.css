@@ -1,0 +1,16 @@
+/* Reportes: solo lo que no cubren las piezas compartidas. Prefijo rep-. */
+.rep-fechas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e3); }
+.rep-fechas > .dx-campo { flex: 0 1 190px; }
+.dx .rep-enlace { display: inline-flex; min-height: 44px; align-items: center; gap: var(--e2); width: fit-content; color: var(--acento); font-weight: 600; }
+
+/* Barras de producción por período */
+.dx .rep-barras { display: flex; align-items: flex-end; gap: 3px; height: 190px; padding-top: var(--e2); }
+.rep-barras > li { display: grid; flex: 1 1 0; grid-template-rows: minmax(0, 1fr) 18px; min-width: 0; height: 100%; }
+.rep-barra { align-self: end; border-radius: 6px 6px 0 0; background: var(--acento); }
+.rep-barras small { overflow: visible; color: var(--tinta-suave); font-size: var(--t-chico); white-space: nowrap; }
+.rep-sube { color: var(--bien); }
+.rep-baja { color: var(--urgente); }
+
+@media (max-width: 560px) {
+  .rep-fechas > .dx-campo, .rep-fechas > .dx-boton { flex: 1 1 100%; }
+}

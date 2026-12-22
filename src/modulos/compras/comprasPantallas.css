@@ -1,0 +1,60 @@
+/* Compras: solo lo que no cubren las piezas compartidas. Prefijo cmp-. */
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e4); min-width: 0; }
+.cmp-detalle, .cmp-bloque { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); min-width: 0; align-content: start; }
+.cmp-detalle { gap: var(--e4); }
+.dx .cmp-detalle h3, .dx .cmp-bloque h3 { font-size: var(--t-medio); }
+.cmp-detalle .dx-datos { box-shadow: none; }
+.cmp-cabeza { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e3); }
+.cmp-cabeza > div:first-child { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.dx .cmp-cabeza h2 { font-size: var(--t-grande); }
+.cmp-cabeza-acciones, .cmp-botones, .cmp-insignias { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); }
+.cmp-botones.cmp-fin { justify-content: flex-end; }
+.cmp-sub { display: block; color: var(--tinta-suave); font-size: var(--t-chico); font-weight: 400; }
+.cmp-aviso { padding: var(--e3) var(--e4); border-radius: var(--r-control); background: var(--acento-suave); }
+.cmp-error { color: var(--urgente); font-weight: 600; }
+.dx .cmp-enlace { padding: 0; border: 0; background: none; color: var(--acento); font-weight: 600; cursor: pointer; }
+.dx a.dx-boton { text-decoration: none; }
+
+.cmp-lista, .cmp-filas { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.cmp-lista > li + li, .cmp-filas > li + li { border-top: 1px solid var(--linea); }
+.dx .cmp-lista .dx-fila { flex-wrap: wrap; align-items: flex-start; row-gap: var(--e1); }
+.dx .cmp-lista .dx-fila-texto { flex: 1 1 170px; }
+.cmp-filas > li { min-width: 0; padding: var(--e2) 0; overflow-wrap: anywhere; }
+.cmp-filas > li.cmp-par, .cmp-par { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--e2); }
+.cmp-separada { padding: var(--e2) 0; border-top: 1px solid var(--linea); }
+.cmp-desplazable { max-height: 40dvh; overflow-y: auto; }
+
+.cmp-pares { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--e3); align-items: start; }
+.cmp-etiqueta { display: grid; gap: var(--e1); min-width: 0; font-weight: 600; }
+.dx .cmp-texto { width: 100%; min-width: 0; min-height: 44px; padding: var(--e2) var(--e3); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); background: var(--superficie); }
+.dx .cmp-numero { width: 130px; min-height: 40px; padding: var(--e1) var(--e2); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); text-align: right; }
+.dx .cmp-oculta[hidden] { display: none; }
+.cmp-total { margin-right: auto; align-self: center; color: var(--tinta-suave); }
+.cmp-total strong { color: var(--tinta); font-size: var(--t-grande); }
+
+/* Agregar líneas: buscador ancho y el resto al lado. */
+.cmp-agregar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--e3); align-items: end; }
+.cmp-buscador { grid-column: 1 / -1; min-width: 0; }
+.cmp-resultados { margin: var(--e1) 0 0; padding: var(--e1); max-height: 260px; overflow-y: auto; border: 1px solid var(--linea); border-radius: var(--r-control); list-style: none; }
+
+/* Una fila para cargar cantidad o importe. */
+.dx .dx-dialogo-cuerpo label.cmp-recibir:not(.dx-casilla):not(.dx-buscar) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2); }
+.cmp-recibir > span { flex: 1 1 220px; min-width: 0; }
+.dx .dx-dialogo-cuerpo label.cmp-recibir input { width: 160px; text-align: right; }
+
+/* Precios cargados de un proveedor */
+.cmp-filas > li.cmp-precio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e3); }
+.cmp-precio > div:first-child { flex: 1 1 200px; min-width: 0; }
+.cmp-precio-valor { text-align: right; }
+.cmp-precio .dx-mas, .cmp-precio .dx-mas > .dx-boton { width: auto; }
+.cmp-costo { display: grid; gap: var(--e1); }
+.cmp-cotizaciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--e3); }
+.cmp-cotizaciones > article { display: grid; gap: var(--e2); align-content: start; padding: var(--e4); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); }
+.cmp-cotizaciones strong { font-size: var(--t-grande); }
+
+.cmp-plegable > summary { min-height: 44px; padding-top: var(--e2); color: var(--acento); font-weight: 600; cursor: pointer; }
+
+/* El detalle es angosto: las cifras se achican según su ancho, no el de la ventana. */
+@container (max-width: 560px) {
+  .dx .cmp-detalle .dx-datos dd { font-size: var(--t-grande); }
+}

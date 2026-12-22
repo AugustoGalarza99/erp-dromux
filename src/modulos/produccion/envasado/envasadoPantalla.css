@@ -1,0 +1,9 @@
+/* Envasado y presentaciones: solo lo que no cubren las piezas compartidas. */
+.dx .envasado-elegir { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e3); }
+.envasado-elegir > .dx-campo { flex: 1 1 220px; }
+.envasado-pantalla section.envasado-familias { padding: var(--e5); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); background: var(--superficie); box-shadow: var(--sombra-1); }
+.envasado-pantalla section.envasado-familias h2 { font-size: var(--t-medio); }
+.envasado-historial > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e3) 0; border-top: 1px solid var(--linea); }
+.envasado-historial > li > div { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.envasado-historial small { display: block; color: var(--tinta-suave); font-size: var(--t-chico); }
+.envases-error { color: var(--urgente); font-weight: 600; }

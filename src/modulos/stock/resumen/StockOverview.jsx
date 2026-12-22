@@ -1,230 +1,176 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
-  AlertTriangle,
   ArrowDownToLine,
   ArrowRightLeft,
   ArrowUpFromLine,
-  ArrowUpRight,
-  Boxes,
-  FileUp,
-  Plus,
   Truck,
-  Warehouse,
 } from "lucide-react";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
-import { supabase } from "../../../compartido/utilidades/supabase";
 import { friendlyError } from "../../../compartido/utilidades/notifications";
+import { cantidad, fecha, hoy } from "../../../compartido/utilidades/formato";
+import { contar } from "../../../compartido/utilidades/plural";
+import AvisoError from "../../../compartido/componentes/AvisoError";
+import Datos from "../../../compartido/componentes/Datos";
+import Esqueleto from "../../../compartido/componentes/Esqueleto";
+import Fila from "../../../compartido/componentes/Fila";
+import Insignia from "../../../compartido/componentes/Insignia";
+import Tarjeta from "../../../compartido/componentes/Tarjeta";
+import { useTableroOperativo } from "../../../compartido/pendientes/consultas";
 import { listItems } from "../items/items";
 import { listDeliveryNotes } from "../remitos/deliveryNotes";
 import { listStockMovements } from "../compartido/stock";
-import { formatQuantity } from "../compartido/stockNumber";
 import StockShell from "../compartido/StockShell";
-import { contar } from '../../../compartido/utilidades/plural';
 
-const movementKinds = {
+const tiposDeMovimiento = {
   ingreso: ["Entrada", ArrowDownToLine],
   egreso: ["Salida", ArrowUpFromLine],
   transferencia_salida: ["Transferencia (sale)", ArrowRightLeft],
   transferencia_entrada: ["Transferencia (entra)", ArrowRightLeft],
 };
 
-const todayIso = () => {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const dayOfMonth = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${dayOfMonth}`;
-};
+const hora = (valor) => new Date(valor).toLocaleTimeString("es-AR", {
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
 
-/* Cuenta ítems activos de un tipo (solo se usa el total, no las filas). */
-function useItemCount(type) {
-  const { activeCompanyId, user, can } = useAuth();
-  return useQuery({
-    queryKey: ["stock-overview-items", user?.id, activeCompanyId, type],
-    queryFn: () => listItems(activeCompanyId, { page: 0, search: "", type, status: "active" }),
-    enabled: Boolean(activeCompanyId) && can("items", "ver"),
-    staleTime: 60_000,
-  });
-}
-
-/* Resumen del módulo: qué hay, qué falta y qué pasó hoy, con salto a cada pantalla. */
+/* Resumen de Stock: qué falta y qué se movió hoy. */
 export default function StockOverview() {
   const { activeCompanyId, user, can } = useAuth();
-  const scope = [user?.id, activeCompanyId];
-  const canItems = can("items", "ver");
-  const canStock = (can("stock_saldos", "ver") || can("inventario", "ver"));
-  const enabled = Boolean(activeCompanyId);
+  const alcance = [user?.id, activeCompanyId];
+  const veItems = can("items", "ver");
+  const veStock = can("stock_saldos", "ver") || can("inventario", "ver");
+  // Sin permiso el servidor devuelve vacío: mostrarlo diría «no hubo movimientos» cuando sí los hubo.
+  const veMovimientos = can("stock_movimientos", "ver");
+  const veRemitos = can("stock_remitos", "ver");
+  const activa = Boolean(activeCompanyId);
+  const dia = hoy();
 
-  const allItems = useItemCount("");
-  const rawItems = useItemCount("materia_prima");
-  const products = useItemCount("producto_terminado");
-
-  const dashboard = useQuery({
-    queryKey: ["erp-dashboard", ...scope],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("erp_operational_dashboard", {
-        p_company: activeCompanyId,
-      });
-      if (error) throw error;
-      return data;
-    },
-    enabled: enabled && canStock && canItems,
+  // Solo se usa el total de materiales y productos activos, no las filas.
+  const items = useQuery({
+    queryKey: ["stock-overview-items", ...alcance, ""],
+    queryFn: () => listItems(activeCompanyId, { page: 0, search: "", type: "", status: "active" }),
+    enabled: activa && veItems,
     staleTime: 60_000,
   });
-  const today = todayIso();
-  const movementsToday = useQuery({
-    queryKey: ["stock-movements", ...scope, "overview-today", today],
+  const operativo = useTableroOperativo(veStock && veItems);
+  const movimientos = useQuery({
+    queryKey: ["stock-movements", ...alcance, "overview-today", dia],
     queryFn: () => listStockMovements(activeCompanyId, {
-      page: 0, itemId: "", warehouseId: "", kind: "", from: today, to: today,
+      page: 0, itemId: "", warehouseId: "", kind: "", from: dia, to: dia,
     }),
-    enabled: enabled && canStock,
+    enabled: activa && veMovimientos,
     staleTime: 30_000,
   });
-  const notes = useQuery({
-    queryKey: ["delivery-notes", ...scope],
+  const remitos = useQuery({
+    queryKey: ["delivery-notes", ...alcance],
     queryFn: () => listDeliveryNotes(activeCompanyId),
-    enabled: enabled && canStock,
+    enabled: activa && veRemitos,
     staleTime: 30_000,
   });
 
-  const total = allItems.data?.count;
-  const raw = rawItems.data?.count;
-  const finished = products.data?.count;
-  const others = total != null && raw != null && finished != null
-    ? Math.max(0, total - raw - finished) : null;
-  const lowStock = dashboard.data?.low_stock;
-  const monthPrefix = today.slice(0, 7);
-  const recentNotes = (notes.data ?? []).slice(0, 5);
-  const notesThisMonth = (notes.data ?? []).filter((note) => note.status !== "anulado"
-    && String(note.created_at).startsWith(monthPrefix)).length;
-  const error = allItems.error || movementsToday.error || notes.error || dashboard.error;
-  const show = (value) => (value == null ? "…" : value);
+  const bajoMinimo = operativo.data?.low_stock;
+  const ultimosRemitos = (remitos.data ?? []).slice(0, 5);
+  const remitosDelMes = remitos.data?.filter((remito) => remito.status !== "anulado"
+    && String(remito.created_at).startsWith(dia.slice(0, 7))).length;
+  const filas = (movimientos.data?.rows ?? []).slice(0, 6);
+  const error = items.error || movimientos.error || remitos.error || operativo.error;
 
-  const cards = [
-    canItems && { key: "items", label: "Ítems activos", value: show(total), icon: Boxes,
-      note: others == null ? "" : `${contar(show(raw), 'materia prima', 'materias primas')} · ${contar(show(finished), 'producto', 'productos')} · ${contar(others, 'otro', 'otros')}`,
-      to: "/inventory/items" },
-    canStock && canItems && { key: "low", label: "Bajo el mínimo", icon: AlertTriangle,
-      value: show(lowStock), warn: Number(lowStock) > 0,
-      note: Number(lowStock) > 0 ? "Conviene reponer o ajustar el mínimo" : "Todo por encima del mínimo",
-      to: "/inventory/stock" },
-    canStock && { key: "moves", label: "Movimientos de hoy", icon: ArrowRightLeft,
-      value: show(movementsToday.data?.count), note: "Entradas, salidas y transferencias",
-      to: `/inventory/movements?from=${today}&to=${today}` },
-    canStock && { key: "notes", label: "Remitos del mes", icon: Truck,
-      value: notes.data ? notesThisMonth : "…", note: "Entregas no anuladas",
-      to: "/inventory/delivery-notes" },
-  ].filter(Boolean);
+  function reintentar() {
+    items.refetch();
+    if (veMovimientos) movimientos.refetch();
+    if (veRemitos) remitos.refetch();
+    operativo.refetch();
+  }
 
-  const actions = [
-    can("items", "crear") && { to: "/inventory/items/new", label: "Nuevo ítem", icon: Plus, primary: true },
-    can("stock", "crear") && { to: "/inventory/stock", label: "Registrar entrada o salida", icon: ArrowDownToLine },
-    can("stock", "crear") && can("items", "ver") && { to: "/inventory/delivery-notes", label: "Emitir remito", icon: Truck },
-    can("items", "crear") && { to: "/inventory/items?import=1", label: "Importar desde planilla", icon: FileUp },
+  const datos = [
+    veItems && { nombre: "Materiales y productos", valor: items.data?.count ?? "…", a: "/inventory/items" },
+    veStock && veItems && {
+      nombre: "Bajo el mínimo",
+      valor: bajoMinimo ?? "…",
+      urgente: Number(bajoMinimo) > 0,
+      a: "/inventory/stock",
+    },
+    veRemitos && { nombre: "Remitos del mes", valor: remitosDelMes ?? "…", a: "/inventory/delivery-notes" },
   ].filter(Boolean);
 
   return (
     <StockShell
-      title="Resumen de stock"
-      description="Lo que tenés, lo que falta y lo que se movió hoy. Desde acá llegás a cada pantalla del módulo."
-    >
-      {error && <p role="alert" className="error">{friendlyError(error)}</p>}
-
-      <div className="stock-kpis">
-        {cards.map(({ key, label, value, note, icon: Icon, to, warn }) => (
-          <Link key={key} to={to} className={`stock-kpi ${warn ? "is-warn" : ""}`}>
-            <span className="stock-kpi-top">
-              <span className="stock-kpi-icon"><Icon size={18} aria-hidden="true" /></span>
-              {label}
-            </span>
-            <strong>{value}</strong>
-            {note && <small>{note}</small>}
-          </Link>
-        ))}
-      </div>
-
-      {actions.length > 0 && (
-        <section className="stock-card stock-quick" aria-label="Acciones frecuentes">
-          <h2>Acciones frecuentes</h2>
-          <div>
-            {actions.map(({ to, label, icon: Icon, primary }) => (
-              <Link key={label} to={to} className={`button ${primary ? "primary" : "outline"}`}>
-                <Icon size={16} aria-hidden="true" /> {label}
-              </Link>
-            ))}
-          </div>
-        </section>
+      actions={can("stock", "crear") && (
+        <Link className="dx-boton principal" to="/inventory/stock?operacion=ingreso">
+          <ArrowDownToLine size={17} aria-hidden="true" /> Entrada o salida
+        </Link>
       )}
-
-      <div className="stock-overview-columns">
-        {canStock && (
-          <section className="stock-card" aria-labelledby="ov-moves">
-            <div className="stock-card-head">
-              <h2 id="ov-moves">Últimos movimientos de hoy</h2>
-              <Link to="/inventory/movements">Ver todos <ArrowUpRight size={14} aria-hidden="true" /></Link>
-            </div>
-            {movementsToday.isPending && <p className="stock-muted">Cargando…</p>}
-            {!movementsToday.isPending && !(movementsToday.data?.rows ?? []).length && (
-              <p className="stock-muted">Todavía no hubo movimientos hoy.</p>
-            )}
-            {(movementsToday.data?.rows ?? []).slice(0, 6).map((row) => {
-              const [label, Icon] = movementKinds[row.kind] ?? ["Movimiento", ArrowRightLeft];
-              const positive = !String(row.delta).startsWith("-");
-              return (
-                <Link key={row.id} className="stock-line"
-                  to={`/inventory/movements?item=${row.item_id}&code=${encodeURIComponent(row.item_code)}`}>
-                  <span className={`movement-icon ${positive ? "positive" : "negative"}`}>
-                    <Icon size={17} aria-hidden="true" />
-                  </span>
-                  <span className="stock-line-text">
-                    <strong>{label} · {row.item_code}</strong>
-                    <small>{row.warehouse_code} · {new Date(row.created_at).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</small>
-                  </span>
-                  <strong className={positive ? "positive" : "negative"}>
-                    {positive ? "+" : "−"}{formatQuantity(String(row.delta).replace("-", ""))} {row.unit_symbol}
-                  </strong>
-                </Link>
-              );
-            })}
-          </section>
+    >
+      <div className="dx-resumen">
+        {error && (
+          <AvisoError titulo="Faltan algunos datos" texto={friendlyError(error)} onReintentar={reintentar} />
         )}
 
-        {canStock && (
-          <section className="stock-card" aria-labelledby="ov-notes">
-            <div className="stock-card-head">
-              <h2 id="ov-notes">Últimos remitos</h2>
-              <Link to="/inventory/delivery-notes">Ver remitos <ArrowUpRight size={14} aria-hidden="true" /></Link>
-            </div>
-            {notes.isPending && <p className="stock-muted">Cargando…</p>}
-            {!notes.isPending && !recentNotes.length && (
-              <p className="stock-muted">Todavía no emitiste remitos.</p>
+        <Datos datos={datos} />
+
+        {(veMovimientos || veRemitos) && (
+          <div className="dx-columnas">
+            {veMovimientos && (
+              <Tarjeta
+                titulo="Movimientos de hoy"
+                aria-label="Movimientos de hoy"
+                accion={<Link className="stk-enlace" to={`/inventory/movements?from=${dia}&to=${dia}`}>Ver todos</Link>}
+              >
+                {movimientos.isLoading && <Esqueleto bloques={[true]} />}
+                {!movimientos.isLoading && !filas.length && !movimientos.error && (
+                  <p className="dx-nota">Todavía no hubo movimientos hoy.</p>
+                )}
+                <ul>
+                  {filas.map((fila) => {
+                    const [nombre, Icono] = tiposDeMovimiento[fila.kind] ?? ["Movimiento", ArrowRightLeft];
+                    const suma = !String(fila.delta).startsWith("-");
+                    return (
+                      <li key={fila.id}>
+                        <Fila
+                          a={`/inventory/movements?item=${fila.item_id}&code=${encodeURIComponent(fila.item_code)}`}
+                          icono={<Icono size={18} />}
+                          titulo={`${nombre} · ${fila.item_code}`}
+                          detalle={`${fila.warehouse_code} · ${hora(fila.created_at)}`}
+                          fin={(
+                            <span className={`dx-cifra ${suma ? "bien" : "urgente"}`}>
+                              {suma ? "+" : "−"}
+                              {cantidad(String(fila.delta).replace("-", ""), { unidad: fila.unit_symbol })}
+                            </span>
+                          )}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Tarjeta>
             )}
-            {recentNotes.map((note) => (
-              <Link key={note.id} className="stock-line" to="/inventory/delivery-notes">
-                <span className="movement-icon"><Truck size={17} aria-hidden="true" /></span>
-                <span className="stock-line-text">
-                  <strong>Remito Nº {note.number} · {note.recipient}</strong>
-                  <small>{new Date(note.created_at).toLocaleDateString("es-AR")} · {contar(note.delivery_note_lines?.length ?? 0, 'ítem', 'ítems')}</small>
-                </span>
-                <span className={`delivery-status ${note.status}`}>
-                  {note.status === "anulado" ? "Anulado" : "Entregado"}
-                </span>
-              </Link>
-            ))}
-          </section>
+
+            {veRemitos && (
+              <Tarjeta titulo="Últimos remitos" aria-label="Últimos remitos">
+                {remitos.isLoading && <Esqueleto bloques={[true]} />}
+                {!remitos.isLoading && !ultimosRemitos.length && !remitos.error && (
+                  <p className="dx-nota">Todavía no emitiste remitos.</p>
+                )}
+                <ul>
+                  {ultimosRemitos.map((remito) => (
+                    <li key={remito.id}>
+                      <Fila
+                        a={`/inventory/delivery-notes?ver=${remito.id}`}
+                        icono={<Truck size={18} />}
+                        titulo={`Remito Nº ${remito.number} · ${remito.recipient}`}
+                        detalle={`${fecha(remito.created_at)} · ${contar(remito.delivery_note_lines?.length ?? 0, "renglón", "renglones")}`}
+                        fin={remito.status === "anulado"
+                          ? <Insignia estado="urgente">Anulado</Insignia>
+                          : <Insignia estado="bien">Entregado</Insignia>}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </Tarjeta>
+            )}
+          </div>
         )}
       </div>
-
-      <section className="stock-card stock-guide" aria-label="Cómo se conecta Stock">
-        <h2>Cómo se conecta todo</h2>
-        <ol>
-          <li>Creá los <strong>ítems</strong> (materias primas, productos) y sus unidades.</li>
-          <li>Cargá existencias con una <strong>entrada</strong> en el depósito correspondiente.</li>
-          <li>Cada entrada, salida o remito queda en <strong>Movimientos</strong>, con quién y cuándo.</li>
-          <li>Los <strong>remitos</strong> descuentan el stock al confirmarse; si se anulan, vuelve al depósito.</li>
-        </ol>
-        <p><Warehouse size={14} aria-hidden="true" /> El stock real siempre sale de los movimientos: no se edita a mano.</p>
-      </section>
     </StockShell>
   );
 }

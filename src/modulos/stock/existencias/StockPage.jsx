@@ -1,37 +1,82 @@
-import { friendlyError } from '../../../compartido/utilidades/notifications';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  ArrowRightLeft, Boxes, ChevronLeft, ChevronRight, Pencil, Search, X,
-} from 'lucide-react';
+import { ArrowDownToLine } from 'lucide-react';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
+import { useDebouncedValue } from '../../../compartido/hooks/useDebouncedValue';
+import { friendlyError } from '../../../compartido/utilidades/notifications';
+import { dateEs, lotLabel } from '../../../compartido/utilidades/display';
+import { contar } from '../../../compartido/utilidades/plural';
+import AvisoError from '../../../compartido/componentes/AvisoError';
+import Boton from '../../../compartido/componentes/Boton';
+import Datos from '../../../compartido/componentes/Datos';
+import Esqueleto from '../../../compartido/componentes/Esqueleto';
+import Fila from '../../../compartido/componentes/Fila';
+import Filtros from '../../../compartido/componentes/Filtros';
+import Insignia from '../../../compartido/componentes/Insignia';
+import ListaDetalle from '../../../compartido/componentes/ListaDetalle';
+import Paginas from '../../../compartido/componentes/Paginas';
+import Tabla from '../../../compartido/componentes/Tabla';
+import Vacio from '../../../compartido/componentes/Vacio';
+import FamiliasPresentacion from '../../produccion/envasado/FamiliasPresentacion';
 import {
   listStock,
   listStockBalances,
   listStockLotBreakdown,
 } from '../compartido/stock';
-import PostStockOperation from './PostStockOperation';
-import FamiliasPresentacion from '../../produccion/envasado/FamiliasPresentacion';
-import StockShell from '../compartido/StockShell';
-import { dateEs, lotLabel } from '../../../compartido/utilidades/display';
 import { formatQuantity, isAtOrBelow } from '../compartido/stockNumber';
-import '../compartido/stock.css';
-import { contar } from '../../../compartido/utilidades/plural';
+import StockShell from '../compartido/StockShell';
+import PostStockOperation from './PostStockOperation';
+
+const TIPOS = ['ingreso', 'egreso', 'transferencia'];
+
+const enMinimo = (row) => !row.infinite_stock && !isAtOrBelow(row.minimum_stock, '0')
+  && isAtOrBelow(row.total_quantity, row.minimum_stock);
+
+const total = (row) => (row.infinite_stock
+  ? '∞' : `${formatQuantity(row.total_quantity)} ${row.unit_symbol}`);
 
 export default function StockPage() {
   const { activeCompanyId, user, can } = useAuth();
   const [params, setParams] = useSearchParams();
-  const initialSearch = params.get('q') ?? '';
+  const search = params.get('q') ?? '';
   const [page, setPage] = useState(0);
-  const [search, setSearch] = useState(initialSearch);
-  const [inputSearch, setInputSearch] = useState(initialSearch);
+  const [inputSearch, setInputSearch] = useState(search);
+  const term = useDebouncedValue(inputSearch).trim();
   const [selected, setSelected] = useState(null);
+  const [operacion, setOperacion] = useState(null);
+  const puedeMover = can('stock', 'crear');
+
+  // La dirección recuerda la búsqueda y el material abierto.
+  const cambiarDireccion = (cambios) => {
+    setParams((actuales) => {
+      const siguiente = new URLSearchParams(actuales);
+      Object.entries(cambios).forEach(([clave, valor]) => {
+        if (valor) siguiente.set(clave, valor); else siguiente.delete(clave);
+      });
+      return siguiente;
+    }, { replace: true });
+  };
 
   useEffect(() => {
     setPage(0);
     setSelected(null);
   }, [activeCompanyId]);
+
+  useEffect(() => {
+    if (term === search) return;
+    setPage(0);
+    setSelected(null);
+    cambiarDireccion({ q: term, ver: '' });
+  }, [term]);
+
+  // ?operacion=ingreso abre el alta directamente (atajos de Inicio, Resumen y la ficha).
+  const pedida = params.get('operacion');
+  useEffect(() => {
+    if (!pedida || !puedeMover) return;
+    if (TIPOS.includes(pedida)) setOperacion(pedida);
+    cambiarDireccion({ operacion: '' });
+  }, [pedida, puedeMover]);
 
   const stockQuery = useQuery({
     queryKey: ['stock-summary', user?.id, activeCompanyId, page, search],
@@ -39,6 +84,19 @@ export default function StockPage() {
     enabled: Boolean(activeCompanyId),
     staleTime: 15_000,
   });
+  const rows = stockQuery.data?.rows ?? [];
+  const count = stockQuery.data?.count ?? 0;
+  // El detalle muestra los datos más nuevos si la fila sigue en la página.
+  const actual = selected && (rows.find((row) => row.item_id === selected.item_id) ?? selected);
+
+  // Se abre lo que dice ?ver=; si se llegó buscando y hay un solo resultado, ese.
+  const ver = params.get('ver');
+  useEffect(() => {
+    if (selected || !rows.length) return;
+    const pedido = rows.find((row) => row.item_id === ver)
+      ?? (search && rows.length === 1 ? rows[0] : null);
+    if (pedido) setSelected(pedido);
+  }, [stockQuery.data]);
 
   const balanceQuery = useQuery({
     queryKey: ['stock-balances', user?.id, activeCompanyId, selected?.item_id],
@@ -46,202 +104,185 @@ export default function StockPage() {
     enabled: Boolean(activeCompanyId && selected?.item_id),
     staleTime: 15_000,
   });
-
-  const lotBreakdownQuery = useQuery({
+  const lotQuery = useQuery({
     queryKey: ['stock-lot-breakdown', user?.id, activeCompanyId, selected?.item_id],
     queryFn: () => listStockLotBreakdown(activeCompanyId, selected.item_id),
     enabled: Boolean(activeCompanyId && selected?.item_id && selected.track_lots),
     staleTime: 15_000,
   });
-
-  const rows = stockQuery.data?.rows ?? [];
-  const count = stockQuery.data?.count ?? 0;
-  const pages = Math.max(1, Math.ceil(count / 25));
   const balances = balanceQuery.data ?? [];
+  const lots = lotQuery.data ?? [];
 
-  const submitSearch = (term = inputSearch) => {
-    const clean = term.trim();
-    setPage(0);
-    setSearch(clean);
-    setSelected(null);
-    const next = new URLSearchParams(params);
-    if (clean) next.set('q', clean); else next.delete('q');
-    setParams(next, { replace: true });
-  };
+  function abrir(row) {
+    setSelected(row);
+    cambiarDireccion({ ver: row?.item_id ?? '' });
+  }
 
-  // Llegando desde Ítems con ?q=código: si hay un único resultado, se abre su detalle.
-  useEffect(() => {
-    if (!selected && initialSearch && rows.length === 1 && search === initialSearch) {
-      setSelected(rows[0]);
-    }
-  }, [rows, search]);
+  const lista = (
+    <>
+      <Filtros etiqueta="Buscar por nombre o código" texto={inputSearch} onBuscar={setInputSearch} />
+      {stockQuery.error && (
+        <AvisoError
+          titulo="No se pudo cargar el stock"
+          texto={friendlyError(stockQuery.error)}
+          onReintentar={stockQuery.refetch}
+        />
+      )}
+      {stockQuery.isPending && <Esqueleto />}
+      {!stockQuery.isPending && !stockQuery.error && !rows.length && (
+        <Vacio
+          titulo={search ? 'Nada coincide con la búsqueda' : 'Todavía no hay materiales'}
+          texto={search ? 'Probá con otro nombre o código.' : 'Se cargan en Materiales y productos.'}
+        >
+          {!search && can('items', 'crear') && (
+            <Link className="dx-boton" to="/inventory/items/new">Cargar el primero</Link>
+          )}
+        </Vacio>
+      )}
+      <ul>
+        {rows.map((row) => (
+          <li key={row.item_id}>
+            <Fila
+              onClick={() => abrir(row)}
+              seleccionada={actual?.item_id === row.item_id}
+              titulo={row.item_name}
+              detalle={`${row.item_code} · ${row.infinite_stock
+                ? 'stock infinito'
+                : `mínimo ${formatQuantity(row.minimum_stock)} ${row.unit_symbol}`}`}
+              fin={(
+                <span className="stk-fin">
+                  <span className="dx-cifra">{total(row)}</span>
+                  {enMinimo(row) && <Insignia estado="urgente">En mínimo</Insignia>}
+                </span>
+              )}
+            />
+          </li>
+        ))}
+      </ul>
+      <Paginas pagina={page} total={count} onCambiar={setPage} nombre={['resultado', 'resultados']} />
+    </>
+  );
+
+  const detalle = !actual ? (
+    <Vacio titulo="Elegí un material o producto" texto="Vas a ver cuánto hay en cada depósito y en cada lote." />
+  ) : (
+    <div className="stk-detalle">
+      <div className="stk-titulo">
+        <h2>
+          {actual.item_name}
+          <small>{actual.item_code}</small>
+        </h2>
+        {actual.infinite_stock
+          ? <Insignia>Stock infinito</Insignia>
+          : enMinimo(actual) && <Insignia estado="urgente">En mínimo</Insignia>}
+      </div>
+      <Datos
+        datos={[
+          { nombre: 'Hay', valor: total(actual), urgente: enMinimo(actual) },
+          !actual.infinite_stock && {
+            nombre: 'Mínimo',
+            valor: `${formatQuantity(actual.minimum_stock)} ${actual.unit_symbol}`,
+          },
+          !actual.infinite_stock && { nombre: 'Depósitos', valor: actual.warehouse_count },
+        ].filter(Boolean)}
+      />
+      <div className="stk-acciones">
+        {can('stock_movimientos', 'ver') && (
+          <Link
+            className="dx-boton"
+            to={`/inventory/movements?item=${actual.item_id}&code=${encodeURIComponent(actual.item_code)}`}
+          >
+            Ver movimientos
+          </Link>
+        )}
+        {can('items', 'ver') && (
+          <Link className="dx-boton" to={`/inventory/items/${actual.item_id}`}>Ver ficha</Link>
+        )}
+      </div>
+      {balanceQuery.error && (
+        <AvisoError
+          titulo="No se pudieron cargar los depósitos"
+          texto={friendlyError(balanceQuery.error)}
+          onReintentar={balanceQuery.refetch}
+        />
+      )}
+      {!actual.infinite_stock && balanceQuery.isPending && <Esqueleto bloques={[false]} />}
+      {!actual.infinite_stock && balanceQuery.isSuccess && (
+        <Tabla
+          key={`depositos-${actual.item_id}`}
+          clave="warehouse_id"
+          filas={balances}
+          vacio={<Vacio titulo="Sin existencias" texto="Se cargan con una entrada de stock." />}
+          columnas={[
+            { clave: 'deposito', titulo: 'Depósito', render: (fila) => fila.warehouse?.name ?? 'Depósito' },
+            {
+              clave: 'quantity',
+              titulo: 'Cantidad',
+              numero: true,
+              render: (fila) => `${formatQuantity(fila.quantity)} ${actual.unit_symbol}`,
+            },
+          ]}
+        />
+      )}
+      {actual.track_lots && (
+        <>
+          <h3>{lots.length ? `Por lote (${contar(lots.length, 'lote', 'lotes')})` : 'Por lote'}</h3>
+          {lotQuery.error && (
+            <AvisoError
+              titulo="No se pudieron cargar los lotes"
+              texto={friendlyError(lotQuery.error)}
+              onReintentar={lotQuery.refetch}
+            />
+          )}
+          {lotQuery.isPending && <Esqueleto bloques={[false]} />}
+          {lotQuery.isSuccess && (
+            <Tabla
+              key={`lotes-${actual.item_id}`}
+              clave="clave"
+              filas={lots.map((lot) => ({ ...lot, clave: `${lot.warehouse_id}-${lot.lot_code}` }))}
+              vacio={<p className="dx-nota">Todavía no hay lotes con existencias.</p>}
+              columnas={[
+                { clave: 'lote', titulo: 'Lote', render: (lot) => lotLabel(lot.lot_code) },
+                { clave: 'warehouse_name', titulo: 'Depósito' },
+                { clave: 'vence', titulo: 'Vence', render: (lot) => (lot.expires_on ? dateEs(lot.expires_on) : '—') },
+                {
+                  clave: 'quantity',
+                  titulo: 'Cantidad',
+                  numero: true,
+                  render: (lot) => `${formatQuantity(lot.quantity)} ${actual.unit_symbol}`,
+                },
+              ]}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
 
   return (
     <StockShell
-      title="Stock por depósito"
-      description="Consultá lo disponible por ítem y por depósito, y registrá entradas, salidas y transferencias."
-      actions={can("stock_movimientos", "ver") && (
-        <Link to="/inventory/movements" className="button outline">
-          <ArrowRightLeft size={16} aria-hidden="true" /> Ver historial
-        </Link>
+      actions={puedeMover && (
+        <Boton variante="principal" onClick={() => setOperacion('ingreso')}>
+          <ArrowDownToLine size={17} aria-hidden="true" /> Entrada o salida
+        </Boton>
       )}
     >
-      <div className="stock-page">
-      <p className="stock-hint">
-        <Boxes size={17} aria-hidden="true" />
-        Los saldos cambian solo al registrar movimientos. La existencia inicial se carga
-        como una entrada con motivo “Conteo inicial”.
-      </p>
-
+      <ListaDetalle
+        etiqueta="Materiales y productos"
+        lista={lista}
+        detalle={detalle}
+        abierto={Boolean(actual)}
+        onVolver={() => abrir(null)}
+      />
       <FamiliasPresentacion />
-
-      <div className="stock-layout">
-        <div className="stock-left">
-          <section className="stock-card">
-            <div className="stock-toolbar">
-              <div className="stock-search">
-                <Search size={18} />
-                <input
-                  aria-label="Buscar por nombre o código"
-                  placeholder="Buscar por nombre o código"
-                  value={inputSearch}
-                  onChange={(event) => setInputSearch(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') submitSearch();
-                  }}
-                />
-              </div>
-              <button type="button" className="button stock-search-button" onClick={() => submitSearch()}>
-                Buscar
-              </button>
-              {search && (
-                <button
-                  type="button"
-                  className="button outline"
-                  onClick={() => { setInputSearch(''); submitSearch(''); }}
-                >
-                  <X size={15} aria-hidden="true" /> Limpiar
-                </button>
-              )}
-            </div>
-            {stockQuery.error && (
-              <p role="alert" className="error">{friendlyError(stockQuery.error)}</p>
-            )}
-            {stockQuery.isPending && <p className="stock-muted">Cargando saldos…</p>}
-            {!stockQuery.isPending && !stockQuery.error && rows.length === 0 && (
-              <div className="stock-empty">
-                <Boxes size={28} />
-                <h2>No se encontraron ítems</h2>
-                <p>Creá un ítem o cambiá la búsqueda.</p>
-              </div>
-            )}
-            {rows.map((row) => {
-              const low = !row.infinite_stock && !isAtOrBelow(row.minimum_stock, '0')
-                && isAtOrBelow(row.total_quantity, row.minimum_stock);
-
-              return (
-                <button
-                  key={row.item_id}
-                  className={`stock-row ${selected?.item_id === row.item_id ? 'selected' : ''}`}
-                  onClick={() => setSelected(row)}
-                >
-                  <span className="stock-row-icon"><Boxes size={19} /></span>
-                  <span className="stock-row-name">
-                    <strong>{row.item_name}</strong>
-                    <small>{row.item_code} · {row.infinite_stock ? 'stock infinito' : `mínimo ${formatQuantity(row.minimum_stock)} ${row.unit_symbol}`}</small>
-                  </span>
-                  <span className="stock-row-total">
-                    <strong>{row.infinite_stock ? '∞' : `${formatQuantity(row.total_quantity)} ${row.unit_symbol}`}</strong>
-                    <small className={low ? 'low' : ''}>
-                      {row.infinite_stock ? 'Sin control de existencias' : low ? 'En mínimo' : contar(row.warehouse_count, 'depósito', 'depósitos')}
-                    </small>
-                  </span>
-                </button>
-              );
-            })}
-            <div className="stock-pagination">
-              <span>{contar(count, 'ítem', 'ítems')} · página {page + 1} de {pages}</span>
-              <div>
-                <button
-                  aria-label="Página anterior"
-                  disabled={page === 0}
-                  onClick={() => setPage((value) => value - 1)}
-                ><ChevronLeft size={18} /></button>
-                <button
-                  aria-label="Página siguiente"
-                  disabled={page + 1 >= pages}
-                  onClick={() => setPage((value) => value + 1)}
-                ><ChevronRight size={18} /></button>
-              </div>
-            </div>
-          </section>
-
-          {selected && (
-            <section className="stock-card stock-detail">
-              <span className="eyebrow">DESGLOSE POR DEPÓSITO</span>
-              <h2>{selected.item_name}</h2>
-              <p>
-                Total actual: {selected.infinite_stock ? '∞ · stock infinito' : `${formatQuantity(rows.find((row) => row.item_id === selected.item_id)?.total_quantity ?? selected.total_quantity)} ${selected.unit_symbol}`}
-              </p>
-              <div className="stock-detail-links">
-                <Link
-                  className="button outline"
-                  to={`/inventory/movements?item=${selected.item_id}&code=${encodeURIComponent(selected.item_code)}`}
-                >
-                  <ArrowRightLeft size={15} aria-hidden="true" /> Ver movimientos
-                </Link>
-                {can('items', 'ver') && (
-                  <Link className="button outline" to={`/inventory/items/${selected.item_id}`}>
-                    <Pencil size={15} aria-hidden="true" /> Ver ficha del ítem
-                  </Link>
-                )}
-              </div>
-              {balanceQuery.error && (
-                <p role="alert" className="error">{friendlyError(balanceQuery.error)}</p>
-              )}
-              {!selected.infinite_stock && balanceQuery.isPending && <p>Cargando depósitos…</p>}
-              {!selected.infinite_stock && !balanceQuery.isPending && balances.length === 0 && (
-                <p>Todavía no hay unidades disponibles en ningún depósito.</p>
-              )}
-              {balances.map((balance) => (
-                <div className="stock-warehouse-row" key={balance.warehouse_id}>
-                  <span>{balance.warehouse?.name ?? 'Depósito'}</span>
-                  <strong>{formatQuantity(balance.quantity)} {selected.unit_symbol}</strong>
-                </div>
-              ))}
-              {selected.track_lots && (
-                <div className="stock-lot-breakdown">
-                  <h3>Existencias por lote</h3>
-                  {lotBreakdownQuery.error && (
-                    <p role="alert" className="error">
-                      {friendlyError(lotBreakdownQuery.error)}
-                    </p>
-                  )}
-                  {lotBreakdownQuery.isPending && <p>Cargando lotes…</p>}
-                  {!lotBreakdownQuery.isPending
-                    && (lotBreakdownQuery.data ?? []).length === 0 && (
-                      <p>Aún no hay lotes con existencias.</p>
-                    )}
-                  {(lotBreakdownQuery.data ?? []).map((lot) => (
-                    <div
-                      className="stock-lot-row"
-                      key={`${lot.warehouse_id}-${lot.lot_code}`}
-                    >
-                      <span>
-                        <strong>{lotLabel(lot.lot_code)}</strong> · {lot.warehouse_name}
-                        {lot.expires_on ? ` · vence ${dateEs(lot.expires_on)}` : ''}
-                      </span>
-                      <strong>{formatQuantity(lot.quantity)} {selected.unit_symbol}</strong>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-        </div>
-        <PostStockOperation initialItem={selected} />
-      </div>
-      </div>
+      {puedeMover && (
+        <PostStockOperation
+          abierto={Boolean(operacion)}
+          tipo={operacion}
+          onCerrar={() => setOperacion(null)}
+          initialItem={actual}
+        />
+      )}
     </StockShell>
   );
 }

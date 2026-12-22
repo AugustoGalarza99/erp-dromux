@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import ActionDialog from "../../../compartido/componentes/ActionDialog";
+import Dialogo from "../../../compartido/componentes/Dialogo";
 import ConfirmDeleteDialog from "../../../compartido/componentes/ConfirmDeleteDialog";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import { friendlyError, notifyError, notifySuccess } from "../../../compartido/utilidades/notifications";
 import {
-  markupOf, marginOf, methodLabels, money, parseAmount, percent, previewPrice, withTax,
+  markupOf, marginOf, methodLabels, parseAmount, previewPrice, withTax,
 } from "../compartido/pricing";
 import {
   getItemSaleSettings, getPriceSettings, listCompanyUnits, removePriceListItem, savePriceList,
   savePriceSettings, saveItemSaleSettings, setPriceListItem,
 } from "./priceLists";
+import { dinero, porcentaje } from '../../../compartido/utilidades/formato';
 
 const emptyList = {
   name: "", currency: "ARS", valid_from: "", valid_to: "", is_default: false,
@@ -56,14 +57,14 @@ export function ListFormDialog({ open, list, lists, onClose, onSaved }) {
   }
 
   return (
-    <ActionDialog open={open} busy={busy} onClose={onClose}
-      title={list ? "Editar lista de precios" : "Nueva lista de precios"}
-      description="Una lista agrupa los precios para un tipo de cliente o canal (por ejemplo Mayorista, Minorista o Distribuidor).">
-      <form className="pl-form" onSubmit={submit}>
+    <Dialogo abierto={open} ocupado={busy} onCerrar={onClose}
+      titulo={list ? "Editar lista de precios" : "Nueva lista de precios"}
+      descripcion="Una lista agrupa los precios para un tipo de cliente o canal (por ejemplo Mayorista, Minorista o Distribuidor).">
+      <form className="dx-bloque" onSubmit={submit}>
         <label>Nombre
           <input required maxLength={80} value={form.name} onChange={set("name")} placeholder="Ej.: Mayorista" />
         </label>
-        <div className="pl-two">
+        <div className="dx-pares">
           <label>Moneda
             <select value={form.currency} onChange={set("currency")} disabled={Boolean(list)}>
               <option value="ARS">Pesos (ARS)</option>
@@ -75,13 +76,13 @@ export function ListFormDialog({ open, list, lists, onClose, onSaved }) {
             <small>0 = sin redondeo. Ej.: 10 redondea al múltiplo de 10 más cercano.</small>
           </label>
         </div>
-        <div className="pl-two">
+        <div className="dx-pares">
           <label>Vigente desde<input type="date" value={form.valid_from} onChange={set("valid_from")} /></label>
           <label>Vigente hasta<input type="date" value={form.valid_to} min={form.valid_from || undefined} onChange={set("valid_to")} /></label>
         </div>
-        <fieldset className="pl-derived">
+        <fieldset className="vta-grupo">
           <legend>Calcular desde otra lista (opcional)</legend>
-          <div className="pl-two">
+          <div className="dx-pares">
             <label>Lista base
               <select value={form.base_list_id} onChange={set("base_list_id")}>
                 <option value="">Ninguna: cargo los precios a mano</option>
@@ -95,20 +96,20 @@ export function ListFormDialog({ open, list, lists, onClose, onSaved }) {
           </div>
         </fieldset>
         <label>Nota<textarea maxLength={300} rows={2} value={form.note} onChange={set("note")} /></label>
-        <div className="pl-checks">
-          <label className="pl-check"><input type="checkbox" checked={form.is_default} disabled={form.archived} onChange={set("is_default")} />
+        <div className="dx-bloque">
+          <label className="dx-casilla"><input type="checkbox" checked={form.is_default} disabled={form.archived} onChange={set("is_default")} />
             Lista predeterminada (la que se ofrece al vender)</label>
-          {list && <label className="pl-check"><input type="checkbox" checked={form.archived} onChange={set("archived")} />
+          {list && <label className="dx-casilla"><input type="checkbox" checked={form.archived} onChange={set("archived")} />
             Archivada (deja de ofrecerse; el historial se conserva)</label>}
         </div>
-        <div className="pl-footer">
-          <button type="button" className="button outline" onClick={onClose} disabled={busy}>Cancelar</button>
-          <button type="submit" className="button primary" disabled={busy || !form.name.trim()}>
+        <div className="dx-dialogo-pie">
+          <button type="button" className="dx-boton" onClick={onClose} disabled={busy}>Cancelar</button>
+          <button type="submit" className="dx-boton principal" disabled={busy || !form.name.trim()}>
             {busy ? "Guardando…" : "Guardar lista"}
           </button>
         </div>
       </form>
-    </ActionDialog>
+    </Dialogo>
   );
 }
 
@@ -152,17 +153,17 @@ export function SettingsDialog({ open, onClose, onSaved }) {
   }
 
   return (
-    <ActionDialog open={open} busy={busy} onClose={onClose} title="Parámetros de precios"
-      description="Valores generales de la empresa. Solo los ve y edita la administración.">
-      <form className="pl-form" onSubmit={submit}>
-        {query.error && <p role="alert" className="error">{friendlyError(query.error)}</p>}
-        <div className="pl-two">
+    <Dialogo abierto={open} ocupado={busy} onCerrar={onClose} titulo="Parámetros de precios"
+      descripcion="Valores generales de la empresa. Solo los ve y edita la administración.">
+      <form className="dx-bloque" onSubmit={submit}>
+        {query.error && <p role="alert" className="dx-error">{friendlyError(query.error)}</p>}
+        <div className="dx-pares">
           <label>IVA general (%)<input inputMode="decimal" value={form.tax} onChange={set("tax")} />
             <small>Se usa en los productos que no tienen su propia alícuota.</small></label>
           <label>Margen mínimo (%)<input inputMode="decimal" value={form.minMargin} onChange={set("minMargin")} />
             <small>Bajo este margen sobre el precio se marca una alerta.</small></label>
         </div>
-        <div className="pl-two">
+        <div className="dx-pares">
           <label>Comisión de venta (%)<input inputMode="decimal" value={form.commission} onChange={set("commission")} />
             <small>Sobre el precio neto; resta de la ganancia.</small></label>
           <label>Estructura / gastos (%)<input inputMode="decimal" value={form.structure} onChange={set("structure")} />
@@ -172,14 +173,14 @@ export function SettingsDialog({ open, onClose, onSaved }) {
           <label>Descuento máximo al vender (%)<input inputMode="decimal" value={form.maxDiscount} onChange={set("maxDiscount")} />
             <small>Lo que puede descontar quien registra una venta. 0 = sin descuentos. La administración puede superarlo con un motivo.</small></label>
         )}
-        <div className="pl-footer">
-          <button type="button" className="button outline" onClick={onClose} disabled={busy}>Cancelar</button>
-          <button type="submit" className="button primary" disabled={busy || query.isPending}>
+        <div className="dx-dialogo-pie">
+          <button type="button" className="dx-boton" onClick={onClose} disabled={busy}>Cancelar</button>
+          <button type="submit" className="dx-boton principal" disabled={busy || query.isPending}>
             {busy ? "Guardando…" : "Guardar parámetros"}
           </button>
         </div>
       </form>
-    </ActionDialog>
+    </Dialogo>
   );
 }
 
@@ -269,20 +270,20 @@ export function ItemPriceDialog({ row, list, settings, onClose, onSaved }) {
 
   return (
     <>
-      <ActionDialog open={open && !removing} busy={busy} onClose={onClose}
-        title={row ? `${row.code} · ${row.name}` : "Precio"}
-        description={list ? `Lista ${list.name} (${list.currency}). Los precios se guardan sin IVA.` : ""}>
+      <Dialogo ancho abierto={open && !removing} ocupado={busy} onCerrar={onClose}
+        titulo={row ? `${row.code} · ${row.name}` : "Precio"}
+        descripcion={list ? `Lista ${list.name} (${list.currency}). Los precios se guardan sin IVA.` : ""}>
         {row && (
-          <div className="pl-form">
-            <dl className="pl-facts">
-              <div><dt>Costo vigente</dt><dd>{cost != null ? money(cost, list?.currency) : "Sin costo"}</dd></div>
-              <div><dt>Precio actual</dt><dd>{money(row.net_price, list?.currency)}</dd></div>
-              <div><dt>Margen actual</dt><dd>{percent(row.margin_percent)}</dd></div>
+          <div className="dx-bloque">
+            <dl className="vta-hechos">
+              <div><dt>Costo vigente</dt><dd>{cost != null ? dinero(cost, { moneda: list?.currency }) : "Sin costo"}</dd></div>
+              <div><dt>Precio actual</dt><dd>{dinero(row.net_price, { moneda: list?.currency })}</dd></div>
+              <div><dt>Margen actual</dt><dd>{porcentaje(row.margin_percent)}</dd></div>
             </dl>
             {row.source === "derived" && (
-              <p className="mod-hint" role="note">Hoy este precio se calcula desde la lista base. Si guardás uno, pasa a ser propio.</p>
+              <p className="dx-nota" role="note">Hoy este precio se calcula desde la lista base. Si guardás uno, pasa a ser propio.</p>
             )}
-            <div className="pl-two">
+            <div className="dx-pares">
               <label>Cómo fijar el precio
                 <select value={method} onChange={(event) => setMethod(event.target.value)}>
                   {Object.entries(methodLabels).map(([key, label]) => (
@@ -294,33 +295,33 @@ export function ItemPriceDialog({ row, list, settings, onClose, onSaved }) {
                 <input inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} aria-label="Valor del precio" />
               </label>
             </div>
-            <div className="pl-preview" aria-live="polite">
-              <div><small>Precio neto</small><strong>{money(price, list?.currency)}</strong></div>
-              <div><small>Con IVA ({percent(taxRate)})</small><strong>{money(withTax(price, taxRate), list?.currency)}</strong></div>
-              <div><small>Margen / recargo</small><strong>{percent(margin)} / {percent(markup)}</strong></div>
-              <div><small>Ganancia después de comisión y gastos</small><strong>{money(afterCosts, list?.currency)}</strong></div>
+            <div className="vta-calculo" aria-live="polite">
+              <div><small>Precio neto</small><strong>{dinero(price, { moneda: list?.currency })}</strong></div>
+              <div><small>Con IVA ({porcentaje(taxRate)})</small><strong>{dinero(withTax(price, taxRate), { moneda: list?.currency })}</strong></div>
+              <div><small>Margen / recargo</small><strong>{porcentaje(margin)} / {porcentaje(markup)}</strong></div>
+              <div><small>Ganancia después de comisión y gastos</small><strong>{dinero(afterCosts, { moneda: list?.currency })}</strong></div>
             </div>
-            {lowMargin && <p role="alert" className="pl-warn">El margen queda por debajo del mínimo configurado ({percent(settings.min_margin_percent)}).</p>}
+            {lowMargin && <p role="alert" className="vta-aviso">El margen queda por debajo del mínimo configurado ({porcentaje(settings.min_margin_percent)}).</p>}
             <label>Motivo del cambio (opcional)
-              <input maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ej.: suba del costo de insumos" />
+              <input maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ej.: suba del costo de materiales" />
             </label>
-            <div className="pl-footer">
+            <div className="dx-dialogo-pie">
               {row.net_price != null && row.source === "own" && (
-                <button type="button" className="button outline pl-danger" disabled={busy} onClick={() => setRemoving(true)}>
+                <button type="button" className="dx-boton destructivo" disabled={busy} onClick={() => setRemoving(true)}>
                   Quitar de la lista
                 </button>
               )}
-              <button type="button" className="button outline" onClick={onClose} disabled={busy}>Cancelar</button>
-              <button type="button" className="button primary" disabled={busy || !canSave}
+              <button type="button" className="dx-boton" onClick={onClose} disabled={busy}>Cancelar</button>
+              <button type="button" className="dx-boton principal" disabled={busy || !canSave}
                 onClick={() => run(() => setPriceListItem(activeCompanyId, list.id, row.item_id, method, parseAmount(value), reason), "Precio actualizado")}>
                 {busy ? "Guardando…" : "Guardar precio"}
               </button>
             </div>
 
-            <details className="pl-extra">
+            <details className="dx-plegable">
               <summary>Datos de venta del producto (IVA y contenido)</summary>
-              <p className="pl-note">Valen para todas las listas. Dejá el IVA vacío para usar el general ({percent(settings?.default_tax_percent ?? 21)}).</p>
-              <div className="pl-three">
+              <p className="dx-nota">Valen para todas las listas. Dejá el IVA vacío para usar el general ({porcentaje(settings?.default_tax_percent ?? 21)}).</p>
+              <div className="dx-pares">
                 <label>IVA del producto (%)
                   <input inputMode="decimal" value={sale.tax} placeholder="General"
                     onChange={(event) => setSale((s) => ({ ...s, tax: event.target.value }))} />
@@ -336,13 +337,13 @@ export function ItemPriceDialog({ row, list, settings, onClose, onSaved }) {
                   </select>
                 </label>
               </div>
-              <button type="button" className="button outline" disabled={busy || saleQuery.isPending} onClick={saveSale}>
+              <button type="button" className="dx-boton" disabled={busy || saleQuery.isPending} onClick={saveSale}>
                 Guardar datos de venta
               </button>
             </details>
           </div>
         )}
-      </ActionDialog>
+      </Dialogo>
       <ConfirmDeleteDialog open={removing} busy={busy} confirmLabel="Quitar" title="¿Quitar el producto de la lista?"
         description={`Se quita el precio de "${row?.name ?? ""}" en esta lista. El cambio queda en el historial.`}
         onCancel={() => setRemoving(false)}

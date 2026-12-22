@@ -50,7 +50,7 @@ export default function JobComponentsTable({
       }));
     return [...planned, ...extras].map((row) => ({
       ...row,
-      name: itemOf(row.id)?.name ?? "Insumo",
+      name: itemOf(row.id)?.name ?? "Material",
       code: itemOf(row.id)?.code ?? "",
       unit: itemOf(row.id)?.units?.symbol ?? "",
       done: active
@@ -83,7 +83,7 @@ export default function JobComponentsTable({
   const pager = usePagedList(filtered, { pageSize: 15, resetKey: `${filter}|${search}` });
   const segments = [
     ["pending", active ? "Pendientes" : "Con diferencia", counts.pending],
-    ["done", active ? "Cubiertos" : "Según fórmula", counts.done],
+    ["done", active ? "Entregados" : "Según fórmula", counts.done],
     ...(counts.extra ? [["extra", "Adicionales", counts.extra]] : []),
     ["all", "Todos", rows.length],
   ];
@@ -93,8 +93,8 @@ export default function JobComponentsTable({
     <details className="job-components" open={rows.length <= 8 || undefined}>
       <summary>
         <PackageCheck size={16} aria-hidden="true" />
-        Insumos de la fórmula ·{" "}
-        {active ? `${covered} de ${total} cubiertos` : `${covered} de ${total} según lo previsto`}
+        Materiales ·{" "}
+        {active ? `${covered} de ${total} entregados` : `${covered} de ${total} según lo previsto`}
         {counts.extra > 0 && ` · ${counts.extra} adicionales`}
       </summary>
       {active && (
@@ -104,7 +104,7 @@ export default function JobComponentsTable({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          aria-label="Insumos cubiertos"
+          aria-label="Materiales entregados"
         >
           <span style={{ width: `${percent}%` }} />
         </div>
@@ -112,7 +112,7 @@ export default function JobComponentsTable({
 
       {rows.length > 8 && (
         <div className="job-components-tools">
-          <div className="mod-segments" role="group" aria-label="Filtrar insumos">
+          <div className="mod-segments" role="group" aria-label="Filtrar materiales">
             {segments.map(([value, label, count]) => (
               <button key={value} type="button" className="mod-segment"
                 aria-pressed={filter === value} onClick={() => setFilter(value)}>
@@ -121,8 +121,8 @@ export default function JobComponentsTable({
             ))}
           </div>
           <label className="job-components-search">
-            <span className="sr-only">Buscar insumo</span>
-            <input type="search" value={search} placeholder="Buscar insumo por nombre o código"
+            <span className="sr-only">Buscar material</span>
+            <input type="search" value={search} placeholder="Buscar material por nombre o código"
               onChange={(event) => setSearch(event.target.value)} />
           </label>
         </div>
@@ -130,14 +130,14 @@ export default function JobComponentsTable({
 
       {!filtered.length ? (
         <p className="mod-muted">
-          {filter === "pending" ? "No quedan insumos pendientes de entrega." : "No hay insumos con este filtro."}
+          {filter === "pending" ? "No queda ningún material por entregar." : "No hay materiales con este filtro."}
         </p>
       ) : (
         <div className="mod-table-wrap">
           <table className="mod-table job-components-table">
             <thead>
               <tr>
-                <th scope="col">Insumo</th>
+                <th scope="col">Material</th>
                 <th scope="col" className="is-num">Previsto</th>
                 <th scope="col" className="is-num">{active ? "Entregado" : "Usado"}</th>
                 {active && <th scope="col" className="is-num">Asignado</th>}
@@ -147,7 +147,7 @@ export default function JobComponentsTable({
             <tbody>
               {pager.visible.map((row) => (
                 <tr key={row.id} className={row.done || !active ? "" : "is-attention"}>
-                  <td className="is-name" data-label="Insumo">
+                  <td className="is-name" data-label="Material">
                     <strong>{row.name}</strong>
                     <small>{row.code}{row.extra ? " · adicional" : ""}</small>
                     {row.slots.length > 0 && (
@@ -174,7 +174,7 @@ export default function JobComponentsTable({
                     {row.extra ? (
                       <span className="mod-chip">Adicional</span>
                     ) : row.done ? (
-                      <span className="mod-chip is-ok">{active ? "Cubierto" : "Según fórmula"}</span>
+                      <span className="mod-chip is-ok">{active ? "Entregado" : "Según fórmula"}</span>
                     ) : !active ? (
                       <span className="mod-chip">
                         {row.issued <= 0.000001
@@ -193,7 +193,7 @@ export default function JobComponentsTable({
           </table>
         </div>
       )}
-      <ListPager pager={pager} noun={["insumo", "insumos"]} sizes={[15, 30, 60]} />
+      <ListPager pager={pager} noun={["material", "materiales"]} sizes={[15, 30, 60]} />
     </details>
   );
 }

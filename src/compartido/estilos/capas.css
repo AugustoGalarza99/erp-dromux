@@ -1,0 +1,16 @@
+/*
+ * Estilos de controles y pantallas que todavía no son piezas. Van en la capa "base": las piezas y las
+ * hojas de cada pantalla (importadas en main.jsx, fuera de la capa) les ganan. No importarlas desde
+ * los componentes.
+ */
+@import '../componentes/moduleShell.css' layer(base);
+@import '../../modulos/produccion/compartido/production.css' layer(base);
+@import '../../modulos/produccion/envasado/envasado.css' layer(base);
+@import '../../modulos/inicio/avisos/operations.css' layer(base);
+@import '../../modulos/stock/compartido/stock.css' layer(base);
+@import '../../modulos/stock/remitos/deliveryNotes.css' layer(base);
+@import '../../modulos/produccion/ordenes-fabricacion/finishJob.css' layer(base);
+@import './global.css' layer(base);
+@import '../componentes/dialogos.css' layer(base);
+@import '../componentes/buscadorGlobal.css' layer(base);
+@import '../componentes/avisosSistema.css' layer(base);

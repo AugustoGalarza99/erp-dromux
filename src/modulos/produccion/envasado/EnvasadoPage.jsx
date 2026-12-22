@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PackageOpen } from "lucide-react";
-import ActionDialog from "../../../compartido/componentes/ActionDialog";
+import AvisoError from "../../../compartido/componentes/AvisoError";
+import Boton from "../../../compartido/componentes/Boton";
+import Campo from "../../../compartido/componentes/Campo";
+import Dialogo from "../../../compartido/componentes/Dialogo";
+import Esqueleto from "../../../compartido/componentes/Esqueleto";
+import Insignia from "../../../compartido/componentes/Insignia";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import { dateTimeEs } from "../../../compartido/utilidades/display";
 import { friendlyError, notifyError, notifySuccess } from "../../../compartido/utilidades/notifications";
@@ -12,7 +17,6 @@ import { listProductionItems } from "../compartido/production";
 import EnvasarDialog from "./EnvasarDialog";
 import FamiliasPresentacion from "./FamiliasPresentacion";
 import { anularEnvasado, paginaEnvasados } from "./envasado";
-import "./envasado.css";
 
 const cantidad = (valor) => formatQuantity(Number(valor ?? 0).toFixed(6));
 
@@ -67,95 +71,94 @@ export default function EnvasadoPage() {
   }
 
   return (
-    <ProductionShell
-      title="Envasado"
-      description="Repartí lo fabricado a granel en sus presentaciones. Cada presentación tiene su propio stock."
-    >
-      <section className="production-page envasado-pagina">
-        {historial.error && <p role="alert" className="error">{friendlyError(historial.error)}</p>}
+    <ProductionShell>
+      <section className="dx dx-resumen envasado-pantalla">
+        {historial.error && <AvisoError titulo="No se pudo cargar el envasado"
+          texto={friendlyError(historial.error)} onReintentar={() => historial.refetch()} />}
         {puedeCrear && (
-          <div className="envasado-elegir">
+          <div className="dx-tarjeta envasado-elegir">
             {granelables.length > 20 && (
-              <label>
-                Buscar producto
-                <input type="search" value={buscar} placeholder="Nombre o código" onChange={(event) => setBuscar(event.target.value)} />
-              </label>
+              <Campo etiqueta="Buscar producto" type="search" value={buscar} placeholder="Nombre o código"
+                onChange={(event) => setBuscar(event.target.value)} />
             )}
-            <label>
-              Producto a granel
-              <select value={elegido} onChange={(event) => setElegido(event.target.value)}>
-                <option value="">Elegir producto…</option>
-                {opciones.map((item) => (
-                  <option key={item.id} value={item.id}>{item.name}</option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="button primary" disabled={!elegido} onClick={() => setEnvasando(elegido)}>
+            <Campo etiqueta="Producto a granel" como="select" value={elegido}
+              onChange={(event) => setElegido(event.target.value)}>
+              <option value="">Elegir producto…</option>
+              {opciones.map((item) => (
+                <option key={item.id} value={item.id}>{item.name}</option>
+              ))}
+            </Campo>
+            <Boton variante="principal" disabled={!elegido} onClick={() => setEnvasando(elegido)}>
               <PackageOpen size={17} aria-hidden="true" /> Envasar
-            </button>
+            </Boton>
           </div>
         )}
 
         <FamiliasPresentacion
           accion={puedeCrear ? (familia) => (
-            <button type="button" className="button outline" onClick={() => setEnvasando(familia.id)}>Envasar</button>
+            <Boton onClick={() => setEnvasando(familia.id)}>Envasar</Boton>
           ) : null}
         />
 
-        <div className="envasado-familias">
-          <h2>Envasados registrados</h2>
-          {!historial.isPending && !historial.error && !filas.length && <p className="envasado-ayuda">Todavía no se envasó nada.</p>}
-          {filas.map((fila) => (
-            <article key={fila.id} className={`envasado-familia ${fila.estado === "anulado" ? "is-anulado" : ""}`}>
-              <header>
-                <span>
-                  <strong>Nº {fila.numero} · {fila.granel}</strong>
-                  <small>
-                    {dateTimeEs(fila.creado_en)}
-                    {fila.orden && ` · Orden ${fila.orden}`} · {cantidad(fila.envasado)} {fila.unidad}
-                    {Number(fila.merma) > 0 && ` · merma ${cantidad(fila.merma)} ${fila.unidad}`}
-                    {fila.estado === "anulado" && " · ANULADO"}
-                  </small>
-                  <small>{fila.detalle?.replaceAll(`${fila.granel} · `, "")}</small>
-                </span>
-                {fila.estado === "registrado" && can("produccion_envasado", "eliminar") && (
-                  <button type="button" className="button outline" onClick={() => setAnulando(fila)}>Anular</button>
-                )}
-              </header>
-            </article>
-          ))}
-          {total > 10 && (
-            <nav className="mod-pager" aria-label="Paginación de envasados">
-              <span className="mod-pager-count">{contar(total, "envasado", "envasados")}</span>
-              <div className="mod-pager-buttons">
-                <button type="button" disabled={!pagina} onClick={() => setPagina(pagina - 1)}>Anterior</button>
-                <button type="button" disabled={(pagina + 1) * 10 >= total} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
-              </div>
-            </nav>
-          )}
-        </div>
+        {historial.isPending && <Esqueleto />}
+        {historial.data && (
+          <div className="dx-tarjeta">
+            <div className="dx-tarjeta-titulo"><h2>Envasados registrados</h2></div>
+            {!filas.length && <p className="dx-nota">Todavía no se envasó nada.</p>}
+            <ul className="envasado-historial">
+              {filas.map((fila) => (
+                <li key={fila.id}>
+                  <div>
+                    <strong>Nº {fila.numero} · {fila.granel}</strong>{" "}
+                    {fila.estado === "anulado" && <Insignia estado="urgente">Anulado</Insignia>}
+                    <small>
+                      {dateTimeEs(fila.creado_en)}
+                      {fila.orden && ` · Orden ${fila.orden}`} · {cantidad(fila.envasado)} {fila.unidad}
+                      {Number(fila.merma) > 0 && ` · merma ${cantidad(fila.merma)} ${fila.unidad}`}
+                    </small>
+                    <small>{fila.detalle?.replaceAll(`${fila.granel} · `, "")}</small>
+                  </div>
+                  {fila.estado === "registrado" && can("produccion_envasado", "eliminar") && (
+                    <Boton variante="destructivo" onClick={() => setAnulando(fila)}>Anular</Boton>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {total > 10 && (
+              <nav className="mod-pager" aria-label="Paginación de envasados">
+                <span className="mod-pager-count">{contar(total, "envasado", "envasados")}</span>
+                <div className="mod-pager-buttons">
+                  <button type="button" disabled={!pagina} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+                  <button type="button" disabled={(pagina + 1) * 10 >= total} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+                </div>
+              </nav>
+            )}
+          </div>
+        )}
       </section>
 
       {envasando && <EnvasarDialog granelId={envasando} onClose={() => setEnvasando("")} />}
 
-      <ActionDialog
-        open={Boolean(anulando)}
-        title={`Anular envasado Nº ${anulando?.numero ?? ""}`}
-        description="Las unidades salen del stock y el producto a granel y los envases vacíos vuelven."
-        busy={ocupado}
-        onClose={() => setAnulando(null)}
+      <Dialogo
+        abierto={Boolean(anulando)}
+        titulo={`Anular envasado Nº ${anulando?.numero ?? ""}`}
+        descripcion="Las unidades salen del stock y el producto a granel y los envases vacíos vuelven."
+        ocupado={ocupado}
+        onCerrar={() => setAnulando(null)}
       >
-        <form className="envasado-form" onSubmit={anular}>
+        <form onSubmit={anular}>
           <label>
             Motivo
             <input required minLength={5} maxLength={300} value={motivo} onChange={(event) => setMotivo(event.target.value)} />
           </label>
-          <div className="erp-action-dialog-actions">
-            <button type="button" className="button outline" disabled={ocupado} onClick={() => setAnulando(null)}>Volver</button>
-            <button className="button primary" disabled={ocupado || motivo.trim().length < 5}>Anular envasado</button>
+          <div className="dx-dialogo-pie">
+            <Boton disabled={ocupado} onClick={() => setAnulando(null)}>Volver</Boton>
+            <Boton type="submit" variante="destructivo" cargando={ocupado} disabled={motivo.trim().length < 5}>
+              Anular envasado
+            </Boton>
           </div>
         </form>
-      </ActionDialog>
+      </Dialogo>
     </ProductionShell>
   );
 }

@@ -2,23 +2,26 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, RefreshCcw } from 'lucide-react';
+import AvisoError from '../../compartido/componentes/AvisoError';
+import Boton from '../../compartido/componentes/Boton';
+import Campo from '../../compartido/componentes/Campo';
+import Contenido from '../../compartido/componentes/Contenido';
+import Datos from '../../compartido/componentes/Datos';
+import Esqueleto from '../../compartido/componentes/Esqueleto';
+import Tabla from '../../compartido/componentes/Tabla';
+import Tarjeta from '../../compartido/componentes/Tarjeta';
+import Vacio from '../../compartido/componentes/Vacio';
 import { useAuth } from '../../compartido/contextos/AuthContext';
+import { cantidad, dinero, hoy } from '../../compartido/utilidades/formato';
 import { friendlyError } from '../../compartido/utilidades/notifications';
 import { getOperationalReport } from '../../compartido/servicios/costing';
-import './reports.css';
 
-const today = () => new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'America/Argentina/Buenos_Aires',
-}).format(new Date());
-const firstDay = () => `${today().slice(0, 7)}-01`;
-const money = (value) => Number(value).toLocaleString('es-AR', {
-  style: 'currency', currency: 'ARS', maximumFractionDigits: 2,
-});
+const firstDay = () => `${hoy().slice(0, 7)}-01`;
 
 export default function ReportsPage() {
   const { activeCompanyId, user, can, role } = useAuth();
   const [from, setFrom] = useState(firstDay);
-  const [to, setTo] = useState(today);
+  const [to, setTo] = useState(hoy);
   const validRange = !!from && !!to && to >= from
     && (new Date(`${to}T12:00:00`) - new Date(`${from}T12:00:00`)) <= 366 * 86400000;
   const report = useQuery({
@@ -27,64 +30,63 @@ export default function ReportsPage() {
     enabled: Boolean(activeCompanyId && validRange),
   });
   const data = report.data ?? {};
-  const cards = [
-    { name: 'Ventas registradas', value: data.sales, permission: 'ventas' },
-    { name: 'Importe neto vendido', value: data.revenue == null ? null : money(data.revenue), permission: 'ventas' },
-    { name: 'Fabricaciones terminadas', value: data.finished_jobs, permission: 'produccion_resumen' },
-    { name: 'Órdenes en cola o en proceso', value: data.jobs_in_progress, permission: 'produccion_resumen' },
-    { name: 'Órdenes de compra creadas', value: data.purchase_orders, permission: 'compras_resumen' },
-  ].filter((entry) => can(entry.permission, 'ver') && entry.value != null);
+  const figures = [
+    { nombre: 'Ventas registradas', valor: data.sales, permission: 'ventas' },
+    { nombre: 'Importe neto vendido', valor: data.revenue == null ? null : dinero(data.revenue), permission: 'ventas' },
+    { nombre: 'Órdenes terminadas', valor: data.finished_jobs, permission: 'produccion_resumen' },
+    { nombre: 'En cola o en fabricación hoy', valor: data.jobs_in_progress, permission: 'produccion_resumen' },
+    { nombre: 'Órdenes de compra creadas', valor: data.purchase_orders, permission: 'compras_resumen' },
+  ].filter((entry) => can(entry.permission, 'ver') && entry.valor != null);
 
   return (
-    <section className="reports-page">
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">REPORTES / ACTIVIDAD</span>
-          <h1>Resumen por período</h1>
-          <p>Consultá lo vendido y la actividad de compras y producción. Cada área muestra sus datos permitidos.</p>
-        </div>
+    <Contenido>
+      <div className="dx-tarjeta rep-fechas">
+        <Campo etiqueta="Desde" type="date" value={from} max={to || undefined}
+          onChange={(event) => setFrom(event.target.value)} />
+        <Campo etiqueta="Hasta" type="date" value={to} min={from || undefined}
+          onChange={(event) => setTo(event.target.value)} />
+        <Boton disabled={!validRange} cargando={report.isFetching} onClick={() => report.refetch()}>
+          <RefreshCcw size={16} aria-hidden="true" /> Actualizar
+        </Boton>
       </div>
-      <div className="reports-filters">
-        <label>Desde
-          <input type="date" value={from} max={to || undefined}
-            onChange={(event) => setFrom(event.target.value)} />
-        </label>
-        <label>Hasta
-          <input type="date" value={to} min={from || undefined}
-            onChange={(event) => setTo(event.target.value)} />
-        </label>
-        <button type="button" className="button outline" disabled={!validRange || report.isFetching}
-          onClick={() => report.refetch()}>
-          <RefreshCcw size={16} /> Actualizar
-        </button>
-      </div>
-      {!validRange && <p className="error" role="alert">Elegí fechas válidas dentro de un año.</p>}
-      {report.isPending && validRange && <p>Preparando el informe…</p>}
-      {report.error && <p role="alert" className="error">{friendlyError(report.error)}</p>}
-      {report.data && <>
-        {!cards.length && <p>Tu rol permite abrir Reportes, pero no consultar datos de ventas, compras ni producción. Pedí al administrador que revise tus permisos.</p>}
-        <div className="reports-grid">
-          {cards.map((card) => <article key={card.name} className="reports-card">
-            <span>{card.name}</span>
-            <strong>{card.value}</strong>
-          </article>)}
-        </div>
-        {can('ventas', 'ver') && <section className="reports-card">
-          <h2>Productos más vendidos</h2>
-          {(data.top_products ?? []).length ? <ol className="reports-products">
-            {data.top_products.map((product) => <li key={product.name}>
-              <span>{product.name}</span><strong>{Number(product.quantity).toLocaleString('es-AR')}</strong>
-            </li>)}
-          </ol> : <p>No se registraron productos vendidos en este período.</p>}
-        </section>}
-      </>}
+      {!validRange && <p className="dx-error" role="alert">Elegí fechas válidas dentro de un año.</p>}
+      {report.isPending && validRange && <Esqueleto />}
+      {report.error && (
+        <AvisoError titulo="No se pudo preparar el informe" texto={friendlyError(report.error)}
+          onReintentar={() => report.refetch()} />
+      )}
+      {report.data && (
+        <>
+          {figures.length > 0 ? <Datos datos={figures} /> : (
+            <div className="dx-tarjeta">
+              <Vacio titulo="Tu rol no puede ver estos datos"
+                texto="Podés abrir Reportes, pero no consultar ventas, compras ni producción. Pedile al administrador que revise tus permisos." />
+            </div>
+          )}
+          {can('ventas', 'ver') && (
+            <Tarjeta titulo="Productos más vendidos">
+              <Tabla
+                clave="name"
+                filas={data.top_products ?? []}
+                columnas={[
+                  { clave: 'name', titulo: 'Producto' },
+                  { clave: 'quantity', titulo: 'Cantidad', numero: true, render: (row) => cantidad(row.quantity) },
+                ]}
+                vacio={<Vacio titulo="No se registraron productos vendidos en este período" />}
+              />
+            </Tarjeta>
+          )}
+        </>
+      )}
       {role === 'administrador' && can('finanzas', 'ver') && can('ventas', 'ver') && (
-        <Link className="reports-profit-link" to="/finance/costs#ventas">
-          Analizar costo y ganancia por venta <ArrowUpRight size={16} />
+        <Link className="rep-enlace" to="/finance/costs#ventas">
+          Analizar costo y ganancia por venta <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
       )}
-      <p className="reports-note">Los importes de ventas contemplan devoluciones y anulaciones.
-        Las órdenes en proceso muestran su estado actual, independiente del período seleccionado.</p>
-    </section>
+      <p className="dx-nota">
+        Los importes de ventas contemplan devoluciones y anulaciones. Las órdenes en cola o en fabricación
+        muestran el estado de hoy, sin importar el período elegido.
+      </p>
+    </Contenido>
   );
 }

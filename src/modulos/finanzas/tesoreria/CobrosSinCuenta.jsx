@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import Boton from '../../../compartido/componentes/Boton';
+import Paginas from '../../../compartido/componentes/Paginas';
+import Tarjeta from '../../../compartido/componentes/Tarjeta';
+import { useAuth } from '../../../compartido/contextos/AuthContext';
+import { dinero, fecha } from '../../../compartido/utilidades/formato';
+import { notifyError, notifySuccess } from '../../../compartido/utilidades/notifications';
+import { assignSalePayment } from './treasury';
+
+const POR_PAGINA = 10;
+
+/* Cobros viejos que todavía no tienen cuenta: se asignan una sola vez. */
+export default function CobrosSinCuenta({ payments, accounts, onAsignado }) {
+  const { activeCompanyId, can } = useAuth();
+  const [allocation, setAllocation] = useState({});
+  const [page, setPage] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const pagina = Math.min(page, Math.ceil(payments.length / POR_PAGINA) - 1);
+  const visibles = payments.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
+
+  async function assign(paymentId) {
+    const accountId = allocation[paymentId];
+    if (!accountId || busy) return;
+    setBusy(true);
+    try {
+      await assignSalePayment(activeCompanyId, paymentId, accountId);
+      await onAsignado();
+      notifySuccess('Cobro asignado a la cuenta');
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Tarjeta titulo="Cobros sin cuenta">
+      <p className="dx-nota">Asigná cada cobro anterior para que sume en el saldo.</p>
+      <ul className="dx-renglones holgados">
+        {visibles.map((payment) => (
+          <li key={payment.id} className="dx-renglon">
+            <div>
+              Venta Nº {payment.sale?.number} · {payment.sale?.customer_name}
+              <span className="dx-sub">{fecha(payment.paid_on)} · {dinero(payment.amount)}</span>
+            </div>
+            {can('finanzas', 'editar') && (
+              <span className="dx-grupo">
+                <select className="fin-selector" aria-label={`Cuenta para el cobro de la venta ${payment.sale?.number}`}
+                  value={allocation[payment.id] ?? ''}
+                  onChange={(event) => setAllocation({ ...allocation, [payment.id]: event.target.value })}>
+                  <option value="">Elegí una cuenta</option>
+                  {accounts.map((row) => <option key={row.account_id} value={row.account_id}>{row.name}</option>)}
+                </select>
+                <Boton disabled={busy || !allocation[payment.id]} onClick={() => assign(payment.id)}>Asignar</Boton>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {payments.length > POR_PAGINA && (
+        <Paginas pagina={pagina} total={payments.length} porPagina={POR_PAGINA} onCambiar={setPage} nombre={['cobro', 'cobros']} />
+      )}
+    </Tarjeta>
+  );
+}

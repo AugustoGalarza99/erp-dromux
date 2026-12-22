@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { ArrowRight, LockKeyhole, Mail } from 'lucide-react';
+import Boton from '../../compartido/componentes/Boton';
+import Campo from '../../compartido/componentes/Campo';
 import { supabase } from '../../compartido/utilidades/supabase';
 import { useAuth } from '../../compartido/contextos/AuthContext';
 import { notifyError, notifySuccess } from '../../compartido/utilidades/notifications';
+import MarcoIngreso from './MarcoIngreso';
 
 export default function Login() {
   const { user } = useAuth();
@@ -22,7 +24,7 @@ export default function Login() {
     try {
       const result = await supabase.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
-      notifySuccess('Sesión iniciada', 'Bienvenido a tu espacio de trabajo.');
+      notifySuccess('Sesión iniciada', 'Ya podés empezar a trabajar.');
     } catch (err) {
       setError(notifyError(err));
     } finally {
@@ -31,75 +33,16 @@ export default function Login() {
   };
 
   return (
-    <div className="auth-screen">
-      <aside className="auth-story">
-        <div className="brand brand-light">
-          <span className="brand-mark">D</span>
-          <span>DROMUX <small>ERP</small></span>
-        </div>
-
-        <div>
-          <span className="eyebrow light">TU ESPACIO DE TRABAJO</span>
-          <h1>
-            Una operación más clara.<br />
-            <em>Una empresa más ágil.</em>
-          </h1>
-          <p>El centro de control para conectar inventario, producción y decisiones de negocio.</p>
-        </div>
-
-        <span className="story-foot">Diseñado para crecer con tu empresa.</span>
-      </aside>
-
-      <main className="auth-form-wrap">
-        <div className="auth-form">
-          <span className="eyebrow">BIENVENIDO DE NUEVO</span>
-          <h2>Iniciá sesión</h2>
-          <p>Ingresá con la cuenta de tu empresa.</p>
-
-          <form onSubmit={handleSubmit}>
-            <label>
-              Correo electrónico
-              <div className="input-wrap">
-                <Mail size={18} />
-                <input
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="tu@empresa.com"
-                />
-              </div>
-            </label>
-
-            <label>
-              Contraseña
-              <div className="input-wrap">
-                <LockKeyhole size={18} />
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Tu contraseña"
-                />
-              </div>
-            </label>
-
-            {error && <p role="alert" className="error">{error}</p>}
-
-            <button className="button primary full" disabled={busy}>
-              {busy ? 'Ingresando…' : 'Entrar al espacio'}
-              <ArrowRight size={18} />
-            </button>
-          </form>
-
-          <p className="auth-note">
-            Ingresá con las credenciales que te facilitó el administrador de tu empresa.
-          </p>
-        </div>
-      </main>
-    </div>
+    <MarcoIngreso titulo="Iniciá sesión" texto="Stock, producción, compras y ventas de tu empresa en un solo lugar.">
+      <form onSubmit={handleSubmit}>
+        <Campo etiqueta="Correo electrónico" type="email" autoComplete="email" required value={email}
+          onChange={(event) => setEmail(event.target.value)} placeholder="tu@empresa.com" />
+        <Campo etiqueta="Contraseña" type="password" autoComplete="current-password" required value={password}
+          onChange={(event) => setPassword(event.target.value)} />
+        {error && <p role="alert" className="dx-error">{error}</p>}
+        <Boton type="submit" variante="principal" cargando={busy}>Ingresar</Boton>
+      </form>
+      <p className="dx-nota">¿No tenés acceso? Pedíselo al administrador de tu empresa.</p>
+    </MarcoIngreso>
   );
 }

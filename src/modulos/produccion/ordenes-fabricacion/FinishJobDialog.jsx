@@ -1,17 +1,18 @@
 import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
-import ActionDialog from "../../../compartido/componentes/ActionDialog";
+import Boton from "../../../compartido/componentes/Boton";
+import Dialogo from "../../../compartido/componentes/Dialogo";
 import ListPager, { usePagedList } from "../../../compartido/componentes/ListPager";
 import { notifyError, notifySuccess } from "../../../compartido/utilidades/notifications";
 import { lotLabel } from "../../../compartido/utilidades/display";
 import { finishProductionJobAdjusted } from "../compartido/production";
 import { formatQuantity } from "../../stock/compartido/stockNumber";
-import "./finishJob.css";
 
 /*
- * Terminar la fabricación en dos pasos:
- *  1) Cargar lo que realmente salió, lo que realmente se usó de cada insumo y el recuento de envases.
- *  2) Revisar y confirmar los movimientos de stock que se van a hacer (ingreso del producto, insumos
+ * Terminar la fabricación en tres pasos:
+ *  1) Cuánto salió, lote y recuento de envases.
+ *  2) Lo realmente usado de cada material y los sobrantes.
+ *  3) Revisar y confirmar los movimientos de stock que se van a hacer (ingreso del producto, insumos
  *     adicionales que descuentan y sobrantes que vuelven). Todo se registra en una sola operación.
  * Sirve para cualquier rubro: la fórmula define los insumos; los envases son datos configurables.
  */
@@ -41,7 +42,7 @@ export default function FinishJobDialog({
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const warehouseName = (id) => warehouses.find((entry) => entry.id === id)?.name ?? "Depósito";
 
-  const [step, setStep] = useState("form");
+  const [step, setStep] = useState("salida");
   const [actual, setActual] = useState(String(job.actual_quantity ?? expectedOutput));
   const [outputLot, setOutputLot] = useState(job.output_lot ?? "");
   const [expiresOn, setExpiresOn] = useState(job.output_expiry ?? "");
@@ -76,7 +77,7 @@ export default function FinishJobDialog({
       const given = round6(Math.max(0, delivered.get(id) ?? 0));
       return {
         id,
-        name: item?.name ?? "Insumo",
+        name: item?.name ?? "Material",
         code: item?.code ?? "",
         unit: item?.units?.symbol ?? "",
         trackLots: Boolean(item?.track_lots),
@@ -166,7 +167,8 @@ export default function FinishJobDialog({
   const lotOk = !product?.track_lots || outputLot.trim().length > 0;
   const noteOk = !analysis.mismatch || varianceNote.trim().length >= 5;
   const tooMany = analysis.adjustments.length > 300;
-  const canReview = actualOk && lotOk && noteOk && !analysis.invalid.length && !packInvalid && !tooMany;
+  const salidaOk = actualOk && lotOk && !packInvalid;
+  const canReview = salidaOk && noteOk && !analysis.invalid.length && !tooMany;
   const outputDiff = actualOk ? ((Number(actual) - expectedOutput) / expectedOutput) * 100 : 0;
 
   async function confirm() {
@@ -192,30 +194,32 @@ export default function FinishJobDialog({
       request.current = null;
       notifySuccess(
         "Fabricación completada",
-        `Ingresaron ${q(actual)} ${unit} al stock${issues.length ? ` · ${issues.length} insumo(s) descontado(s)` : ""}${returns.length ? ` · ${returns.length} insumo(s) devuelto(s)` : ""}.`,
+        `Ingresaron ${q(actual)} ${unit} al stock${issues.length ? ` · ${issues.length} material(es) descontado(s)` : ""}${returns.length ? ` · ${returns.length} material(es) devuelto(s)` : ""}.`,
       );
       await onFinished();
     } catch (error) {
       setErrorMsg(notifyError(migrationMissing(error)
-        ? new Error("Falta aplicar la migración 043 en la base para terminar con ajustes.")
+        ? new Error("Falta actualizar la base para terminar con ajustes. Avisale al administrador.")
         : error));
     } finally {
       setBusy(false);
     }
   }
 
+  const posicion = { salida: 0, materiales: 1, revisar: 2 }[step];
+
   return (
-    <ActionDialog
-      open
-      title={step === "form" ? "Terminar fabricación" : "Confirmá los movimientos de stock"}
-      description={step === "form"
-        ? "Cargá lo que realmente salió y lo que realmente se usó. El stock solo cambia cuando confirmes en el paso siguiente."
-        : "Revisá el resumen. Al confirmar se modifica el stock y no se puede deshacer desde esta pantalla."}
-      busy={busy}
-      onClose={onClose}
+    <Dialogo
+      abierto
+      ancho
+      titulo={`Terminar · OF ${job.number}`}
+      pasos={["Cuánto salió", "Materiales", "Revisar"]}
+      paso={posicion}
+      ocupado={busy}
+      onCerrar={onClose}
     >
-      {step === "form" && (
-        <form className="finish-form" onSubmit={(event) => { event.preventDefault(); if (canReview) setStep("review"); }}>
+      {step === "salida" && (
+        <form onSubmit={(event) => { event.preventDefault(); if (salidaOk) setStep("materiales"); }}>
           {pendingStages.length > 0 && (
             <p className="finish-alert" role="alert">
               <AlertTriangle size={20} aria-hidden="true" />
@@ -229,7 +233,7 @@ export default function FinishJobDialog({
             </p>
           )}
           <section className="finish-block" aria-labelledby="finish-output">
-            <h3 id="finish-output">1. Producto obtenido</h3>
+            <h3 id="finish-output">Producto obtenido</h3>
             <div className="finish-grid">
               <label>
                 Cantidad real fabricada ({unit})
@@ -257,7 +261,7 @@ export default function FinishJobDialog({
 
           {packs.length > 0 && (
             <section className="finish-block" aria-labelledby="finish-packs">
-              <h3 id="finish-packs">2. Envases y presentaciones</h3>
+              <h3 id="finish-packs">Envases y presentaciones</h3>
               <p className="finish-help">Indicá cuántos envases salieron de cada tipo. Acá solo queda anotado: para pasarlo a stock envasado, usá «Envasar» en la orden terminada.</p>
               <div className="finish-grid">
                 {packs.map((entry) => (
@@ -268,7 +272,7 @@ export default function FinishJobDialog({
                   </label>
                 ))}
               </div>
-              {packInvalid && <p role="alert" className="error">Usá números enteros en los envases.</p>}
+              {packInvalid && <p role="alert" className="orden-error">Usá números enteros en los envases.</p>}
               {unpackaged != null && (
                 <p className={`finish-note ${Math.abs(unpackaged) < EPS ? "" : unpackaged < 0 ? "is-more" : "is-less"}`} role="status">
                   {Math.abs(unpackaged) < EPS
@@ -284,27 +288,36 @@ export default function FinishJobDialog({
             </section>
           )}
 
+          <div className="dx-dialogo-pie">
+            <Boton onClick={onClose}>Volver</Boton>
+            <Boton type="submit" variante="principal" disabled={!salidaOk}>Seguir</Boton>
+          </div>
+        </form>
+      )}
+
+      {step === "materiales" && (
+        <form onSubmit={(event) => { event.preventDefault(); if (canReview) setStep("revisar"); }}>
           <section className="finish-block" aria-labelledby="finish-inputs">
-            <h3 id="finish-inputs">{packs.length ? "3" : "2"}. Insumos realmente usados</h3>
+            <h3 id="finish-inputs">Materiales realmente usados</h3>
             <p className="finish-help">
               Por defecto se da por usado lo entregado. Si usaste más, se descuenta la diferencia del stock; si usaste menos, el sobrante vuelve al stock.
             </p>
             <div className="finish-summary" role="status">
-              <span><strong>{rows.length}</strong> insumos</span>
+              <span><strong>{rows.length}</strong> materiales</span>
               <span className={issues.length ? "is-warn" : ""}><strong>{issues.length}</strong> con uso de más</span>
               <span className={returns.length ? "is-info" : ""}><strong>{returns.length}</strong> con sobrante</span>
               <span><strong>{rows.filter((row) => row.delivered + EPS < row.planned).length}</strong> entregados de menos</span>
             </div>
             <div className="finish-tools">
-              <label className="finish-search">Buscar insumo
+              <label className="finish-search">Buscar material
                 <input type="search" value={search} placeholder="Nombre o código" onChange={(event) => setSearch(event.target.value)} />
               </label>
-              <label className="finish-check">
+              <label className="dx-casilla">
                 <input type="checkbox" checked={onlyDiff} onChange={(event) => setOnlyDiff(event.target.checked)} />
                 Solo los que difieren de la fórmula ({differing.length})
               </label>
-              <button type="button" className="button outline" onClick={() => setUsed({})}>Dar por usado lo entregado</button>
-              <button type="button" className="button outline"
+              <button type="button" className="dx-boton" onClick={() => setUsed({})}>Dar por usado lo entregado</button>
+              <button type="button" className="dx-boton"
                 onClick={() => setUsed(Object.fromEntries(rows.map((row) => [row.id, String(row.planned)])))}>
                 Igualar todo a lo previsto
               </button>
@@ -313,7 +326,7 @@ export default function FinishJobDialog({
               <table className="mod-table finish-table">
                 <thead>
                   <tr>
-                    <th scope="col">Insumo</th>
+                    <th scope="col">Material</th>
                     <th scope="col" className="is-num">Previsto</th>
                     <th scope="col" className="is-num">Entregado</th>
                     <th scope="col" className="is-num">Usado realmente</th>
@@ -329,7 +342,7 @@ export default function FinishJobDialog({
                     const lotMissing = delta > EPS && row.trackLots && !source.lotCode;
                     return (
                       <tr key={row.id} className={delta > EPS ? "is-attention" : ""}>
-                        <td className="is-name" data-label="Insumo">
+                        <td className="is-name" data-label="Material">
                           <strong>{row.name}</strong>
                           <small>{row.code}{row.outside ? " · fuera de la fórmula" : ""}</small>
                         </td>
@@ -353,7 +366,7 @@ export default function FinishJobDialog({
                                 onChange={(event) => setSources({ ...sources, [row.id]: event.target.value })}>
                                 {warehouses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
                               </select>
-                              {lotMissing && <span className="finish-bad">Elegí el lote con “Agregar insumo sin remito”.</span>}
+                              {lotMissing && <span className="finish-bad">Elegí el lote con «Entregar un material suelto».</span>}
                             </span>
                           )}
                           {!bad && delta < -EPS && (
@@ -369,12 +382,12 @@ export default function FinishJobDialog({
                 </tbody>
               </table>
             </div>
-            <ListPager pager={pager} noun={["insumo", "insumos"]} sizes={[10, 25, 50]} />
+            <ListPager pager={pager} noun={["material", "materiales"]} sizes={[10, 25, 50]} />
           </section>
 
           {tooMany && (
-            <p role="alert" className="error">
-              Hay {analysis.adjustments.length} ajustes y el máximo por cierre es 300. Dejá sin cambios los insumos que coincidan con lo entregado.
+            <p role="alert" className="orden-error">
+              Hay {analysis.adjustments.length} ajustes y el máximo por cierre es 300. Dejá sin cambios los materiales que coincidan con lo entregado.
             </p>
           )}
           {analysis.mismatch && (
@@ -386,14 +399,14 @@ export default function FinishJobDialog({
             </label>
           )}
 
-          <div className="erp-action-dialog-actions">
-            <button type="button" className="button outline" onClick={onClose}>Volver</button>
-            <button className="button primary" disabled={!canReview}>Revisar y confirmar</button>
+          <div className="dx-dialogo-pie">
+            <Boton onClick={() => setStep("salida")}>Atrás</Boton>
+            <Boton type="submit" variante="principal" disabled={!canReview}>Revisar</Boton>
           </div>
         </form>
       )}
 
-      {step === "review" && (
+      {step === "revisar" && (
         <div className="finish-review">
           <p className="finish-alert" role="alert">
             <AlertTriangle size={20} aria-hidden="true" />
@@ -412,7 +425,7 @@ export default function FinishJobDialog({
               <li className="is-out">
                 <ArrowUpFromLine size={17} aria-hidden="true" />
                 <span>
-                  <strong>Descuenta {issues.length} insumo(s) además de lo entregado</strong>
+                  <strong>Descuenta {issues.length} material(es) además de lo entregado</strong>
                   {issues.slice(0, 8).map((entry) => (
                     <small key={entry.componentId}>{entry.row.name}: {q(entry.quantity)} {entry.row.unit} de {warehouseName(entry.warehouseId)}</small>
                   ))}
@@ -424,7 +437,7 @@ export default function FinishJobDialog({
               <li className="is-in">
                 <ArrowDownToLine size={17} aria-hidden="true" />
                 <span>
-                  <strong>Devuelve {returns.length} insumo(s) sobrante(s) al stock</strong>
+                  <strong>Devuelve {returns.length} material(es) sobrante(s) al stock</strong>
                   {returns.slice(0, 8).map((entry) => (
                     <small key={entry.componentId}>{entry.row.name}: {q(entry.quantity)} {entry.row.unit}</small>
                   ))}
@@ -433,7 +446,7 @@ export default function FinishJobDialog({
               </li>
             )}
             {!issues.length && !returns.length && (
-              <li><span><strong>Los insumos usados coinciden con lo entregado.</strong><small>No hay ajustes de insumos.</small></span></li>
+              <li><span><strong>Los materiales usados coinciden con lo entregado.</strong><small>No hay ajustes de materiales.</small></span></li>
             )}
             {packs.length > 0 && (
               <li>
@@ -450,15 +463,13 @@ export default function FinishJobDialog({
               <li><span><strong>Motivo de la diferencia</strong><small>{varianceNote.trim()}</small></span></li>
             )}
           </ul>
-          {errorMsg && <p role="alert" className="error">{errorMsg}</p>}
-          <div className="erp-action-dialog-actions">
-            <button type="button" className="button outline" disabled={busy} onClick={() => { setErrorMsg(""); setStep("form"); }}>Volver a editar</button>
-            <button type="button" className="button primary" disabled={busy} onClick={confirm}>
-              {busy ? "Procesando…" : "Confirmar y mover stock"}
-            </button>
+          {errorMsg && <p role="alert" className="orden-error">{errorMsg}</p>}
+          <div className="dx-dialogo-pie">
+            <Boton disabled={busy} onClick={() => { setErrorMsg(""); setStep("materiales"); }}>Volver a editar</Boton>
+            <Boton variante="principal" cargando={busy} onClick={confirm}>Confirmar y mover stock</Boton>
           </div>
         </div>
       )}
-    </ActionDialog>
+    </Dialogo>
   );
 }

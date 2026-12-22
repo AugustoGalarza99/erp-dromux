@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import ActionDialog from '../../../compartido/componentes/ActionDialog';
+import Boton from '../../../compartido/componentes/Boton';
+import Dialogo from '../../../compartido/componentes/Dialogo';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { supabase } from '../../../compartido/utilidades/supabase';
 import { notifyError, notifySuccess } from '../../../compartido/utilidades/notifications';
@@ -39,14 +40,14 @@ export default function WorkDetailsDialog({ job, onClose, onUpdated }) {
     }
   }
   return (
-    <ActionDialog
-      open
-      title={`Envasado y controles · OF ${job.number}`}
-      description="Registrá las cantidades reales y los resultados del proceso."
-      busy={busy}
-      onClose={onClose}
+    <Dialogo
+      abierto
+      titulo={`Envasado y controles · OF ${job.number}`}
+      descripcion="Registrá las cantidades reales y los resultados del proceso."
+      ocupado={busy}
+      onCerrar={onClose}
     >
-      <form className="supplier-finance-form" onSubmit={save}>
+      <form onSubmit={save}>
         {(job.work_options?.packaging ?? []).map((entry) => (
           <label key={entry.id}>
             {entry.name} · Previsto {entry.count}
@@ -75,13 +76,15 @@ export default function WorkDetailsDialog({ job, onClose, onUpdated }) {
           </label>
         ))}
         <p>
-          Estos datos se reflejan en el PDF. El stock y los consumos se registran con las acciones
+          Estos datos se reflejan en el PDF. El stock y lo entregado se registra con las acciones
           de fabricación, no con este formulario.
         </p>
-        <button className="button primary" disabled={busy}>
+        <div className="dx-dialogo-pie">
+        <Boton type="submit" variante="principal" cargando={busy}>
           Guardar controles
-        </button>
+        </Boton>
+        </div>
       </form>
-    </ActionDialog>
+    </Dialogo>
   );
 }

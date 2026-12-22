@@ -2,14 +2,14 @@ import { friendlyError } from '../../../compartido/utilidades/notifications';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  ArrowDownToLine,
-  ArrowRightLeft,
-  ArrowUpFromLine,
-  ChevronLeft,
-  ChevronRight,
-  X,
-} from 'lucide-react';
+import AvisoError from '../../../compartido/componentes/AvisoError';
+import Boton from '../../../compartido/componentes/Boton';
+import Campo from '../../../compartido/componentes/Campo';
+import Esqueleto from '../../../compartido/componentes/Esqueleto';
+import Filtros from '../../../compartido/componentes/Filtros';
+import Paginas from '../../../compartido/componentes/Paginas';
+import Tabla from '../../../compartido/componentes/Tabla';
+import Vacio from '../../../compartido/componentes/Vacio';
 import StockShell from '../compartido/StockShell';
 import { dateEs, lotLabel, dateTimeEs } from '../../../compartido/utilidades/display';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
@@ -22,14 +22,13 @@ import {
 import { formatQuantity } from '../compartido/stockNumber';
 import { findSalesByIds } from '../../ventas/compartido/sales';
 import { readableMovementNote, saleIdFromNote } from './movementLabels';
-import '../compartido/stock.css';
 import { contar } from '../../../compartido/utilidades/plural';
 
 const labels = {
-  ingreso: ['Entrada', ArrowDownToLine],
-  egreso: ['Salida', ArrowUpFromLine],
-  transferencia_salida: ['Transferencia · salida', ArrowRightLeft],
-  transferencia_entrada: ['Transferencia · entrada', ArrowRightLeft],
+  ingreso: 'Entrada',
+  egreso: 'Salida',
+  transferencia_salida: 'Transferencia (sale)',
+  transferencia_entrada: 'Transferencia (entra)',
 };
 
 export default function MovementsPage() {
@@ -126,165 +125,176 @@ export default function MovementsPage() {
     ? [selectedWarehouse, ...(warehousesQuery.data ?? [])]
     : (warehousesQuery.data ?? []);
 
+  const rangos = [
+    { valor: 0, nombre: 'Hoy' },
+    { valor: 7, nombre: 'Últimos 7 días' },
+    { valor: 30, nombre: 'Últimos 30 días' },
+  ];
+  const fallo = query.error || itemsQuery.error || warehousesQuery.error;
+
   return (
-    <StockShell
-      title="Movimientos"
-      description="Historial de cada entrada, salida y transferencia, con fecha, depósito y saldo resultante. No se puede editar: es el respaldo del stock."
-    >
-    <div className="stock-page">
-      <section className="stock-card">
-        <div className="movement-ranges" role="group" aria-label="Rangos de fecha rápidos">
-          <button type="button" className="button outline" onClick={() => setRange(0)}>Hoy</button>
-          <button type="button" className="button outline" onClick={() => setRange(7)}>Últimos 7 días</button>
-          <button type="button" className="button outline" onClick={() => setRange(30)}>Últimos 30 días</button>
-          {hasFilters && (
-            <button type="button" className="button outline" onClick={clearFilters}>
-              <X size={15} aria-hidden="true" /> Limpiar filtros
-            </button>
-          )}
+    <StockShell>
+      <section className="dx-tarjeta" aria-label="Historial de movimientos">
+        <div className="stk-acciones">
+          <Filtros opciones={rangos} onFiltrar={setRange} />
+          {hasFilters && <Boton variante="texto" onClick={clearFilters}>Limpiar filtros</Boton>}
         </div>
-        <div className="movement-filters">
-          <label>
-            Buscar ítem
-            <input
-              value={itemSearch}
-              onChange={(event) => setItemSearch(event.target.value)}
-              placeholder="Nombre, código o código de barras"
-            />
-            <select value={itemId} onChange={(event) => {
-              setItemId(event.target.value);
-              setSelectedItem((itemsQuery.data ?? []).find(
-                (item) => item.id === event.target.value,
-              ) ?? null);
-              setPage(0);
-            }}>
-              <option value="">Todos los ítems</option>
-              {itemOptions.map((item) => (
-                <option value={item.id} key={item.id}>{item.code} · {item.name}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Buscar depósito
-            <input
-              value={warehouseSearch}
-              onChange={(event) => setWarehouseSearch(event.target.value)}
-              placeholder="Nombre o código"
-            />
-            <select value={warehouseId} onChange={(event) => {
-              setWarehouseId(event.target.value);
-              setSelectedWarehouse((warehousesQuery.data ?? []).find(
-                (entry) => entry.id === event.target.value,
-              ) ?? null);
-              setPage(0);
-            }}>
-              <option value="">Todos los depósitos</option>
-              {warehouseOptions.map((warehouse) => (
-                <option value={warehouse.id} key={warehouse.id}>
-                  {warehouse.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Tipo de movimiento
-            <select value={kind} onChange={(event) => {
-              setKind(event.target.value);
-              setPage(0);
-            }}>
-              <option value="">Todos</option>
-              {Object.entries(labels).map(([key, [label]]) => (
-                <option value={key} key={key}>{label}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Desde
-            <input
-              type="date"
-              value={from}
-              max={to || undefined}
-              onChange={(event) => { setFrom(event.target.value); setPage(0); }}
-            />
-          </label>
-          <label>
-            Hasta
-            <input
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={(event) => { setTo(event.target.value); setPage(0); }}
-            />
-          </label>
-        </div>
-
-        {(query.error || itemsQuery.error || warehousesQuery.error) && (
-          <p role="alert" className="error">
-            {(query.error && friendlyError(query.error)) || (itemsQuery.error && friendlyError(itemsQuery.error))
-              || (warehousesQuery.error && friendlyError(warehousesQuery.error))}
-          </p>
-        )}
-        {query.isPending && <p className="stock-muted">Cargando movimientos…</p>}
-        {!query.isPending && rows.length === 0 && (
-          <div className="stock-empty">
-            <h2>Sin movimientos para este filtro</h2>
-            <p>Las entradas, salidas y transferencias aparecerán acá.</p>
-          </div>
-        )}
-        {rows.map((row) => {
-          const [label, Icon] = labels[row.kind];
-          const positive = !String(row.delta).startsWith('-');
-
-          return (
-            <article className="movement-row" key={row.id}>
-              <span className={`movement-icon ${positive ? 'positive' : 'negative'}`}>
-                <Icon size={19} />
-              </span>
-              <div className="movement-description">
-                <strong>
-                  {label} ·{' '}
-                  {can('items', 'ver')
-                    ? <Link className="movement-item-link" to={`/inventory/items/${row.item_id}`}>{row.item_code}</Link>
-                    : row.item_code}
-                </strong>
-                <small>
-                  {row.warehouse_code} · {dateTimeEs(row.created_at)}
-                </small>
-                <p>{readableMovementNote(row.note, saleNames)}</p>
-                {row.lot_code && (
-                  <small>
-                    Lote {lotLabel(row.lot_code)}
-                    {row.lot_expires_on ? ` · vence ${dateEs(row.lot_expires_on)}` : ''}
-                  </small>
-                )}
-
-              </div>
-              <div className="movement-amount">
-                <strong className={positive ? 'positive' : 'negative'}>
-                  {positive ? '+' : '−'}{formatQuantity(String(row.delta).replace('-', ''))} {row.unit_symbol}
-                </strong>
-                <small>Saldo después: {formatQuantity(row.balance_after)} {row.unit_symbol}</small>
-              </div>
-            </article>
-          );
-        })}
-        <div className="stock-pagination">
-          <span>{contar(count, 'movimiento', 'movimientos')} · página {page + 1} de {pages}</span>
+        <details className="stk-plegado" open={hasFilters || undefined}>
+          <summary>Filtrar por material, depósito, tipo o fechas</summary>
           <div>
-            <button
-              aria-label="Página anterior"
-              disabled={page === 0}
-              onClick={() => setPage((value) => value - 1)}
-            ><ChevronLeft size={18} /></button>
-            <button
-              aria-label="Página siguiente"
-              disabled={page + 1 >= pages}
-              onClick={() => setPage((value) => value + 1)}
-            ><ChevronRight size={18} /></button>
+            <div className="stk-filtros">
+              <div className="stk-doble">
+                <Campo
+                  etiqueta="Buscar material o producto"
+                  type="search"
+                  value={itemSearch}
+                  onChange={(event) => setItemSearch(event.target.value)}
+                  placeholder="Nombre, código o código de barras"
+                />
+                <Campo
+                  etiqueta="Material o producto"
+                  como="select"
+                  value={itemId}
+                  onChange={(event) => {
+                    setItemId(event.target.value);
+                    setSelectedItem((itemsQuery.data ?? []).find(
+                      (item) => item.id === event.target.value,
+                    ) ?? null);
+                    setPage(0);
+                  }}
+                >
+                  <option value="">Todos</option>
+                  {itemOptions.map((item) => (
+                    <option value={item.id} key={item.id}>{item.code} · {item.name}</option>
+                  ))}
+                </Campo>
+              </div>
+              <div className="stk-doble">
+                <Campo
+                  etiqueta="Buscar depósito"
+                  type="search"
+                  value={warehouseSearch}
+                  onChange={(event) => setWarehouseSearch(event.target.value)}
+                  placeholder="Nombre o código"
+                />
+                <Campo
+                  etiqueta="Depósito"
+                  como="select"
+                  value={warehouseId}
+                  onChange={(event) => {
+                    setWarehouseId(event.target.value);
+                    setSelectedWarehouse((warehousesQuery.data ?? []).find(
+                      (entry) => entry.id === event.target.value,
+                    ) ?? null);
+                    setPage(0);
+                  }}
+                >
+                  <option value="">Todos</option>
+                  {warehouseOptions.map((warehouse) => (
+                    <option value={warehouse.id} key={warehouse.id}>{warehouse.name}</option>
+                  ))}
+                </Campo>
+              </div>
+              <Campo
+                etiqueta="Tipo de movimiento"
+                como="select"
+                value={kind}
+                onChange={(event) => { setKind(event.target.value); setPage(0); }}
+              >
+                <option value="">Todos</option>
+                {Object.entries(labels).map(([key, label]) => (
+                  <option value={key} key={key}>{label}</option>
+                ))}
+              </Campo>
+              <div className="stk-doble">
+                <Campo
+                  etiqueta="Desde"
+                  type="date"
+                  value={from}
+                  max={to || undefined}
+                  onChange={(event) => { setFrom(event.target.value); setPage(0); }}
+                />
+                <Campo
+                  etiqueta="Hasta"
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onChange={(event) => { setTo(event.target.value); setPage(0); }}
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        </details>
+
+        {fallo && (
+          <AvisoError
+            titulo="No se pudieron cargar los movimientos"
+            texto={friendlyError(fallo)}
+            onReintentar={query.refetch}
+          />
+        )}
+        {query.isPending && <Esqueleto />}
+        {query.isSuccess && (
+          <Tabla
+            filas={rows}
+            porPagina={25}
+            vacio={(
+              <Vacio
+                titulo={hasFilters ? 'Ningún movimiento con estos filtros' : 'Todavía no hay movimientos'}
+                texto={hasFilters ? 'Probá con otras fechas o limpiá los filtros.' : 'Cada entrada, salida y transferencia queda anotada acá.'}
+              />
+            )}
+            columnas={[
+              {
+                clave: 'material',
+                titulo: 'Material o producto',
+                render: (row) => (can('items', 'ver')
+                  ? <Link className="stk-enlace" to={`/inventory/items/${row.item_id}`}>{row.item_code}</Link>
+                  : row.item_code),
+              },
+              { clave: 'tipo', titulo: 'Tipo', render: (row) => labels[row.kind] },
+              { clave: 'fecha', titulo: 'Fecha', render: (row) => dateTimeEs(row.created_at) },
+              { clave: 'warehouse_code', titulo: 'Depósito' },
+              {
+                clave: 'nota',
+                titulo: 'Motivo',
+                render: (row) => (
+                  <span className="stk-motivo">
+                    {readableMovementNote(row.note, saleNames)}
+                    {row.lot_code && (
+                      <>
+                        <br />
+                        Lote {lotLabel(row.lot_code)}
+                        {row.lot_expires_on ? ` · vence ${dateEs(row.lot_expires_on)}` : ''}
+                      </>
+                    )}
+                  </span>
+                ),
+              },
+              {
+                clave: 'cantidad',
+                titulo: 'Cantidad',
+                numero: true,
+                render: (row) => {
+                  const suma = !String(row.delta).startsWith('-');
+                  return (
+                    <strong className={suma ? 'stk-suma' : 'stk-resta'}>
+                      {suma ? '+' : '−'}{formatQuantity(String(row.delta).replace('-', ''))} {row.unit_symbol}
+                    </strong>
+                  );
+                },
+              },
+              {
+                clave: 'saldo',
+                titulo: 'Saldo después',
+                numero: true,
+                render: (row) => `${formatQuantity(row.balance_after)} ${row.unit_symbol}`,
+              },
+            ]}
+          />
+        )}
+        <Paginas pagina={page} total={count} onCambiar={setPage} nombre={['movimiento', 'movimientos']} />
       </section>
-    </div>
     </StockShell>
   );
 }

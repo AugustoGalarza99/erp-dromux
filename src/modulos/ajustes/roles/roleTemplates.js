@@ -16,7 +16,7 @@ export const ROLE_TEMPLATES = [
   {
     id: 'operario',
     label: 'Operario de planta',
-    help: 'Inicia, entrega y devuelve insumos, termina órdenes y carga controles desde la orden. No crea ni cancela órdenes, no mueve stock por fuera de una orden y no ve costos. Puede pedir materiales.',
+    help: 'Inicia, entrega y devuelve materiales, termina órdenes y carga controles desde la orden. No crea ni cancela órdenes, no mueve stock por fuera de una orden y no ve costos. Puede pedir materiales.',
     build: () => [
       { resource: 'inicio', actions: ['ver'] },
       { resource: 'produccion_resumen', actions: ['ver'] },
@@ -30,7 +30,7 @@ export const ROLE_TEMPLATES = [
   {
     id: 'compras',
     label: 'Encargado de compras',
-    help: 'Gestiona pedidos internos, órdenes, proveedores y cuentas. Ve costos de materiales.',
+    help: 'Lleva los pedidos del equipo, las órdenes de compra, los proveedores y sus cuentas. Ve costos de materiales.',
     build: () => [
       { resource: 'inicio', actions: ['ver'] },
       { resource: 'compras_resumen', actions: ['ver'] },

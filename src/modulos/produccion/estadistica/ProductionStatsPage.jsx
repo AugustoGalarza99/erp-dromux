@@ -1,16 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, ClipboardList, Scale, TrendingDown, TrendingUp, X } from "lucide-react";
+import { TrendingDown, TrendingUp, X } from "lucide-react";
+import AvisoError from "../../../compartido/componentes/AvisoError";
+import Boton from "../../../compartido/componentes/Boton";
+import Campo from "../../../compartido/componentes/Campo";
+import Contenido from "../../../compartido/componentes/Contenido";
+import Datos from "../../../compartido/componentes/Datos";
+import Esqueleto from "../../../compartido/componentes/Esqueleto";
+import Filtros from "../../../compartido/componentes/Filtros";
+import Paginas from "../../../compartido/componentes/Paginas";
+import Tabla from "../../../compartido/componentes/Tabla";
+import Tarjeta from "../../../compartido/componentes/Tarjeta";
+import Vacio from "../../../compartido/componentes/Vacio";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
-import ListPager, { usePagedList } from "../../../compartido/componentes/ListPager";
+import { usePagedList } from "../../../compartido/componentes/ListPager";
 import { friendlyError } from "../../../compartido/utilidades/notifications";
 import { dateEs } from "../../../compartido/utilidades/display";
+import { porcentaje } from "../../../compartido/utilidades/formato";
 import {
   getProductionOutputSummary,
   listProductionOutputByProduct,
 } from "../compartido/production";
-import ProductionShell from "../compartido/ProductionShell";
-import "./productionStats.css";
 import { contar } from '../../../compartido/utilidades/plural';
 
 /*
@@ -104,13 +114,13 @@ function totalsByUnit(rows) {
 }
 
 function Delta({ now, before }) {
-  if (!before) return <small>Sin producción en el período anterior</small>;
+  if (!before) return <p className="dx-nota">Sin producción en el período anterior para comparar.</p>;
   const change = ((now - before) / before) * 100;
   const Icon = change >= 0 ? TrendingUp : TrendingDown;
   return (
-    <small className={`stats-delta ${change >= 0 ? "is-up" : "is-down"}`}>
-      <Icon size={14} aria-hidden="true" /> {change >= 0 ? "+" : ""}{change.toFixed(1)} % vs. período anterior
-    </small>
+    <p className={change >= 0 ? "rep-sube" : "rep-baja"}>
+      <Icon size={14} aria-hidden="true" /> {change >= 0 ? "+" : ""}{porcentaje(change, { decimales: 1 })} producido respecto del período anterior
+    </p>
   );
 }
 
@@ -198,204 +208,149 @@ export default function ProductionStatsPage() {
   }, [series.data, activeUnit, from, to, bucket, rangeOk]);
   const peak = Math.max(0, ...buckets.map((entry) => entry.actual));
   const average = buckets.length ? (main?.actual ?? 0) / buckets.length : 0;
-  const detail = usePagedList([...buckets].reverse(), { pageSize: 12, resetKey: `${from}|${to}|${bucket}|${activeUnit}` });
+  const detail = usePagedList([...buckets].reverse(), { pageSize: 24, resetKey: `${from}|${to}|${bucket}|${activeUnit}` });
   const productCount = products.data?.count ?? 0;
-  const productPages = Math.max(1, Math.ceil(productCount / PAGE_SIZE));
   const bucketNames = { day: "día", week: "semana", month: "mes" };
   const labelEvery = Math.max(1, Math.ceil(buckets.length / (typeof window !== "undefined" && window.innerWidth < 560 ? 5 : 12)));
 
+  const difference = (entry) => {
+    const diff = entry.expected ? ((entry.actual - entry.expected) / entry.expected) * 100 : null;
+    if (diff == null) return "—";
+    const tone = Math.abs(diff) < 0.05 ? "" : diff < 0 ? "rep-baja" : "rep-sube";
+    return <span className={tone}>{diff > 0 ? "+" : ""}{porcentaje(diff, { decimales: 1 })}</span>;
+  };
+  const periodColumns = [
+    { clave: "periodo", titulo: "Período", render: (entry) => <strong>{bucketLabel(entry.start, bucket)}</strong> },
+    { clave: "orders", titulo: "Órdenes", numero: true },
+    { clave: "expected", titulo: "Previsto", numero: true, render: (entry) => (entry.orders ? quantity(entry.expected) : "—") },
+    { clave: "actual", titulo: "Producido", numero: true, render: (entry) => (entry.orders ? `${quantity(entry.actual)} ${activeUnit}` : "—") },
+    { clave: "diff", titulo: "Diferencia", numero: true, render: difference },
+  ];
+  const productColumns = [
+    {
+      clave: "product_name",
+      titulo: "Producto",
+      render: (row) => <><strong>{row.product_name}</strong><span className="dx-sub">{row.product_code}</span></>,
+    },
+    { clave: "orders", titulo: "Órdenes", numero: true, render: (row) => Number(row.orders) },
+    { clave: "expected_quantity", titulo: "Previsto", numero: true, render: (row) => `${quantity(row.expected_quantity)} ${row.unit_symbol}` },
+    { clave: "actual_quantity", titulo: "Producido", numero: true, render: (row) => `${quantity(row.actual_quantity)} ${row.unit_symbol}` },
+    {
+      clave: "ver",
+      titulo: "",
+      numero: true,
+      render: (row) => (
+        <Boton variante="texto"
+          onClick={() => { setProduct({ id: row.product_id, name: row.product_name }); setUnit(row.unit_symbol); }}>
+          Ver evolución
+        </Boton>
+      ),
+    },
+  ];
+  const value = (figure) => (series.isPending ? "…" : figure);
+
   return (
-    <ProductionShell
-      title="Estadística de producción"
-      description="Cuánto se fabricó por mes, por semana o en el rango que elijas. Se calcula con las órdenes terminadas y la cantidad real obtenida; no incluye costos."
-    >
-      <section className="stats-page">
-        <div className="mod-segments" role="group" aria-label="Período">
-          {PRESETS.map(([key, label]) => (
-            <button key={key} type="button" className="mod-segment" aria-pressed={preset === key}
-              onClick={() => choosePreset(key)}>{label}</button>
-          ))}
-        </div>
-
-        <div className="mod-filters">
-          <label>Desde
-            <input type="date" value={from} max={to}
-              onChange={(event) => { setPreset("custom"); setFrom(event.target.value); }} />
-          </label>
-          <label>Hasta
-            <input type="date" value={to} min={from}
-              onChange={(event) => { setPreset("custom"); setTo(event.target.value); }} />
-          </label>
-          <label>Agrupar por
-            <select value={bucketChoice} onChange={(event) => setBucketChoice(event.target.value)}>
-              <option value="auto">Automático ({bucketNames[autoBucket]})</option>
-              <option value="day" disabled={days > 366}>Día</option>
-              <option value="week">Semana (desde el lunes)</option>
-              <option value="month">Mes</option>
-            </select>
-          </label>
+    <Contenido>
+      <div className="dx-tarjeta dx-bloque">
+        <Filtros
+          opciones={PRESETS.map(([valor, nombre]) => ({ valor, nombre }))}
+          valor={preset}
+          onFiltrar={choosePreset}
+        />
+        <div className="rep-fechas">
+          <Campo etiqueta="Desde" type="date" value={from} max={to}
+            onChange={(event) => { setPreset("custom"); setFrom(event.target.value); }} />
+          <Campo etiqueta="Hasta" type="date" value={to} min={from}
+            onChange={(event) => { setPreset("custom"); setTo(event.target.value); }} />
+          <Campo etiqueta="Agrupar por" como="select" value={bucketChoice}
+            onChange={(event) => setBucketChoice(event.target.value)}>
+            <option value="auto">Automático ({bucketNames[autoBucket]})</option>
+            <option value="day" disabled={days > 366}>Día</option>
+            <option value="week">Semana (desde el lunes)</option>
+            <option value="month">Mes</option>
+          </Campo>
           {totals.length > 1 && (
-            <label>Unidad
-              <select value={activeUnit} onChange={(event) => setUnit(event.target.value)}>
-                {totals.map((entry) => <option key={entry.unit} value={entry.unit}>{entry.unit}</option>)}
-              </select>
-            </label>
+            <Campo etiqueta="Unidad" como="select" value={activeUnit} onChange={(event) => setUnit(event.target.value)}>
+              {totals.map((entry) => <option key={entry.unit} value={entry.unit}>{entry.unit}</option>)}
+            </Campo>
           )}
         </div>
+      </div>
 
-        {!rangeOk && <p role="alert" className="error">Elegí un rango válido: la fecha final no puede ser anterior a la inicial ni superar 10 años.</p>}
-        {product && (
-          <p className="stats-filter" role="status">
-            Mostrando solo <strong>{product.name}</strong>
-            <button type="button" className="button outline" onClick={() => setProduct(null)}>
-              <X size={14} aria-hidden="true" /> Ver todos los productos
-            </button>
-          </p>
+      {!rangeOk && <p role="alert" className="dx-error">Elegí un rango válido: la fecha final no puede ser anterior a la inicial ni superar 10 años.</p>}
+      {product && (
+        <p className="dx-grupo" role="status">
+          Mostrando solo <strong>{product.name}</strong>
+          <Boton onClick={() => setProduct(null)}>
+            <X size={14} aria-hidden="true" /> Ver todos los productos
+          </Boton>
+        </p>
+      )}
+      {series.isError && (
+        <AvisoError titulo="No se pudo calcular la producción" texto={errorText(series.error)}
+          onReintentar={() => series.refetch()} />
+      )}
+
+      <Datos datos={[
+        { nombre: "Órdenes terminadas", valor: value(totalOrders) },
+        { nombre: `Producido${activeUnit ? ` (${activeUnit})` : ""}`, valor: value(quantity(main?.actual ?? 0)) },
+        { nombre: `Promedio por ${bucketNames[bucket]}`, valor: value(quantity(average)) },
+        {
+          nombre: "Real contra previsto",
+          valor: value(main && main.expected > 0
+            ? porcentaje(((main.actual - main.expected) / main.expected) * 100, { decimales: 1 })
+            : "—"),
+        },
+      ]} />
+      {previous.isSuccess && <Delta now={main?.actual ?? 0} before={before?.actual ?? 0} />}
+
+      <Tarjeta titulo={`Producción por ${bucketNames[bucket]}${activeUnit ? ` (${activeUnit})` : ""}`}>
+        {series.isPending && <Esqueleto bloques={[true]} />}
+        {!series.isPending && !totalOrders && (
+          <Vacio titulo="No hay órdenes terminadas en este período" texto="Probá con otro rango." />
         )}
-        {series.isError && <p role="alert" className="error">{errorText(series.error)}</p>}
-
-        <div className="mod-kpis">
-          <article className="mod-kpi">
-            <span className="mod-kpi-top"><span className="mod-kpi-icon"><ClipboardList size={18} aria-hidden="true" /></span>Órdenes terminadas</span>
-            <strong>{series.isPending ? "…" : totalOrders}</strong>
-            <small>Del {dateEs(from)} al {dateEs(to)}</small>
-          </article>
-          <article className="mod-kpi">
-            <span className="mod-kpi-top"><span className="mod-kpi-icon"><CheckCircle2 size={18} aria-hidden="true" /></span>Producido{activeUnit ? ` (${activeUnit})` : ""}</span>
-            <strong>{series.isPending ? "…" : quantity(main?.actual ?? 0)}</strong>
-            {previous.isSuccess && <Delta now={main?.actual ?? 0} before={before?.actual ?? 0} />}
-          </article>
-          <article className="mod-kpi">
-            <span className="mod-kpi-top"><span className="mod-kpi-icon"><Scale size={18} aria-hidden="true" /></span>Promedio por {bucketNames[bucket]}</span>
-            <strong>{series.isPending ? "…" : quantity(average)}</strong>
-            <small>{main && main.expected > 0
-              ? `Real vs. previsto: ${(((main.actual - main.expected) / main.expected) * 100).toFixed(1)} %`
-              : "Sin producción en el período"}</small>
-          </article>
-        </div>
-
-        <section className="mod-card" aria-labelledby="stats-chart">
-          <div className="mod-card-head">
-            <h2 id="stats-chart">Producción por {bucketNames[bucket]}{activeUnit ? ` (${activeUnit})` : ""}</h2>
+        {totalOrders > 0 && (
+          <div className="dx-bloque">
+            <ol className="rep-barras" aria-label={`Producción por ${bucketNames[bucket]}`}>
+              {buckets.map((entry, index) => (
+                <li key={entry.start}
+                  title={`${bucketLabel(entry.start, bucket)}: ${quantity(entry.actual)} ${activeUnit} en ${contar(entry.orders, 'orden', 'órdenes')}`}>
+                  <span className="rep-barra" style={{ height: `${peak ? Math.max(entry.actual ? 3 : 0, (entry.actual / peak) * 100) : 0}%` }} />
+                  <small>{index % labelEvery === 0 ? bucketLabel(entry.start, bucket, true) : ""}</small>
+                </li>
+              ))}
+            </ol>
+            <Tabla clave="start" columnas={periodColumns} filas={detail.visible} porPagina={detail.size} />
+            <Paginas pagina={detail.page} total={detail.total} porPagina={detail.size} onCambiar={detail.setPage}
+              nombre={["período", "períodos"]} />
           </div>
-          {series.isPending && <p className="mod-muted">Calculando…</p>}
-          {!series.isPending && !totalOrders && (
-            <p className="mod-muted">No hay órdenes terminadas en este período. Probá con otro rango.</p>
-          )}
-          {totalOrders > 0 && (
-            <>
-              <ol className="stats-bars" aria-label={`Producción por ${bucketNames[bucket]}`}>
-                {buckets.map((entry, index) => (
-                  <li key={entry.start}
-                    title={`${bucketLabel(entry.start, bucket)}: ${quantity(entry.actual)} ${activeUnit} en ${contar(entry.orders, 'orden', 'órdenes')}`}>
-                    <span className="stats-bar" style={{ height: `${peak ? Math.max(entry.actual ? 3 : 0, (entry.actual / peak) * 100) : 0}%` }} />
-                    <small>{index % labelEvery === 0 ? bucketLabel(entry.start, bucket, true) : ""}</small>
-                  </li>
-                ))}
-              </ol>
-              <div className="mod-table-wrap">
-                <table className="mod-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Período</th>
-                      <th scope="col" className="is-num">Órdenes</th>
-                      <th scope="col" className="is-num">Previsto</th>
-                      <th scope="col" className="is-num">Producido</th>
-                      <th scope="col" className="is-num">Diferencia</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.visible.map((entry) => {
-                      const diff = entry.expected ? ((entry.actual - entry.expected) / entry.expected) * 100 : null;
-                      return (
-                        <tr key={entry.start}>
-                          <td className="is-name" data-label="Período"><strong>{bucketLabel(entry.start, bucket)}</strong></td>
-                          <td className="is-num" data-label="Órdenes">{entry.orders}</td>
-                          <td className="is-num" data-label="Previsto">{entry.orders ? quantity(entry.expected) : "—"}</td>
-                          <td className="is-num" data-label="Producido">{entry.orders ? <strong>{quantity(entry.actual)} {activeUnit}</strong> : "—"}</td>
-                          <td className="is-num" data-label="Diferencia">
-                            {diff == null ? "—" : <span className={Math.abs(diff) < 0.05 ? "" : diff < 0 ? "stats-neg" : "stats-pos"}>{diff > 0 ? "+" : ""}{diff.toFixed(1)} %</span>}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <ListPager pager={detail} noun={["período", "períodos"]} sizes={[12, 24, 48]} />
-            </>
-          )}
-        </section>
+        )}
+      </Tarjeta>
 
-        <section className="mod-card" aria-labelledby="stats-products">
-          <div className="mod-card-head">
-            <h2 id="stats-products">Por producto</h2>
-          </div>
-          <div className="mod-filters">
-            <label className="mod-filter-grow">Buscar producto
-              <input type="search" value={searchText} placeholder="Nombre o código"
-                onChange={(event) => setSearchText(event.target.value)} />
-            </label>
-          </div>
-          {products.isError && <p role="alert" className="error">{errorText(products.error)}</p>}
-          {products.isSuccess && !products.data.rows.length && (
-            <p className="mod-muted">{search ? "Ningún producto coincide con la búsqueda." : "No hay producción terminada en este período."}</p>
-          )}
-          {products.data?.rows.length > 0 && (
-            <div className="mod-table-wrap">
-              <table className="mod-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Producto</th>
-                    <th scope="col" className="is-num">Órdenes</th>
-                    <th scope="col" className="is-num">Previsto</th>
-                    <th scope="col" className="is-num">Producido</th>
-                    <th scope="col"><span className="sr-only">Acción</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products.data.rows.map((row) => (
-                    <tr key={row.product_id}>
-                      <td className="is-name" data-label="Producto">
-                        <strong>{row.product_name}</strong><small>{row.product_code}</small>
-                      </td>
-                      <td className="is-num" data-label="Órdenes">{Number(row.orders)}</td>
-                      <td className="is-num" data-label="Previsto">{quantity(row.expected_quantity)} {row.unit_symbol}</td>
-                      <td className="is-num" data-label="Producido"><strong>{quantity(row.actual_quantity)} {row.unit_symbol}</strong></td>
-                      <td data-label="">
-                        <button type="button" className="button outline"
-                          onClick={() => { setProduct({ id: row.product_id, name: row.product_name }); setUnit(row.unit_symbol); }}>
-                          Ver evolución
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {productCount > PAGE_SIZE && (
-            <nav className="mod-pager" aria-label="Paginación de productos">
-              <span className="mod-pager-count">
-                {page * PAGE_SIZE + 1}–{Math.min(productCount, (page + 1) * PAGE_SIZE)} de {productCount} productos
-              </span>
-              <div className="mod-pager-buttons">
-                <button type="button" disabled={page === 0} aria-label="Página anterior" onClick={() => setPage(page - 1)}>‹</button>
-                <span aria-live="polite">Página {page + 1} de {productPages}</span>
-                <button type="button" disabled={page + 1 >= productPages} aria-label="Página siguiente" onClick={() => setPage(page + 1)}>›</button>
-              </div>
-            </nav>
-          )}
-        </section>
+      <Tarjeta titulo="Por producto">
+        <Filtros texto={searchText} etiqueta="Buscar producto por nombre o código" onBuscar={setSearchText} />
+        {products.isError && <p role="alert" className="dx-error">{errorText(products.error)}</p>}
+        {products.isPending && <Esqueleto bloques={[false]} />}
+        {products.isSuccess && (
+          <Tabla
+            clave="product_id"
+            columnas={productColumns}
+            filas={products.data.rows}
+            porPagina={PAGE_SIZE}
+            vacio={<Vacio titulo={search ? "Ningún producto coincide con la búsqueda" : "No hay producción terminada en este período"} />}
+          />
+        )}
+        <Paginas pagina={page} total={productCount} porPagina={PAGE_SIZE} onCambiar={setPage}
+          nombre={["producto", "productos"]} />
+      </Tarjeta>
 
-        <details className="stats-method">
-          <summary>Cómo se calcula</summary>
-          <p>Suma la cantidad real de las órdenes terminadas según su fecha de finalización (hora de Argentina).
-            "Previsto" es la salida esperada de la fórmula; "Diferencia" compara lo real contra lo previsto.
-            Las semanas comienzan el lunes. Las cantidades se muestran por unidad y no se mezclan unidades distintas.
-            Las órdenes canceladas o sin terminar no cuentan.</p>
-        </details>
-      </section>
-    </ProductionShell>
+      <details className="dx-plegable">
+        <summary>Cómo se calcula</summary>
+        <p className="dx-nota">Suma la cantidad real de las órdenes terminadas según su fecha de finalización (hora de Argentina).
+          «Previsto» es la salida esperada de la fórmula; «Diferencia» compara lo real contra lo previsto.
+          Las semanas comienzan el lunes. Las cantidades se muestran por unidad y no se mezclan unidades distintas.
+          Las órdenes canceladas o sin terminar no cuentan.</p>
+      </details>
+    </Contenido>
   );
 }

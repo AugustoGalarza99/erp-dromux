@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import ActionDialog from '../../../compartido/componentes/ActionDialog';
+import Boton from '../../../compartido/componentes/Boton';
+import Dialogo from '../../../compartido/componentes/Dialogo';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { useDebouncedValue } from '../../../compartido/hooks/useDebouncedValue';
 import { notifyError, notifySuccess } from '../../../compartido/utilidades/notifications';
@@ -8,8 +9,8 @@ import {
   findPurchaseItems, saveSupplier, saveSupplierCatalogQuote, previewSupplierAdjustment,
 } from '../compartido/purchases';
 import { adjustSupplierPrices } from '../../../compartido/servicios/costing';
-import { money } from '../compartido/supplierUi';
 import { Link } from 'react-router-dom';
+import { dinero } from '../../../compartido/utilidades/formato';
 
 export function SupplierEditDialog({ supplier, onClose, onSaved }) {
   const { activeCompanyId, can } = useAuth();
@@ -39,9 +40,9 @@ export function SupplierEditDialog({ supplier, onClose, onSaved }) {
     }
   }
   return (
-    <ActionDialog open title={supplier ? 'Editar proveedor' : 'Nuevo proveedor'} busy={busy}
-      description="Guardá sus datos y una breve descripción de lo que te provee." onClose={onClose}>
-      <form className="purchase-form" onSubmit={submit}>
+    <Dialogo abierto titulo={supplier ? 'Editar proveedor' : 'Nuevo proveedor'} ocupado={busy}
+      descripcion="Guardá sus datos y una breve descripción de lo que te provee." onCerrar={onClose}>
+      <form onSubmit={submit}>
         <label>Nombre del proveedor *
           <input required minLength={2} maxLength={160} value={form.name}
             onChange={(event) => set('name', event.target.value)} autoFocus />
@@ -50,9 +51,9 @@ export function SupplierEditDialog({ supplier, onClose, onSaved }) {
           <input maxLength={200} value={form.supplies_description}
             placeholder="Ej.: Hierros, perfiles y caños estructurales"
             onChange={(event) => set('supplies_description', event.target.value)} />
-          <small className="purchase-muted">Se muestra debajo del nombre en el directorio.</small>
+          <small className="dx-nota">Se muestra debajo del nombre en el directorio.</small>
         </label>
-        <div className="purchase-form-pair">
+        <div className="cmp-pares">
           <label>CUIT / identificación
             <input maxLength={30} value={form.tax_id} onChange={(event) => set('tax_id', event.target.value)} />
           </label>
@@ -60,7 +61,7 @@ export function SupplierEditDialog({ supplier, onClose, onSaved }) {
             <input maxLength={40} value={form.phone} onChange={(event) => set('phone', event.target.value)} />
           </label>
         </div>
-        <div className="purchase-form-pair">
+        <div className="cmp-pares">
           <label>Correo electrónico
             <input type="email" maxLength={160} value={form.email}
               onChange={(event) => set('email', event.target.value)} />
@@ -74,15 +75,15 @@ export function SupplierEditDialog({ supplier, onClose, onSaved }) {
           <textarea maxLength={500} rows={3} value={form.notes}
             onChange={(event) => set('notes', event.target.value)} />
         </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <div className="erp-action-dialog-actions">
-          <button type="button" className="button outline" disabled={busy} onClick={onClose}>Cancelar</button>
-          <button className="button primary" disabled={busy || !can('compras_proveedores', supplier ? 'editar' : 'crear')}>
+        {error && <p className="cmp-error" role="alert">{error}</p>}
+        <div className="cmp-botones cmp-fin">
+          <Boton disabled={busy} onClick={onClose}>Cancelar</Boton>
+          <Boton type="submit" variante="principal" disabled={busy || !can('compras_proveedores', supplier ? 'editar' : 'crear')}>
             {busy ? 'Guardando…' : 'Guardar proveedor'}
-          </button>
+          </Boton>
         </div>
       </form>
-    </ActionDialog>
+    </Dialogo>
   );
 }
 
@@ -120,7 +121,7 @@ export function SupplierQuoteDialog({ supplier, quote, exchangeTypes, onClose, o
     setError('');
     try {
       await saveSupplierCatalogQuote(activeCompanyId, supplier.id, selected.id, form, quote);
-      notifySuccess(quote ? 'Precio actualizado' : 'Ítem agregado al proveedor', selected.name);
+      notifySuccess(quote ? 'Precio actualizado' : 'Agregado al proveedor', selected.name);
       await onSaved();
       onClose();
     } catch (err) {
@@ -130,33 +131,33 @@ export function SupplierQuoteDialog({ supplier, quote, exchangeTypes, onClose, o
     }
   }
   return (
-    <ActionDialog open title={quote ? 'Editar precio del ítem' : 'Agregar ítem al proveedor'}
-      description={supplier.name} busy={busy} onClose={onClose}>
-      <form className="purchase-form" onSubmit={submit}>
-        {quote ? <div className="supplier-selected-item">
+    <Dialogo abierto titulo={quote ? 'Editar precio' : 'Agregar lo que te vende'}
+      descripcion={supplier.name} ocupado={busy} onCerrar={onClose}>
+      <form onSubmit={submit}>
+        {quote ? <div className="cmp-aviso cmp-costo">
           <strong>{selected.name}</strong><small>{selected.code} · Precio por {selected.unit_symbol}</small>
         </div> : <>
-          <label>Buscar ítem
+          <label>Buscar material o producto
             <input autoFocus maxLength={100} value={search} placeholder="Nombre, código o código de barras"
               onChange={(event) => setSearch(event.target.value)} />
           </label>
-          <label>Ítem que nos provee *
+          <label>Material o producto *
             <select required value={selected?.id ?? ''} onChange={(event) => {
               setSelected(options.find((item) => item.id === event.target.value) ?? null);
               setError('');
             }}>
-              <option value="">{query.isPending ? 'Buscando…' : 'Seleccionar ítem'}</option>
+              <option value="">{query.isPending ? 'Buscando…' : 'Seleccionar'}</option>
               {options.map((item) => <option key={item.id} value={item.id}>
                 {item.code} · {item.name} ({item.unit_symbol})
               </option>)}
             </select>
           </label>
-          {query.error && <p className="error" role="alert">No se pudieron cargar los ítems. Volvé a intentar.</p>}
-          <p className="purchase-muted">El ítem debe existir en Inventario. Su unidad de medida se conserva.
-            {can('items', 'crear') && <> <Link to="/inventory/items/new" target="_blank" rel="noopener noreferrer">Crear un ítem en Inventario</Link>.</>}
+          {query.error && <p className="cmp-error" role="alert">No se pudieron cargar los materiales. Volvé a intentar.</p>}
+          <p className="dx-nota">Tiene que estar cargado en Materiales y productos. Se usa su unidad de medida.
+            {can('items', 'crear') && <> <Link to="/inventory/items/new" target="_blank" rel="noopener noreferrer">Cargar uno nuevo</Link>.</>}
           </p>
         </>}
-        <div className="purchase-form-pair">
+        <div className="cmp-pares">
           <label>Precio por {selected?.unit_symbol ?? 'unidad'} *
             <input required type="number" min="0" max="99999999999999" step="0.01"
               value={form.price} onChange={(event) => set('price', event.target.value)} />
@@ -173,16 +174,16 @@ export function SupplierQuoteDialog({ supplier, quote, exchangeTypes, onClose, o
             <option value="">Seleccionar tipo de dólar</option>
             {exchangeTypes.filter((entry) => entry.active || entry.id === form.exchangeType)
               .map((entry) => <option key={entry.id} value={entry.id}>
-                {entry.name}{entry.current_rate == null ? ' · sin cotización' : ` · ${money(entry.current_rate)}`}
+                {entry.name}{entry.current_rate == null ? ' · sin cotización' : ` · ${dinero(entry.current_rate)}`}
               </option>)}
           </select>
         </label>}
-        <div className="supplier-cost-preview">
+        <div className="cmp-aviso cmp-costo">
           <span>Costo en pesos por {selected?.unit_symbol ?? 'unidad'}</span>
-          <strong>{preview == null ? 'Completá precio y cotización' : money(preview)}</strong>
+          <strong>{preview == null ? 'Completá precio y cotización' : dinero(preview)}</strong>
           <small>No incluye impuestos ni flete.</small>
         </div>
-        <details className="supplier-advanced">
+        <details className="cmp-plegable">
           <summary>Código del proveedor y ajuste adicional</summary>
           <label>Código del proveedor (opcional)
             <input maxLength={80} value={form.sku} onChange={(event) => set('sku', event.target.value)} />
@@ -192,16 +193,16 @@ export function SupplierQuoteDialog({ supplier, quote, exchangeTypes, onClose, o
               value={form.adjustment} onChange={(event) => set('adjustment', event.target.value)} />
           </label>
         </details>
-        {quote?.preferred && <p className="supplier-info">Este proveedor es principal: al guardar se actualiza el costo de referencia del ítem.</p>}
-        {error && <p className="error" role="alert">{error}</p>}
-        <div className="erp-action-dialog-actions">
-          <button type="button" className="button outline" disabled={busy} onClick={onClose}>Cancelar</button>
-          <button className="button primary" disabled={busy || !selected || !can('compras_proveedores', 'editar')}>
-            {busy ? 'Guardando…' : quote ? 'Guardar precio' : 'Agregar ítem'}
-          </button>
+        {quote?.preferred && <p className="cmp-aviso">Este proveedor es principal: al guardar se actualiza el costo de referencia.</p>}
+        {error && <p className="cmp-error" role="alert">{error}</p>}
+        <div className="cmp-botones cmp-fin">
+          <Boton disabled={busy} onClick={onClose}>Cancelar</Boton>
+          <Boton type="submit" variante="principal" disabled={busy || !selected || !can('compras_proveedores', 'editar')}>
+            {busy ? 'Guardando…' : quote ? 'Guardar precio' : 'Agregar'}
+          </Boton>
         </div>
       </form>
-    </ActionDialog>
+    </Dialogo>
   );
 }
 
@@ -219,7 +220,7 @@ export function SupplierAdjustDialog({ supplier, quote, onClose, onSaved }) {
     setError('');
     try {
       const result = await previewSupplierAdjustment(activeCompanyId, supplier.id, quote?.item_id, percent);
-      if (!Number(result.count)) throw new Error('Este proveedor no tiene ítems activos para ajustar.');
+      if (!Number(result.count)) throw new Error('Este proveedor no tiene precios activos para ajustar.');
       setPreview(result);
     } catch (err) {
       setError(notifyError(err));
@@ -243,9 +244,9 @@ export function SupplierAdjustDialog({ supplier, quote, onClose, onSaved }) {
     }
   }
   return (
-    <ActionDialog open title={quote ? 'Ajustar precio de este ítem' : 'Ajustar todos los precios'}
-      description={`${supplier.name}${quote ? ` · ${quote.item_name}` : ''}`} busy={busy} onClose={onClose}>
-      <form className="purchase-form" onSubmit={review}>
+    <Dialogo abierto titulo={quote ? 'Ajustar este precio' : 'Ajustar todos los precios'}
+      descripcion={`${supplier.name}${quote ? ` · ${quote.item_name}` : ''}`} ocupado={busy} onCerrar={onClose}>
+      <form onSubmit={review}>
         <label>Variación porcentual
           <input autoFocus required type="number" min="-99.99" max="1000" step="0.01"
             value={percent} placeholder="10 para aumentar o -5 para reducir"
@@ -255,26 +256,26 @@ export function SupplierAdjustDialog({ supplier, quote, onClose, onSaved }) {
               request.current = crypto.randomUUID();
             }} />
         </label>
-        <p className="purchase-muted">Modifica el precio base en la moneda de cada ítem. El ajuste adicional se conserva y los costos en pesos se recalculan.</p>
-        {!preview && <button className="button outline" disabled={busy || !Number(percent)}>
+        <p className="dx-nota">Modifica el precio base en la moneda de cada uno. El ajuste adicional se conserva y los costos en pesos se recalculan.</p>
+        {!preview && <Boton type="submit" disabled={busy || !Number(percent)}>
           {busy ? 'Preparando…' : 'Revisar cambios'}
-        </button>}
+        </Boton>}
       </form>
-      {preview && <div className="supplier-adjust-review">
-        <strong>{Number(percent) > 0 ? 'Aumento' : 'Reducción'} del {Math.abs(Number(percent))} % · {preview.count} ítem(s)</strong>
+      {preview && <div className="cmp-bloque">
+        <strong>{Number(percent) > 0 ? 'Aumento' : 'Reducción'} del {Math.abs(Number(percent))} % · {preview.count} precio(s)</strong>
         {(preview.examples ?? []).map((item) => <div key={item.name}>
-          <span>{item.name}</span><span>{money(item.unit_price, item.currency_code)} → <strong>{money(item.next_price, item.currency_code)}</strong></span>
+          <span>{item.name}</span><span>{dinero(item.unit_price, { moneda: item.currency_code })} → <strong>{dinero(item.next_price, { moneda: item.currency_code })}</strong></span>
         </div>)}
-        {Number(preview.count) > 5 && <small>Se muestran cinco ejemplos. El ajuste afecta todos los ítems activos del proveedor.</small>}
+        {Number(preview.count) > 5 && <small>Se muestran cinco ejemplos. El ajuste afecta todos los precios activos del proveedor.</small>}
         <p>Las órdenes y recepciones anteriores conservan sus precios.</p>
       </div>}
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="erp-action-dialog-actions">
-        <button type="button" className="button outline" disabled={busy} onClick={onClose}>Cancelar</button>
-        <button type="button" className="button primary" disabled={busy || !preview} onClick={apply}>
+      {error && <p className="cmp-error" role="alert">{error}</p>}
+      <div className="cmp-botones cmp-fin">
+        <Boton disabled={busy} onClick={onClose}>Cancelar</Boton>
+        <Boton variante="principal" disabled={busy || !preview} onClick={apply}>
           {busy ? 'Procesando…' : 'Confirmar ajuste'}
-        </button>
+        </Boton>
       </div>
-    </ActionDialog>
+    </Dialogo>
   );
 }

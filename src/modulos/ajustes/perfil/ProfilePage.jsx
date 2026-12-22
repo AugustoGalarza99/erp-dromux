@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { KeyRound, UserRound } from 'lucide-react';
+import Boton from '../../../compartido/componentes/Boton';
+import Campo from '../../../compartido/componentes/Campo';
+import Contenido from '../../../compartido/componentes/Contenido';
+import Tarjeta from '../../../compartido/componentes/Tarjeta';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { supabase } from '../../../compartido/utilidades/supabase';
 import { friendlyError, notifyError, notifySuccess } from '../../../compartido/utilidades/notifications';
-import './profile.css';
 
 export default function ProfilePage() {
   const { user, activeCompany } = useAuth();
@@ -73,54 +75,40 @@ export default function ProfilePage() {
   }
 
   return (
-    <section className="erp-profile-page">
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">MI CUENTA</span>
-          <h1>Mi perfil</h1>
-          <p>Administrá tus datos y el acceso a tu cuenta.</p>
-        </div>
+    <Contenido>
+      <div className="dx-columnas">
+        <Tarjeta titulo="Datos personales">
+          <form className="dx-bloque" onSubmit={saveProfile}>
+            <Campo etiqueta="Nombre completo" required maxLength={100} value={name} autoComplete="name"
+              onChange={(event) => setName(event.target.value)} />
+            <Campo etiqueta="Teléfono (opcional)" type="tel" maxLength={40} value={phone} autoComplete="tel"
+              onChange={(event) => setPhone(event.target.value)} />
+            <Campo etiqueta="Correo de acceso" type="email" value={user?.email ?? ''} readOnly
+              ayuda="Lo cambia el administrador del sistema." />
+            <p className="dx-nota">Empresa actual: {activeCompany?.name}</p>
+            <Boton type="submit" variante="principal" cargando={busy === 'profile'}
+              disabled={Boolean(busy) || !name.trim()}>
+              Guardar datos
+            </Boton>
+          </form>
+        </Tarjeta>
+        <Tarjeta titulo="Contraseña">
+          <form className="dx-bloque" onSubmit={changePassword}>
+            <Campo etiqueta="Contraseña actual" type="password" required value={currentPassword}
+              autoComplete="current-password" onChange={(event) => setCurrentPassword(event.target.value)} />
+            <Campo etiqueta="Contraseña nueva" type="password" required minLength={12} value={nextPassword}
+              autoComplete="new-password" ayuda="Al menos 12 caracteres."
+              onChange={(event) => setNextPassword(event.target.value)} />
+            <Campo etiqueta="Repetí la contraseña nueva" type="password" required minLength={12}
+              value={confirmation} autoComplete="new-password"
+              onChange={(event) => setConfirmation(event.target.value)} />
+            <Boton type="submit" variante="principal" cargando={busy === 'password'} disabled={Boolean(busy)}>
+              Cambiar contraseña
+            </Boton>
+          </form>
+        </Tarjeta>
       </div>
-      <div className="erp-profile-grid">
-        <form className="erp-profile-card" onSubmit={saveProfile}>
-          <div className="erp-profile-title"><UserRound size={21} /><h2>Datos personales</h2></div>
-          <label>Nombre completo
-            <input required maxLength={100} value={name}
-              onChange={(event) => setName(event.target.value)} autoComplete="name" />
-          </label>
-          <label>Teléfono (opcional)
-            <input type="tel" maxLength={40} value={phone}
-              onChange={(event) => setPhone(event.target.value)} autoComplete="tel" />
-          </label>
-          <label>Correo de acceso
-            <input type="email" value={user?.email ?? ''} readOnly />
-          </label>
-          <p className="erp-profile-hint">Empresa actual: {activeCompany?.name}. El correo de acceso se gestiona por separado con el administrador.</p>
-          <button className="button primary" disabled={Boolean(busy) || !name.trim()}>
-            {busy === 'profile' ? 'Guardando…' : 'Guardar datos'}
-          </button>
-        </form>
-        <form className="erp-profile-card" onSubmit={changePassword}>
-          <div className="erp-profile-title"><KeyRound size={21} /><h2>Seguridad</h2></div>
-          <label>Contraseña actual
-            <input type="password" required value={currentPassword}
-              onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" />
-          </label>
-          <label>Contraseña nueva
-            <input type="password" required minLength={12} value={nextPassword}
-              onChange={(event) => setNextPassword(event.target.value)} autoComplete="new-password" />
-          </label>
-          <label>Confirmar contraseña nueva
-            <input type="password" required minLength={12} value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" />
-          </label>
-          <p className="erp-profile-hint">Usá al menos 12 caracteres. Se verificará tu contraseña actual antes de guardar la nueva.</p>
-          <button className="button primary" disabled={Boolean(busy)}>
-            {busy === 'password' ? 'Actualizando…' : 'Cambiar contraseña'}
-          </button>
-        </form>
-      </div>
-      {error && <p role="alert" className="error">{error}</p>}
-    </section>
+      {error && <p role="alert" className="dx-error">{error}</p>}
+    </Contenido>
   );
 }

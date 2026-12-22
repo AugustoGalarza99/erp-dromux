@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CornerDownLeft, Lock, Search } from "lucide-react";
 import { useAuth } from "../contextos/AuthContext";
-import { searchEntries } from "./navConfig";
+import { entradasBusqueda } from "../../aplicacion/mapa";
 
 const normalize = (text) =>
   (text ?? "")
@@ -28,14 +28,14 @@ export default function CommandPalette({ open, onOpenChange }) {
   const returnFocus = useRef(null);
   const listRef = useRef(null);
 
-  const entries = useMemo(() => searchEntries({ can, role, planIncluye }), [can, role, planIncluye]);
+  const entries = useMemo(() => entradasBusqueda({ can, role, planIncluye }), [can, role, planIncluye]);
 
   const results = useMemo(() => {
     const words = normalize(query).split(/\s+/).filter(Boolean);
     if (!words.length) return entries.slice(0, 40);
     return entries
       .filter((entry) => {
-        const haystack = normalize(`${entry.label} ${entry.area} ${entry.keywords}`);
+        const haystack = normalize(`${entry.nombre} ${entry.area} ${entry.palabras}`);
         return words.every((word) => haystack.includes(word));
       })
       .slice(0, 40);
@@ -55,10 +55,10 @@ export default function CommandPalette({ open, onOpenChange }) {
       const key = event.key.toLowerCase();
       if (pending && Date.now() - pending < 1200) {
         pending = 0;
-        const target = entries.find((entry) => entry.shortcut === key);
+        const target = entries.find((entry) => entry.atajo === key);
         if (target) {
           event.preventDefault();
-          navigate(target.to);
+          navigate(target.ruta);
         }
         return;
       }
@@ -95,7 +95,7 @@ export default function CommandPalette({ open, onOpenChange }) {
   function choose(entry) {
     if (!entry) return;
     onOpenChange(false);
-    navigate(entry.to);
+    navigate(entry.ruta);
   }
 
   function onKeyDown(event) {
@@ -150,14 +150,15 @@ export default function CommandPalette({ open, onOpenChange }) {
         </label>
         <ul id="cmdk-list" className="cmdk-list" role="listbox" ref={listRef}>
           {results.map((entry, index) => {
-            const Icon = entry.icon;
+            const Icon = entry.icono;
             return (
               <li
-                key={`${entry.to}-${entry.label}`}
+                key={`${entry.ruta}-${entry.nombre}`}
                 id={`cmdk-${index}`}
                 role="option"
                 aria-selected={index === active}
-                className={`cmdk-item mod-${entry.module} ${entry.locked ? "is-locked" : ""}`}
+                data-modulo={entry.modulo}
+                className={`cmdk-item ${entry.bloqueada ? "is-locked" : ""}`}
                 onMouseMove={() => setActive(index)}
                 onClick={() => choose(entry)}
               >
@@ -165,14 +166,14 @@ export default function CommandPalette({ open, onOpenChange }) {
                   {Icon ? <Icon size={16} /> : null}
                 </span>
                 <span className="cmdk-text">
-                  <strong>{entry.label}</strong>
-                  <small>{entry.locked
-                      ? `${entry.area} · ${entry.planLocked ? "No incluido en tu plan" : "Acceso restringido"}`
+                  <strong>{entry.nombre}</strong>
+                  <small>{entry.bloqueada
+                      ? `${entry.area} · ${entry.fueraDelPlan ? "No incluido en tu plan" : "Acceso restringido"}`
                       : entry.area}</small>
                 </span>
-                {entry.locked && <Lock size={14} aria-label="Acceso restringido" />}
-                {entry.shortcut && (
-                  <kbd aria-label={`Atajo: g y ${entry.shortcut}`}>g {entry.shortcut}</kbd>
+                {entry.bloqueada && <Lock size={14} aria-label="Acceso restringido" />}
+                {entry.atajo && (
+                  <kbd aria-label={`Atajo: g y ${entry.atajo}`}>g {entry.atajo}</kbd>
                 )}
                 {index === active && <CornerDownLeft size={14} aria-hidden="true" />}
               </li>

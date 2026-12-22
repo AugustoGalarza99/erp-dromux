@@ -1,9 +1,24 @@
-import CleanupButton from "../../../compartido/componentes/CleanupButton";
+import AvisoError from "../../../compartido/componentes/AvisoError";
+import Boton from "../../../compartido/componentes/Boton";
+import Campo from "../../../compartido/componentes/Campo";
+import Datos from "../../../compartido/componentes/Datos";
+import Dialogo from "../../../compartido/componentes/Dialogo";
+import Esqueleto from "../../../compartido/componentes/Esqueleto";
+import Fila from "../../../compartido/componentes/Fila";
+import Filtros from "../../../compartido/componentes/Filtros";
+import Insignia from "../../../compartido/componentes/Insignia";
+import ListaDetalle from "../../../compartido/componentes/ListaDetalle";
+import MasAcciones from "../../../compartido/componentes/MasAcciones";
+import Paginas from "../../../compartido/componentes/Paginas";
+import Tabla from "../../../compartido/componentes/Tabla";
+import Vacio from "../../../compartido/componentes/Vacio";
+import useLimpieza from "../../../compartido/componentes/useLimpieza";
+import { usePagedList } from "../../../compartido/componentes/ListPager";
+import { fecha, fechaHora } from "../../../compartido/utilidades/formato";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
-import { FileDown, Plus, RotateCcw } from "lucide-react";
-import ActionDialog from "../../../compartido/componentes/ActionDialog";
+import { useSearchParams } from "react-router-dom";
+import { FileDown, Plus } from "lucide-react";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import {
   friendlyError,
@@ -22,12 +37,10 @@ import {
 } from "../../produccion/compartido/production";
 import { formatQuantity } from "../compartido/stockNumber";
 import { listSales } from "../../ventas/compartido/sales";
-import DeliveryNoteComposer from "./DeliveryNoteComposer";
+import ComponerRemito from "./ComponerRemito";
 import StockShell from "../compartido/StockShell";
-import { lotLabel, dateTimeEs } from "../../../compartido/utilidades/display";
+import { lotLabel } from "../../../compartido/utilidades/display";
 import { logoDocumentos } from "../../../compartido/servicios/logoDocumentos";
-import "./deliveryNotes.css";
-import { contar } from '../../../compartido/utilidades/plural';
 
 const kinds = {
   produccion: "Para fabricación",
@@ -42,8 +55,11 @@ export default function DeliveryNotesPage() {
   const [params, setParams] = useSearchParams();
   const linkedJobId = params.get("job") ?? "";
   const linkedSaleId = params.get("sale") ?? "";
+  // ?nuevo=1 abre el alta (atajo de Inicio); ?ver= recuerda el remito abierto.
+  const pideNuevo = params.get("nuevo") === "1" && can("stock", "crear") && can("items", "ver");
+  const ver = params.get("ver") ?? "";
   const [createOpen, setCreateOpen] = useState(
-    Boolean(linkedJobId || linkedSaleId),
+    Boolean(linkedJobId || linkedSaleId || pideNuevo),
   );
   const [voidTarget, setVoidTarget] = useState(null);
   const [reason, setReason] = useState("");
@@ -109,13 +125,26 @@ export default function DeliveryNotesPage() {
   useEffect(() => {
     setSearch("");
     setVoidTarget(null);
-    setCreateOpen(Boolean(linkedJobId || linkedSaleId));
-  }, [activeCompanyId, linkedJobId, linkedSaleId]);
+    setCreateOpen(Boolean(linkedJobId || linkedSaleId || pideNuevo));
+  }, [activeCompanyId, linkedJobId, linkedSaleId, pideNuevo]);
+
+  const pager = usePagedList(rows, { pageSize: 25, resetKey: `${search}|${statusFilter}|${kindFilter}` });
+
+  const cambiarDireccion = (cambios) => {
+    setParams((actuales) => {
+      const siguiente = new URLSearchParams(actuales);
+      Object.entries(cambios).forEach(([clave, valor]) => {
+        if (valor) siguiente.set(clave, valor); else siguiente.delete(clave);
+      });
+      return siguiente;
+    }, { replace: true });
+  };
+  const abrir = (id) => cambiarDireccion({ ver: id });
 
   function closeCreate(force = false) {
     if (issuing && force !== true) return;
     setCreateOpen(false);
-    if (linkedJobId || linkedSaleId) setParams({}, { replace: true });
+    if (linkedJobId || linkedSaleId || params.get("nuevo")) cambiarDireccion({ job: "", sale: "", nuevo: "" });
   }
 
   function refresh() {
@@ -180,175 +209,115 @@ export default function DeliveryNotesPage() {
     }
   }
 
+  const actual = allNotes.find((entry) => entry.id === ver);
+  const puedeCrear = can("stock", "crear") && can("items", "ver");
+  const fallo = notesQuery.error || itemsQuery.error || jobsQuery.error;
+
+  const lista = (
+    <>
+      <Filtros
+        etiqueta="Número, destinatario o material"
+        texto={search}
+        onBuscar={setSearch}
+        valor={statusFilter}
+        onFiltrar={setStatusFilter}
+        opciones={[
+          { valor: "all", nombre: "Todos" },
+          { valor: "emitido", nombre: "Entregados" },
+          { valor: "anulado", nombre: "Anulados", cantidad: voidedCount },
+        ]}
+      />
+      <Campo etiqueta="Tipo" como="select" value={kindFilter} onChange={(event) => setKindFilter(event.target.value)}>
+        <option value="all">Todos los tipos</option>
+        {Object.entries(kinds).map(([value, label]) => (
+          <option key={value} value={value}>{label}</option>
+        ))}
+      </Campo>
+      {hasFilters && <Boton variante="texto" onClick={clearFilters}>Limpiar filtros</Boton>}
+      {fallo && (
+        <AvisoError titulo="No se pudo cargar todo" texto={friendlyError(fallo)} onReintentar={notesQuery.refetch} />
+      )}
+      {notesQuery.isPending && <Esqueleto />}
+      {notesQuery.isSuccess && !rows.length && (
+        <Vacio
+          titulo={hasFilters ? "No hay remitos con esos filtros" : "Todavía no emitiste remitos"}
+          texto={hasFilters
+            ? "Probá con otra búsqueda o limpiá los filtros."
+            : "Usá «Nuevo remito» para registrar la primera entrega."}
+        />
+      )}
+      <ul>
+        {pager.visible.map((note) => (
+          <li key={note.id}>
+            <Fila
+              onClick={() => abrir(note.id)}
+              seleccionada={note.id === ver}
+              titulo={`Nº ${note.number} · ${note.recipient}`}
+              detalle={`${kinds[note.kind]} · ${fecha(note.created_at)}`}
+              fin={note.status === "anulado" && <Insignia estado="urgente">Anulado</Insignia>}
+            />
+          </li>
+        ))}
+      </ul>
+      <Paginas
+        pagina={pager.page}
+        total={rows.length}
+        porPagina={pager.size}
+        onCambiar={pager.setPage}
+        nombre={["remito", "remitos"]}
+      />
+      {allNotes.length >= 100 && <p className="dx-nota">Se buscan los últimos 100 remitos.</p>}
+    </>
+  );
+
+  const lineas = actual
+    ? [...(actual.delivery_note_lines ?? [])].sort((a, b) => a.line_no - b.line_no)
+    : [];
+
   return (
     <StockShell
-      title="Remitos de entrega"
-      description="Documentá cada entrega: al confirmar se descuenta el stock, y si se anula vuelve al depósito. Las entregas para fabricación quedan asociadas a su orden."
       actions={(
         <>
-          <Link className="button outline" to="/archivados?type=remitos">
-            Archivados
-          </Link>
-          {can("stock", "crear") && can("items", "ver") && (
-            <button
-              type="button"
-              className="button primary"
-              onClick={() => setCreateOpen(true)}
-            >
+          <MasAcciones grupos={[[{ nombre: "Archivados", a: "/archivados?type=remitos" }]]} />
+          {puedeCrear && (
+            <Boton variante="principal" onClick={() => setCreateOpen(true)}>
               <Plus size={17} aria-hidden="true" /> Nuevo remito
-            </button>
+            </Boton>
           )}
         </>
       )}
     >
-    <section className="delivery-page">
-      <div className="delivery-filters">
-        <label className="delivery-search">
-          Buscar número, destinatario o producto
-          <input
-            type="search"
-            value={search}
-            placeholder="Buscar en los últimos 100 remitos…"
-            onChange={(event) => setSearch(event.target.value)}
+      <ListaDetalle
+        etiqueta="Remitos"
+        lista={lista}
+        abierto={Boolean(actual)}
+        onVolver={() => abrir("")}
+        detalle={actual ? (
+          <DetalleRemito
+            key={actual.id}
+            note={actual}
+            tipo={kinds[actual.kind]}
+            lineas={lineas}
+            onPdf={() => printNote(actual)}
+            onAnular={can("stock", "eliminar") && actual.status === "emitido"
+              ? () => { setVoidTarget(actual); setReason(""); }
+              : null}
+            onEliminado={() => abrir("")}
           />
-        </label>
-        <label>
-          Estado
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-            <option value="all">Todos</option>
-            <option value="emitido">Entregados</option>
-            <option value="anulado">Anulados ({voidedCount})</option>
-          </select>
-        </label>
-        <label>
-          Tipo
-          <select value={kindFilter} onChange={(event) => setKindFilter(event.target.value)}>
-            <option value="all">Todos</option>
-            {Object.entries(kinds).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
-        </label>
-        {hasFilters && (
-          <button type="button" className="button outline" onClick={clearFilters}>
-            Limpiar filtros
-          </button>
+        ) : (
+          <Vacio titulo="Elegí un remito" texto="Vas a ver lo entregado y podés descargar el PDF." />
         )}
-      </div>
-      <p className="delivery-count" role="status">
-        {rows.length} {rows.length === 1 ? "remito" : "remitos"}
-        {hasFilters ? " con estos filtros" : ""}
-      </p>
-      {(notesQuery.error || itemsQuery.error || jobsQuery.error) && (
-        <p role="alert" className="error">
-          {friendlyError(
-            notesQuery.error || itemsQuery.error || jobsQuery.error,
-          )}
-        </p>
-      )}
-      {notesQuery.isPending && <p>Cargando remitos…</p>}
-      {!notesQuery.isPending && !rows.length && (
-        <div className="stock-empty">
-          <h2>{hasFilters ? "No hay remitos con esos filtros" : "Todavía no emitiste remitos"}</h2>
-          <p>
-            {hasFilters
-              ? "Probá con otra búsqueda o limpiá los filtros."
-              : "Usá «Nuevo remito» para registrar la primera entrega."}
-          </p>
-        </div>
-      )}
-      <div className="delivery-list">
-        {rows.map((note) => (
-          <article
-            className={`delivery-card ${note.status === "anulado" ? "is-voided" : ""}`}
-            key={note.id}
-          >
-            <div className="delivery-card-head">
-              <div>
-                <h2>
-                  Remito Nº {note.number} · {note.recipient}
-                </h2>
-                <p>
-                  {kinds[note.kind]} ·{" "}
-                  {dateTimeEs(note.created_at)}
-                </p>
-              </div>
-              <span className={`delivery-status ${note.status}`}>
-                {note.status === "anulado" ? "Anulado" : "Entregado"}
-              </span>
-            </div>
-            {note.sale_id && (
-              <p>
-                Venta Nº {note.sale?.number ?? "—"}
-                {" · "}
-                {note.sale?.customer_name ?? note.recipient}
-              </p>
-            )}
-            {note.job_id && can("produccion_ordenes", "ver") && (
-              <Link to={`/production/orders?job=${note.job_id}`}>
-                Ver orden de fabricación
-              </Link>
-            )}
-            <details>
-              <summary>
-                {contar(note.delivery_note_lines?.length ?? 0, 'ítem', 'ítems')} · Ver detalle
-              </summary>
-              <ul>
-                {[...(note.delivery_note_lines ?? [])]
-                  .sort((a, b) => a.line_no - b.line_no)
-                  .map((line) => (
-                    <li key={line.line_no}>
-                      {line.item_name} · {formatQuantity(line.quantity)}{" "}
-                      {line.unit_symbol}
-                      {" · "}
-                      {line.warehouse_name}
-                      {line.lot_code && ` · Lote ${lotLabel(line.lot_code)}`}
-                    </li>
-                  ))}
-              </ul>
-              <small>{note.note}</small>
-              {note.void_reason && (
-                <p>Motivo de anulación: {note.void_reason}</p>
-              )}
-            </details>
-            <div className="delivery-card-actions">
-              <CleanupButton
-                resource="remitos"
-                id={note.id}
-                label={`Remito ${note.number} · ${note.recipient}`}
-              />
-              <button
-                type="button"
-                className="button outline"
-                onClick={() => printNote(note)}
-              >
-                <FileDown size={16} /> Descargar PDF
-              </button>
-              {note.status === "emitido" && can("stock", "eliminar") && (
-                <button
-                  type="button"
-                  className="button outline"
-                  onClick={() => {
-                    setVoidTarget(note);
-                    setReason("");
-                  }}
-                >
-                  <RotateCcw size={16} /> Anular entrega
-                </button>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
-      <ActionDialog
-        open={createOpen}
-        busy={issuing}
-        title="Nuevo remito de entrega"
-        description="Confirmar un remito registra la salida de stock. En fabricación también suma el consumo real."
-        onClose={closeCreate}
+      />
+      <Dialogo
+        abierto={createOpen}
+        ancho
+        ocupado={issuing}
+        titulo="Nuevo remito de entrega"
+        descripcion="Confirmar un remito registra la salida de stock. En fabricación también suma el consumo real."
+        onCerrar={closeCreate}
       >
         {createOpen && (
-          <DeliveryNoteComposer
+          <ComponerRemito
             items={items}
             warehouses={warehousesQuery.data ?? []}
             jobs={jobs}
@@ -362,63 +331,115 @@ export default function DeliveryNotesPage() {
             notes={notesQuery.data ?? []}
             onCancel={closeCreate}
             onBusyChange={setIssuing}
-            onIssued={async () => {
+            onIssued={async (id) => {
               await refresh();
               closeCreate(true);
+              if (id) abrir(id);
             }}
           />
         )}
-      </ActionDialog>
-      <ActionDialog
-        open={!!voidTarget}
-        busy={busy}
-        title={`¿Seguro que querés anular el remito Nº ${voidTarget?.number ?? ""}?`}
-        description={
+      </Dialogo>
+      <Dialogo
+        abierto={Boolean(voidTarget)}
+        ocupado={busy}
+        titulo={`¿Seguro que querés anular el remito Nº ${voidTarget?.number ?? ""}?`}
+        descripcion={
           voidTarget?.kind === "venta"
             ? "El remito se anula, pero la venta y su descuento de stock siguen vigentes."
-            : "La anulación reingresa los ítems al depósito original y queda registrada en el historial."
+            : "La anulación reingresa lo entregado al depósito original y queda registrada en el historial."
         }
-        onClose={() => setVoidTarget(null)}
+        onCerrar={() => setVoidTarget(null)}
       >
-        <form className="delivery-void-form" onSubmit={confirmVoid}>
-          <p>
+        <form onSubmit={confirmVoid}>
+          <p className="stk-aviso">
             {voidTarget?.kind === "venta"
               ? "Para modificar la venta, usá su gestión de devoluciones. Este botón solo anula el remito."
-              : "Si está vinculado a fabricación, la orden debe seguir en proceso y los ítems no pueden haber sido devueltos."}
+              : "Si está vinculado a fabricación, la orden debe seguir en proceso y lo entregado no puede haber sido devuelto."}
           </p>
-          <label>
-            Motivo de anulación
-            <textarea
-              required
-              minLength={5}
-              maxLength={300}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </label>
-          <div className="erp-action-dialog-actions">
-            <button
-              type="button"
-              className="button outline"
-              disabled={busy}
-              onClick={() => setVoidTarget(null)}
-            >
-              Volver
-            </button>
-            <button
-              className="button erp-confirm-danger"
-              disabled={busy || reason.trim().length < 5}
-            >
-              {busy
-                ? "Anulando…"
-                : voidTarget?.kind === "venta"
-                  ? "Anular documento"
-                  : "Anular y devolver stock"}
-            </button>
+          <Campo
+            etiqueta="Motivo de anulación"
+            como="textarea"
+            required
+            minLength={5}
+            maxLength={300}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+          <div className="dx-dialogo-pie">
+            <Boton disabled={busy} onClick={() => setVoidTarget(null)}>Volver</Boton>
+            <Boton type="submit" variante="destructivo" cargando={busy} disabled={reason.trim().length < 5}>
+              {voidTarget?.kind === "venta" ? "Anular documento" : "Anular y devolver stock"}
+            </Boton>
           </div>
         </form>
-      </ActionDialog>
-    </section>
+      </Dialogo>
     </StockShell>
+  );
+}
+
+/* Lo entregado en un remito, con su PDF y lo que se puede hacer con él. */
+function DetalleRemito({ note, tipo, lineas, onPdf, onAnular, onEliminado }) {
+  const { can } = useAuth();
+  const limpieza = useLimpieza("remitos", note.id, `Remito ${note.number} · ${note.recipient}`, onEliminado);
+  const anulado = note.status === "anulado";
+
+  return (
+    <div className="stk-detalle">
+      <div className="stk-titulo">
+        <h2>
+          Remito Nº {note.number}
+          <small>{note.recipient}</small>
+        </h2>
+        <Insignia estado={anulado ? "urgente" : "bien"}>{anulado ? "Anulado" : "Entregado"}</Insignia>
+      </div>
+      <Datos
+        datos={[
+          { nombre: "Fecha", valor: fecha(note.created_at) },
+          { nombre: "Renglones", valor: lineas.length },
+        ]}
+      />
+      <p className="dx-nota">
+        {tipo} · {fechaHora(note.created_at)}
+        {note.sale_id && ` · Venta Nº ${note.sale?.number ?? "—"} · ${note.sale?.customer_name ?? note.recipient}`}
+      </p>
+      {note.note && <p>{note.note}</p>}
+      {note.void_reason && <p className="stk-error">Motivo de anulación: {note.void_reason}</p>}
+      <div className="stk-acciones">
+        <Boton onClick={onPdf}>
+          <FileDown size={16} aria-hidden="true" /> Descargar PDF
+        </Boton>
+        <MasAcciones
+          grupos={[
+            [note.job_id && can("produccion_ordenes", "ver")
+              && { nombre: "Ver orden de fabricación", a: `/production/orders?job=${note.job_id}` }],
+            [
+              onAnular && { nombre: "Anular entrega", destructiva: true, onClick: onAnular },
+              limpieza.permitido && {
+                nombre: "Eliminar o archivar",
+                destructiva: true,
+                apagada: limpieza.ocupado ? "Revisando…" : undefined,
+                onClick: limpieza.revisar,
+              },
+            ],
+          ]}
+        />
+      </div>
+      <Tabla
+        clave="line_no"
+        filas={lineas}
+        columnas={[
+          { clave: "item_name", titulo: "Material o producto" },
+          { clave: "warehouse_name", titulo: "Depósito" },
+          { clave: "lote", titulo: "Lote", render: (line) => (line.lot_code ? lotLabel(line.lot_code) : "—") },
+          {
+            clave: "quantity",
+            titulo: "Cantidad",
+            numero: true,
+            render: (line) => `${formatQuantity(line.quantity)} ${line.unit_symbol}`,
+          },
+        ]}
+      />
+      {limpieza.dialogo}
+    </div>
   );
 }

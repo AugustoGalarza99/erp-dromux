@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { Plus, Search, Trash2, Undo2 } from "lucide-react";
 import ListPager, { usePagedList } from "../../../compartido/componentes/ListPager";
+import Boton from "../../../compartido/componentes/Boton";
+import Insignia from "../../../compartido/componentes/Insignia";
 import { itemTypeLabels } from "../../stock/items/itemTypes";
 
 const normalize = (text) =>
@@ -87,7 +89,7 @@ export default function FormulaLinesEditor({
     <div className="formula-lines">
       <div className="formula-lines-head">
         <h3>
-          Componentes <span className="mod-chip">{lines.length} de {limit}</span>
+          Componentes <span className="formula-cuenta">{lines.length} de {limit}</span>
         </h3>
         {(counts.added > 0 || counts.changed > 0 || counts.removed > 0) && (
           <p className="formula-changes" role="status">
@@ -139,7 +141,7 @@ export default function FormulaLinesEditor({
               </ul>
             )}
             {!picked && query.trim() && matches.length === 0 && (
-              <p className="mod-muted">No hay materiales disponibles con ese texto (los ya agregados no se repiten).</p>
+              <p className="dx-nota">No hay materiales disponibles con ese texto (los ya agregados no se repiten).</p>
             )}
           </div>
           <label>
@@ -159,14 +161,13 @@ export default function FormulaLinesEditor({
               }}
             />
           </label>
-          <button type="button" className="button primary" disabled={!picked || !validAmount || full}
-            onClick={add}>
+          <Boton disabled={!picked || !validAmount || full} onClick={add}>
             <Plus size={16} aria-hidden="true" /> Agregar
-          </button>
+          </Boton>
         </div>
       )}
       {full && (
-        <p className="production-form-error" role="alert">
+        <p className="formula-error" role="alert">
           Se alcanzó el máximo de {limit} componentes por fórmula.
         </p>
       )}
@@ -180,16 +181,16 @@ export default function FormulaLinesEditor({
       )}
 
       {!lines.length ? (
-        <p className="replenishment-empty">
+        <p className="dx-nota">
           Todavía no hay componentes. Buscá un material arriba y agregalo con su cantidad.
         </p>
       ) : (
-        <div className="mod-table-wrap">
-          <table className="mod-table formula-table">
+        <div className="dx-tabla-marco">
+          <table className="dx-tabla formula-table">
             <thead>
               <tr>
                 <th scope="col">Componente</th>
-                <th scope="col" className="is-num">Cantidad</th>
+                <th scope="col" className="num">Cantidad</th>
                 <th scope="col">Cambio</th>
                 <th scope="col"><span className="sr-only">Quitar</span></th>
               </tr>
@@ -200,7 +201,7 @@ export default function FormulaLinesEditor({
                 const state = stateOf(line);
                 return (
                   <tr key={line.key} className={`formula-row is-${state}`}>
-                    <td className="is-name" data-label="Componente">
+                    <td data-titulo="Componente">
                       <strong>{item?.name ?? "Componente"}</strong>
                       <small>
                         {item?.code}
@@ -211,7 +212,7 @@ export default function FormulaLinesEditor({
                         )}
                       </small>
                     </td>
-                    <td className="is-num" data-label="Cantidad">
+                    <td className="num" data-titulo="Cantidad">
                       <span className="formula-qty">
                         <input
                           aria-label={`Cantidad de ${item?.name ?? "componente"}`}
@@ -227,19 +228,16 @@ export default function FormulaLinesEditor({
                         <span>{item?.units?.symbol}</span>
                       </span>
                     </td>
-                    <td data-label="Cambio">
-                      {state === "new" && <span className="mod-chip is-ok">Nuevo</span>}
+                    <td data-titulo="Cambio" className={state === "same" ? "formula-sin-cambio" : undefined}>
+                      {state === "new" && <Insignia estado="bien">Nuevo</Insignia>}
                       {state === "changed" && (
-                        <span className="mod-chip formula-chip-changed">
-                          Antes {saved.get(line.componentId)}
-                        </span>
+                        <Insignia estado="atencion">Antes {saved.get(line.componentId)}</Insignia>
                       )}
-                      {state === "same" && <span className="mod-muted">Sin cambios</span>}
                     </td>
-                    <td data-label="">
+                    <td className="formula-quitar">
                       <button
                         type="button"
-                        className="production-icon"
+                        className="formula-icono"
                         aria-label={`Quitar ${item?.name ?? "componente"}`}
                         disabled={disabled}
                         onClick={() => onChange(lines.filter((entry) => entry.key !== line.key))}
@@ -265,9 +263,7 @@ export default function FormulaLinesEditor({
               return (
                 <li key={line.componentId}>
                   <span>{item?.name ?? "Componente"} · {line.quantity} {item?.units?.symbol}</span>
-                  <button
-                    type="button"
-                    className="button outline"
+                  <Boton
                     disabled={full}
                     onClick={() => onChange([...lines, {
                       key: crypto.randomUUID(),
@@ -276,7 +272,7 @@ export default function FormulaLinesEditor({
                     }])}
                   >
                     <Undo2 size={15} aria-hidden="true" /> Recuperar
-                  </button>
+                  </Boton>
                 </li>
               );
             })}

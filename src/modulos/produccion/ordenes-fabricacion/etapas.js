@@ -4,7 +4,7 @@
  */
 export const ESTADOS_ORDEN = {
   pendiente: "En cola",
-  en_proceso: "En proceso",
+  en_proceso: "En fabricación",
   terminada: "Terminada",
   cancelada: "Cancelada",
 };

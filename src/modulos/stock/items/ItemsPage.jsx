@@ -1,51 +1,94 @@
-import CleanupButton from "../../../compartido/componentes/CleanupButton";
-import { friendlyError } from "../../../compartido/utilidades/notifications";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
-import {
-  ArrowRightLeft,
-  Boxes,
-  ChevronLeft,
-  ChevronRight,
-  FileUp,
-  Pencil,
-  Plus,
-  Search,
-  Warehouse,
-  X,
-} from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { FileUp, Plus } from "lucide-react";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
+import { useDebouncedValue } from "../../../compartido/hooks/useDebouncedValue";
+import { friendlyError } from "../../../compartido/utilidades/notifications";
+import AvisoError from "../../../compartido/componentes/AvisoError";
+import Boton from "../../../compartido/componentes/Boton";
+import Esqueleto from "../../../compartido/componentes/Esqueleto";
+import Fila from "../../../compartido/componentes/Fila";
+import Filtros from "../../../compartido/componentes/Filtros";
+import Insignia from "../../../compartido/componentes/Insignia";
+import MasAcciones from "../../../compartido/componentes/MasAcciones";
+import Paginas from "../../../compartido/componentes/Paginas";
+import Vacio from "../../../compartido/componentes/Vacio";
+import Vistas from "../../../compartido/componentes/Vistas";
+import useLimpieza from "../../../compartido/componentes/useLimpieza";
 import { listItems } from "./items";
 import ItemImport from "./importacion/ItemImport";
 import StockShell from "../compartido/StockShell";
 import { itemTypeLabels } from "./itemTypes";
-import "./items.css";
-import { contar } from '../../../compartido/utilidades/plural';
-
-const typeLabels = itemTypeLabels;
 
 const typeTabs = [
-  ["", "Todos"],
-  ["materia_prima", "Materias primas"],
-  ["semielaborado", "Semielaborados"],
-  ["producto_terminado", "Productos"],
-  ["insumo", "Insumos"],
+  { valor: "", nombre: "Todos" },
+  { valor: "materia_prima", nombre: "Materias primas" },
+  { valor: "semielaborado", nombre: "Semielaborados" },
+  { valor: "producto_terminado", nombre: "Productos" },
+  { valor: "insumo", nombre: "Insumos" },
 ];
+
+const estados = [
+  { valor: "active", nombre: "Activos" },
+  { valor: "inactive", nombre: "Inactivos" },
+  { valor: "all", nombre: "Todos" },
+];
+
+/* Una fila del catálogo: se abre la ficha y el resto va en «Acciones». */
+function FilaMaterial({ item }) {
+  const { can } = useAuth();
+  const navigate = useNavigate();
+  const limpieza = useLimpieza("items", item.id, `${item.code} · ${item.name}`);
+  const codigo = encodeURIComponent(item.code);
+  const conStock = can("stock_saldos", "ver") && !item.infinite_stock;
+
+  return (
+    <li>
+      <Fila
+        a={`/inventory/items/${item.id}`}
+        titulo={item.name}
+        detalle={`${item.code} · ${itemTypeLabels[item.item_type]}${item.infinite_stock ? " · stock infinito" : ""}`}
+        fin={!item.active && <Insignia estado="atencion">Inactivo</Insignia>}
+      />
+      <MasAcciones
+        etiqueta="Acciones"
+        grupos={[
+          [
+            can("items", "editar") && { nombre: "Editar ficha", onClick: () => navigate(`/inventory/items/${item.id}`) },
+            conStock && { nombre: "Ver stock", a: `/inventory/stock?q=${codigo}` },
+            conStock && can("stock_movimientos", "ver")
+              && { nombre: "Ver movimientos", a: `/inventory/movements?item=${item.id}&code=${codigo}` },
+          ],
+          [
+            limpieza.permitido && {
+              nombre: "Eliminar o archivar",
+              destructiva: true,
+              apagada: limpieza.ocupado ? "Revisando…" : undefined,
+              onClick: limpieza.revisar,
+            },
+          ],
+        ]}
+      />
+      {limpieza.dialogo}
+    </li>
+  );
+}
 
 export default function ItemsPage() {
   const { user, activeCompanyId, can } = useAuth();
   const [params, setParams] = useSearchParams();
-  const [inputSearch, setInputSearch] = useState(params.get("q") ?? "");
   const [showImport, setShowImport] = useState(
     params.get("import") === "1" && can("items", "crear"),
   );
   const page = Math.max(0, Number.parseInt(params.get("page") || "0", 10) || 0);
   const search = params.get("q") ?? "";
-  const type = typeLabels[params.get("type")] ? params.get("type") : "";
+  const type = itemTypeLabels[params.get("type")] ? params.get("type") : "";
   const status = ["active", "inactive", "all"].includes(params.get("status"))
     ? params.get("status")
     : "active";
+  const [inputSearch, setInputSearch] = useState(search);
+  const term = useDebouncedValue(inputSearch).trim();
 
   const query = useQuery({
     queryKey: ["items", user?.id, activeCompanyId, page, search, type, status],
@@ -59,12 +102,18 @@ export default function ItemsPage() {
   const hasFilters = Boolean(search || type || status !== "active");
 
   const updateFilter = (field, value) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set(field, value);
-    else next.delete(field);
-    if (field !== "page") next.delete("page");
-    setParams(next);
+    setParams((actual) => {
+      const next = new URLSearchParams(actual);
+      if (value) next.set(field, value);
+      else next.delete(field);
+      if (field !== "page" && field !== "import") next.delete("page");
+      return next;
+    }, { replace: field === "q" || field === "import" });
   };
+
+  useEffect(() => {
+    if (term !== search) updateFilter("q", term);
+  }, [term]);
 
   useEffect(() => {
     if (query.isSuccess && page >= pages && page > 0)
@@ -81,166 +130,79 @@ export default function ItemsPage() {
     setParams({});
   };
 
-  const closeImport = () => setShowImport(false);
-
   return (
     <StockShell
-      title="Ítems"
-      description="Un solo catálogo para materias primas, semielaborados, productos terminados e insumos."
-      actions={can("items", "crear") && (
+      actions={(
         <>
-          <button type="button" className="button outline" onClick={() => setShowImport(true)}>
-            <FileUp size={17} aria-hidden="true" /> Importar
-          </button>
-          <Link className="button outline" to="/archivados?type=items">Archivados</Link>
-          <Link to="/inventory/items/new" className="button primary">
-            <Plus size={17} aria-hidden="true" /> Nuevo ítem
-          </Link>
+          <MasAcciones
+            grupos={[[
+              can("items", "crear") && {
+                nombre: "Importar desde Excel",
+                icono: <FileUp size={16} aria-hidden="true" />,
+                onClick: () => setShowImport(true),
+              },
+              can("items", "crear") && { nombre: "Archivados", a: "/archivados?type=items" },
+            ]]}
+          />
+          {can("items", "crear") && (
+            <Link to="/inventory/items/new" className="dx-boton principal">
+              <Plus size={17} aria-hidden="true" /> Nuevo material o producto
+            </Link>
+          )}
         </>
       )}
     >
-      <div className="items-page">
-        <section className="items-panel">
-          <div className="items-type-tabs" role="tablist" aria-label="Tipo de ítem">
-            {typeTabs.map(([value, label]) => (
-              <button
-                key={value || "all"}
-                type="button"
-                role="tab"
-                aria-selected={type === value}
-                data-type={value || undefined}
-                className={`items-type-tab ${type === value ? "is-active" : ""}`}
-                onClick={() => updateFilter("type", value)}
-              >
-                {value && <i className="type-dot" aria-hidden="true" />}
-                {label}
-              </button>
-            ))}
-          </div>
+      <section className="dx-tarjeta" aria-label="Catálogo">
+        <Filtros
+          etiqueta="Buscar por nombre"
+          texto={inputSearch}
+          onBuscar={setInputSearch}
+          opciones={typeTabs}
+          valor={type}
+          onFiltrar={(valor) => updateFilter("type", valor)}
+        />
+        <div className="stk-acciones">
+          <Vistas
+            etiqueta="Estado"
+            opciones={estados}
+            valor={status}
+            onCambiar={(valor) => updateFilter("status", valor === "active" ? "" : valor)}
+          />
+          {hasFilters && <Boton variante="texto" onClick={clearFilters}>Limpiar filtros</Boton>}
+        </div>
 
-          <div className="items-toolbar">
-            <div className="items-search">
-              <Search size={17} aria-hidden="true" />
-              <input
-                type="search"
-                aria-label="Buscar ítems por nombre"
-                placeholder="Buscar por nombre"
-                value={inputSearch}
-                onChange={(event) => setInputSearch(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") updateFilter("q", inputSearch.trim());
-                }}
-              />
-            </div>
-            <button
-              type="button"
-              className="button items-search-button"
-              onClick={() => updateFilter("q", inputSearch.trim())}
-            >
-              Buscar
-            </button>
-            <select
-              aria-label="Filtrar por estado"
-              value={status}
-              onChange={(event) => updateFilter("status", event.target.value)}
-            >
-              <option value="active">Activos</option>
-              <option value="inactive">Inactivos</option>
-              <option value="all">Todos los estados</option>
-            </select>
-            {hasFilters && (
-              <button type="button" className="button outline" onClick={clearFilters}>
-                <X size={15} aria-hidden="true" /> Limpiar filtros
-              </button>
+        {query.error && (
+          <AvisoError
+            titulo="No se pudo cargar el catálogo"
+            texto={friendlyError(query.error)}
+            onReintentar={query.refetch}
+          />
+        )}
+        {query.isPending && <Esqueleto />}
+        {!query.isPending && !query.error && !rows.length && (
+          <Vacio
+            titulo={hasFilters ? "Nada coincide con los filtros" : "Todavía no cargaste materiales"}
+            texto={hasFilters
+              ? "Probá con otra búsqueda o limpiá los filtros."
+              : "Cargá el primer material o producto, o traé varios desde Excel."}
+          >
+            {!hasFilters && can("items", "crear") && (
+              <Link className="dx-boton" to="/inventory/items/new">Cargar el primero</Link>
             )}
-          </div>
+          </Vacio>
+        )}
 
-          {query.error && (
-            <p role="alert" className="error">{friendlyError(query.error)}</p>
-          )}
-          {query.isPending && <p className="items-muted">Cargando ítems…</p>}
-          {!query.isPending && !query.error && rows.length === 0 && (
-            <div className="items-empty">
-              <Boxes size={30} aria-hidden="true" />
-              <h2>{hasFilters ? "No hay ítems con esos filtros" : "Todavía no cargaste ítems"}</h2>
-              <p>
-                {hasFilters
-                  ? "Probá con otra búsqueda o limpiá los filtros."
-                  : "Empezá creando una materia prima o un producto, o importá una planilla."}
-              </p>
-            </div>
-          )}
-
-          {rows.map((item) => (
-            <div className="item-row-shell" key={item.id} data-type={item.item_type}>
-              <Link to={`/inventory/items/${item.id}`} className="item-list-row">
-                <span className="item-list-icon"><Boxes size={20} aria-hidden="true" /></span>
-                <span className="item-list-copy">
-                  <strong>{item.name}</strong>
-                  <small>
-                    {item.code}
-                    {item.infinite_stock ? " · Stock infinito" : ""}
-                  </small>
-                </span>
-                <span className="item-type-tag">{typeLabels[item.item_type]}</span>
-                <span className={`item-status ${item.active ? "" : "inactive"}`}>
-                  {item.active ? "Activo" : "Inactivo"}
-                </span>
-              </Link>
-              <div className="item-row-actions">
-                {can("items", "editar") && (
-                  <Link className="button outline" to={`/inventory/items/${item.id}`}
-                    aria-label={`Editar ${item.name}`}>
-                    <Pencil size={15} aria-hidden="true" /> <span>Editar</span>
-                  </Link>
-                )}
-                {can("stock_saldos", "ver") && !item.infinite_stock && (
-                  <>
-                    <Link className="button outline"
-                      to={`/inventory/stock?q=${encodeURIComponent(item.code)}`}
-                      aria-label={`Ver stock de ${item.name}`}>
-                      <Warehouse size={15} aria-hidden="true" /> <span>Stock</span>
-                    </Link>
-                    <Link className="button outline"
-                      to={`/inventory/movements?item=${item.id}&code=${encodeURIComponent(item.code)}`}
-                      aria-label={`Ver movimientos de ${item.name}`}>
-                      <ArrowRightLeft size={15} aria-hidden="true" /> <span>Movimientos</span>
-                    </Link>
-                  </>
-                )}
-                <CleanupButton
-                  resource="items"
-                  id={item.id}
-                  label={`${item.code} · ${item.name}`}
-                />
-              </div>
-            </div>
-          ))}
-
-          <div className="items-pagination">
-            <span>{contar(count, 'ítem', 'ítems')} · página {page + 1} de {pages}</span>
-            <div>
-              <button
-                type="button"
-                aria-label="Página anterior"
-                disabled={page === 0}
-                onClick={() => updateFilter("page", String(page - 1))}
-              >
-                <ChevronLeft size={18} />
-              </button>
-              <button
-                type="button"
-                aria-label="Página siguiente"
-                disabled={page + 1 >= pages}
-                onClick={() => updateFilter("page", String(page + 1))}
-              >
-                <ChevronRight size={18} />
-              </button>
-            </div>
-          </div>
-        </section>
-        {showImport && <ItemImport onClose={closeImport} />}
-      </div>
+        <ul className="stk-catalogo">
+          {rows.map((item) => <FilaMaterial item={item} key={item.id} />)}
+        </ul>
+        <Paginas
+          pagina={page}
+          total={count}
+          onCambiar={(valor) => updateFilter("page", valor ? String(valor) : "")}
+          nombre={["resultado", "resultados"]}
+        />
+      </section>
+      {showImport && <ItemImport onClose={() => setShowImport(false)} />}
     </StockShell>
   );
 }

@@ -2,7 +2,18 @@ import CleanupButton from "../../../compartido/componentes/CleanupButton";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { CalendarDays, ClipboardList, Plus, XCircle } from "lucide-react";
+import { Plus, XCircle } from "lucide-react";
+import AvisoError from "../../../compartido/componentes/AvisoError";
+import Boton from "../../../compartido/componentes/Boton";
+import Campo from "../../../compartido/componentes/Campo";
+import Dialogo from "../../../compartido/componentes/Dialogo";
+import Esqueleto from "../../../compartido/componentes/Esqueleto";
+import Filtros from "../../../compartido/componentes/Filtros";
+import Insignia from "../../../compartido/componentes/Insignia";
+import MasAcciones from "../../../compartido/componentes/MasAcciones";
+import Vacio from "../../../compartido/componentes/Vacio";
+import NecesidadesPlan from "./NecesidadesPlan";
+import MaterialesDelPlan from "./MaterialesDelPlan";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import ConfirmDeleteDialog from "../../../compartido/componentes/ConfirmDeleteDialog";
 import {
@@ -23,10 +34,15 @@ import {
 } from "../compartido/production";
 import ProductionShell from "../compartido/ProductionShell";
 import ListPager, { usePagedList } from "../../../compartido/componentes/ListPager";
-import "../compartido/production.css";
 
 const money = (value) =>
   Number(value).toLocaleString("es-AR", { minimumFractionDigits: 2 });
+
+const estados = {
+  planificado: { nombre: "Pendiente", color: "atencion" },
+  terminado: { nombre: "Completado", color: "bien" },
+  cancelado: { nombre: "Cancelado", color: "urgente" },
+};
 
 export default function ProductionPlanningPage() {
   const { activeCompanyId, user, can, role } = useAuth();
@@ -39,6 +55,9 @@ export default function ProductionPlanningPage() {
   const [busy, setBusy] = useState(false);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [creando, setCreando] = useState(false);
+  const [filtro, setFiltro] = useState("planificado");
+  const [buscar, setBuscar] = useState("");
 
   const itemsQuery = useQuery({
     queryKey: ["production-items", user?.id, activeCompanyId],
@@ -92,9 +111,15 @@ export default function ProductionPlanningPage() {
     ),
   });
   const balances = balancesQuery.data?.lines ?? [];
-  // Las necesidades se muestran de a 10 y las órdenes planificadas de a 10 (D-007).
-  const requiredPager = usePagedList(required, { pageSize: 10, resetKey: `${productId}|${quantity}` });
-  const plansPager = usePagedList(plans, { pageSize: 10 });
+  const palabras = buscar.toLowerCase().split(/\s+/).filter(Boolean);
+  const visibles = plans.filter((plan) => {
+    if (filtro !== "todos" && plan.status !== filtro) return false;
+    const item = byId[plan.product_id];
+    const contenido = `${item?.code ?? ""} ${item?.name ?? ""}`.toLowerCase();
+    return palabras.every((palabra) => contenido.includes(palabra));
+  });
+  // Las planificaciones se muestran de a 10 (D-007).
+  const plansPager = usePagedList(visibles, { pageSize: 10, resetKey: `${filtro}|${buscar}` });
 
   useEffect(() => {
     setProductId("");
@@ -104,6 +129,7 @@ export default function ProductionPlanningPage() {
     setNote("Orden planificada");
     setRequestId(crypto.randomUUID());
     setCancelTarget(null);
+    setCreando(false);
   }, [activeCompanyId]);
 
   const refresh = () =>
@@ -131,6 +157,8 @@ export default function ProductionPlanningPage() {
       setQuantity("1");
       setDueOn("");
       setNote("Orden planificada");
+      setCreando(false);
+      setFiltro("planificado");
       await refresh();
       notifySuccess(
         "Fabricación planificada",
@@ -158,264 +186,174 @@ export default function ProductionPlanningPage() {
     }
   }
 
+  const verCostos = role === "administrador" || can("costos_produccion", "ver");
+  const nuevo = can("produccion_planificacion", "crear") && (
+    <Boton variante="principal" onClick={() => setCreando(true)}>
+      <Plus size={17} aria-hidden="true" /> Nuevo plan
+    </Boton>
+  );
+  const cambiar = (setter) => (event) => {
+    setter(event.target.value);
+    setRequestId(crypto.randomUUID());
+  };
+
   return (
     <ProductionShell
-      title="Planificación"
-      description="Prepará cantidades y fechas antes de fabricar. Planificar no descuenta stock: los materiales se descuentan al retirarlos para la fabricación."
-      actions={(
-        <Link className="button outline" to="/production/orders">
-          Ver órdenes
-        </Link>
-      )}
+      actions={nuevo && <div className="dx dx-pantalla-acciones">{nuevo}</div>}
     >
-    <section className="production-page">
-      <div className="production-grid">
-        <form className="production-card" onSubmit={submit}>
-          <h2>
-            <CalendarDays size={20} /> Nueva planificación
-          </h2>
-          <label>
-            Producto con fórmula
-            <select
-              required
-              value={productId}
-              onChange={(event) => {
-                setProductId(event.target.value);
-                setRequestId(crypto.randomUUID());
-              }}
-            >
-              <option value="">Seleccionar producto…</option>
-              {formulas.map((entry) => (
-                <option key={entry.product_id} value={entry.product_id}>
-                  {byId[entry.product_id]?.code} ·{" "}
-                  {byId[entry.product_id]?.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="production-two-columns">
-            <label>
-              Cantidad a fabricar
-              <input
-                required
-                type="number"
-                min="0.000001"
-                step="0.000001"
-                value={quantity}
-                onChange={(event) => {
-                  setQuantity(event.target.value);
-                  setRequestId(crypto.randomUUID());
-                }}
-              />
-            </label>
-            <label>
-              Fecha prevista (opcional)
-              <input
-                type="date"
-                value={dueOn}
-                onChange={(event) => {
-                  setDueOn(event.target.value);
-                  setRequestId(crypto.randomUUID());
-                }}
-              />
-            </label>
-          </div>
-          <label>
-            Depósito donde ingresarás el producto
-            <select
-              required
-              value={warehouseId}
-              onChange={(event) => {
-                setWarehouseId(event.target.value);
-                setRequestId(crypto.randomUUID());
-              }}
-            >
-              <option value="">Seleccionar depósito…</option>
-              {warehouses.map((warehouse) => (
-                <option key={warehouse.id} value={warehouse.id}>
-                  {warehouse.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {formula && (
-            <>
-              <div className="production-subtitle">Necesidades previstas</div>
-              {balancesQuery.error && (
-                <p role="alert" className="production-error">
-                  {friendlyError(balancesQuery.error)}
-                </p>
-              )}
-              {requiredPager.visible.map((line) => {
-                const balance = balances.find(
-                  (entry) => entry.item_id === line.componentId,
-                );
-                const available = Number(balance?.free ?? 0);
-                return (
-                  <div
-                    className="production-planning-line"
-                    key={line.componentId}
-                  >
-                    <strong>{byId[line.componentId]?.name}</strong>
-                    <span>
-                      Necesitás{" "}
-                      {Number.isFinite(line.quantity)
-                        ? formatQuantity(line.quantity.toFixed(6))
-                        : "—"}{" "}
-                      {byId[line.componentId]?.units?.symbol}
-                    </span>
-                    {can("stock_saldos", "ver") && (
-                      <small
-                        className={
-                          available >= line.quantity
-                            ? "production-ok"
-                            : "production-error"
-                        }
-                      >
-                        {balancesQuery.isPending
-                          ? "Calculando disponibilidad…"
-                          : `${formatQuantity(available.toFixed(6))} libre · ${formatQuantity(Number(balance?.reserved ?? 0).toFixed(6))} reservado · ${available >= line.quantity ? "alcanza" : "falta stock"}`}
-                      </small>
+    <section className="dx dx-resumen planificar-pantalla">
+      {plansQuery.isError && (
+        <AvisoError titulo="No se pudieron cargar las planificaciones"
+          texto={friendlyError(plansQuery.error)} onReintentar={() => plansQuery.refetch()} />
+      )}
+      {plansQuery.isPending && <Esqueleto />}
+      {plansQuery.data && !plans.length && (
+        <div className="dx-tarjeta">
+          <Vacio titulo="Todavía no hay planes"
+            texto="Un plan anota qué vas a fabricar y cuándo, sin mover ni reservar stock.">
+            {nuevo}
+          </Vacio>
+        </div>
+      )}
+      {plans.length > 0 && (
+        <div className="dx-tarjeta">
+          <Filtros
+            texto={buscar}
+            onBuscar={setBuscar}
+            etiqueta="Buscar producto o código"
+            opciones={[
+              ["planificado", "Pendientes"],
+              ["terminado", "Completados"],
+              ["cancelado", "Cancelados"],
+              ["todos", "Todos"],
+            ].map(([valor, nombre]) => ({
+              valor,
+              nombre,
+              cantidad: valor === "todos" ? plans.length : plans.filter((plan) => plan.status === valor).length,
+            }))}
+            valor={filtro}
+            onFiltrar={setFiltro}
+          />
+          {!visibles.length && <p className="dx-nota">No hay planes con ese filtro.</p>}
+          <ul className="planes">
+            {plansPager.visible.map((plan) => {
+              const currentFormula = formulas.find(
+                (entry) => entry.product_id === plan.product_id,
+              );
+              const changed = currentFormula?.version !== plan.formula_version;
+              const job = jobs.find((entry) => entry.plan_id === plan.id);
+              const estado = estados[plan.status] ?? { nombre: plan.status };
+              const pendiente = plan.status === "planificado";
+              return (
+                <li key={plan.id}>
+                  <div className="plan-datos">
+                    <strong>{byId[plan.product_id]?.name ?? "Producto"}</strong>{" "}
+                    <Insignia estado={estado.color}>{estado.nombre}</Insignia>
+                    <small>
+                      {formatQuantity(plan.quantity)}{" "}
+                      {byId[plan.product_id]?.units?.symbol} ·{" "}
+                      {plan.due_on
+                        ? `Previsto: ${new Date(`${plan.due_on}T12:00:00`).toLocaleDateString("es-AR")}`
+                        : "Sin fecha"}
+                      {" · "}Fórmula v{plan.formula_version}
+                      {verCostos ? ` · Costo previsto $ ${money(plan.estimated_cost)}` : ""}
+                    </small>
+                    {pendiente && !job && changed && (
+                      <small className="plan-aviso">La fórmula cambió. Creá un plan nuevo.</small>
                     )}
+                    <MaterialesDelPlan lineas={plan.component_snapshot} byId={byId} />
                   </div>
-                );
-              })}
-              <ListPager pager={requiredPager} noun={["insumo", "insumos"]} sizes={[10, 25, 50]} />
-              <p className="production-muted">
-                El plan todavía no reserva stock. La reserva se asigna al crear
-                la orden de fabricación; el depósito y el lote reales se eligen
-                al entregar insumos.
-              </p>
-            </>
-          )}
-          <label>
-            Observaciones
-            <input
-              required
-              minLength={3}
-              maxLength={400}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-                setRequestId(crypto.randomUUID());
-              }}
+                  <div className="plan-acciones">
+                    {pendiente && job && (
+                      <Link className="dx-boton" to={`/production/orders?job=${job.id}`}>
+                        Ver orden · {job.status === "pendiente" ? "En cola" : "En fabricación"}
+                      </Link>
+                    )}
+                    {pendiente && !job && !changed && (
+                      <Link className="dx-boton" to={`/production/orders?plan=${plan.id}`}>
+                        Crear orden
+                      </Link>
+                    )}
+                    {pendiente && !job && can("produccion_planificacion", "editar") && (
+                      <MasAcciones etiqueta="Más" grupos={[[
+                        { nombre: "Cancelar plan", icono: <XCircle size={16} />, destructiva: true,
+                          onClick: () => setCancelTarget(plan) },
+                      ]]} />
+                    )}
+                    <CleanupButton
+                      resource="planes"
+                      id={plan.id}
+                      label={byId[plan.product_id]?.name ?? "Planificación"}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <ListPager pager={plansPager} noun={["plan", "planes"]} sizes={[10, 25, 50]} />
+        </div>
+      )}
+
+      <Dialogo
+        abierto={creando}
+        titulo="Nuevo plan"
+        descripcion="Guardar el plan no modifica existencias ni reserva stock."
+        ocupado={busy}
+        ancho
+        onCerrar={() => setCreando(false)}
+      >
+        <form onSubmit={submit}>
+          <Campo etiqueta="Producto con fórmula" como="select" required value={productId}
+            onChange={cambiar(setProductId)}>
+            <option value="">Seleccionar producto…</option>
+            {formulas.map((entry) => (
+              <option key={entry.product_id} value={entry.product_id}>
+                {byId[entry.product_id]?.code} ·{" "}
+                {byId[entry.product_id]?.name}
+              </option>
+            ))}
+          </Campo>
+          <div className="plan-campos">
+            <Campo etiqueta="Cantidad a fabricar" required type="number" min="0.000001" step="0.000001"
+              value={quantity} onChange={cambiar(setQuantity)} />
+            <Campo etiqueta="Fecha prevista (opcional)" type="date" value={dueOn}
+              onChange={cambiar(setDueOn)} />
+          </div>
+          <Campo etiqueta="Depósito donde ingresarás el producto" como="select" required value={warehouseId}
+            onChange={cambiar(setWarehouseId)}>
+            <option value="">Seleccionar depósito…</option>
+            {warehouses.map((warehouse) => (
+              <option key={warehouse.id} value={warehouse.id}>
+                {warehouse.name}
+              </option>
+            ))}
+          </Campo>
+          <Campo etiqueta="Observaciones" required minLength={3} maxLength={400} value={note}
+            onChange={cambiar(setNote)} />
+          {formula && (
+            <NecesidadesPlan
+              key={productId}
+              lineas={required}
+              saldos={balances}
+              byId={byId}
+              verStock={can("stock_saldos", "ver") && !balancesQuery.error}
+              calculando={balancesQuery.isPending}
+              error={balancesQuery.error ? friendlyError(balancesQuery.error) : ""}
             />
-          </label>
-          <div className="production-actions">
-            <span>Guardar el plan no modifica existencias.</span>
-            <button
-              className="button primary"
-              disabled={busy || !can("produccion_planificacion", "crear")}
-            >
-              <Plus size={17} /> {busy ? "Guardando…" : "Crear plan"}
-            </button>
+          )}
+          <div className="dx-dialogo-pie">
+            <Boton disabled={busy} onClick={() => setCreando(false)}>Volver</Boton>
+            <Boton type="submit" variante="principal" cargando={busy}
+              disabled={!can("produccion_planificacion", "crear")}>
+              {busy ? "Guardando…" : "Crear plan"}
+            </Boton>
           </div>
         </form>
-        <aside className="production-card">
-          <h2>
-            <ClipboardList size={20} /> Planes recientes
-          </h2>
-          {plansQuery.isError && (
-            <p className="production-error">
-              {friendlyError(plansQuery.error)}
-            </p>
-          )}
-          {!plans.length && (
-            <p className="production-muted">
-              Todavía no hay órdenes planificadas.
-            </p>
-          )}
-          {plansPager.visible.map((plan) => {
-            const currentFormula = formulas.find(
-              (entry) => entry.product_id === plan.product_id,
-            );
-            const changed = currentFormula?.version !== plan.formula_version;
-            const job = jobs.find((entry) => entry.plan_id === plan.id);
-            return (
-              <div className="production-history" key={plan.id}>
-                <div className="production-plan-title">
-                  <strong>{byId[plan.product_id]?.name ?? "Producto"}</strong>
-                  <span className={`production-badge ${plan.status}`}>
-                    {
-                      {
-                        planificado: "Pendiente",
-                        terminado: "Completado",
-                        cancelado: "Cancelado",
-                      }[plan.status]
-                    }
-                  </span>
-                </div>
-                <span>
-                  {formatQuantity(plan.quantity)}{" "}
-                  {byId[plan.product_id]?.units?.symbol} ·{" "}
-                  {plan.due_on
-                    ? `Previsto: ${new Date(`${plan.due_on}T12:00:00`).toLocaleDateString("es-AR")}`
-                    : "Sin fecha"}
-                </span>
-                <small>
-                  Fórmula v{plan.formula_version}
-                  {(role === "administrador" || can("costos_produccion", "ver"))
-                    ? ` · Costo previsto $ ${money(plan.estimated_cost)}`
-                    : ""}
-                </small>
-                <details>
-                  <summary>Insumos previstos ({plan.component_snapshot.length})</summary>
-                  <div className="production-plan-components">
-                    {plan.component_snapshot.map((line) => (
-                      <p key={line.component_id}>
-                        {byId[line.component_id]?.name ?? "Insumo"} ·{" "}
-                        {formatQuantity(line.quantity)}
-                      </p>
-                    ))}
-                  </div>
-                </details>
-                {plan.status === "planificado" && (
-                  <div className="production-plan-actions">
-                    {job ? (
-                      <Link
-                        className="button primary"
-                        to={`/production/orders?job=${job.id}`}
-                      >
-                        Ver orden ·{" "}
-                        {job.status === "pendiente" ? "En cola" : "En proceso"}
-                      </Link>
-                    ) : changed ? (
-                      <small className="production-error">
-                        La fórmula cambió. Creá un plan nuevo.
-                      </small>
-                    ) : (
-                      <Link
-                        className="button primary"
-                        to={`/production/orders?plan=${plan.id}`}
-                      >
-                        Crear orden de fabricación
-                      </Link>
-                    )}
-                    {!job && can("produccion_planificacion", "editar") && (
-                      <button
-                        type="button"
-                        className="production-link"
-                        onClick={() => setCancelTarget(plan)}
-                      >
-                        <XCircle size={15} /> Cancelar plan
-                      </button>
-                    )}
-                  </div>
-                )}
-                <CleanupButton
-                  resource="planes"
-                  id={plan.id}
-                  label={byId[plan.product_id]?.name ?? "Planificación"}
-                />
-              </div>
-            );
-          })}
-          <ListPager pager={plansPager} noun={["plan", "planes"]} sizes={[10, 25, 50]} />
-        </aside>
-      </div>
+      </Dialogo>
+
       <ConfirmDeleteDialog
         open={!!cancelTarget}
-        title="¿Seguro que quieres cancelar este plan?"
+        title="¿Seguro que querés cancelar este plan?"
         description="El plan quedará en el historial como cancelado. No se modificará el stock."
         confirmLabel="Cancelar plan"
         busy={busy}

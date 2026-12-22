@@ -5,7 +5,6 @@ import { useDebouncedValue } from "../../../compartido/hooks/useDebouncedValue";
 import { contar } from "../../../compartido/utilidades/plural";
 import { formatQuantity } from "../../stock/compartido/stockNumber";
 import { familiasPresentacion } from "./envasado";
-import "./envasado.css";
 
 const cantidad = (valor) => formatQuantity(Number(valor ?? 0).toFixed(6));
 

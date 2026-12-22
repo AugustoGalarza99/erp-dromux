@@ -4,7 +4,8 @@ import CleanupButton from "../../../compartido/componentes/CleanupButton";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import ActionDialog from "../../../compartido/componentes/ActionDialog";
+import Boton from "../../../compartido/componentes/Boton";
+import Dialogo from "../../../compartido/componentes/Dialogo";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import {
   addExchangeRate,
@@ -16,7 +17,8 @@ import {
   notifyError,
   friendlyError,
 } from "../../../compartido/utilidades/notifications";
-import { argentinaToday, money, refreshSupplierData } from "../compartido/supplierUi";
+import { refreshSupplierData } from "../compartido/supplierUi";
+import { dinero, hoy } from '../../../compartido/utilidades/formato';
 
 export default function SupplierExchangePanel({ types }) {
   const { activeCompanyId, user, can } = useAuth();
@@ -25,7 +27,7 @@ export default function SupplierExchangePanel({ types }) {
   const [newType, setNewType] = useState(false);
   const [name, setName] = useState("");
   const [rate, setRate] = useState("");
-  const [date, setDate] = useState(argentinaToday);
+  const [date, setDate] = useState(hoy);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const history = useQuery({
@@ -57,20 +59,18 @@ export default function SupplierExchangePanel({ types }) {
     }
   }
   return (
-    <section className="purchase-card">
-      <div className="supplier-catalog-head">
+    <section className="dx-tarjeta cmp-bloque">
+      <div className="cmp-cabeza">
         <div>
           <h2>Cotizaciones del dólar</h2>
           <Link to="/archivados?type=tipos_cambio">Ver tipos archivados</Link>
-          <p className="purchase-muted">
-            Cada ítem en dólares usa el tipo que le asignaste. Podés corregir el
+          <p className="dx-nota">
+            Cada precio en dólares usa el tipo que le asignaste. Podés corregir el
             valor las veces que necesites.
           </p>
         </div>
         {can("compras_proveedores", "editar") && (
-          <button
-            type="button"
-            className="button outline"
+          <Boton
             onClick={() => {
               setName("");
               setError("");
@@ -78,15 +78,15 @@ export default function SupplierExchangePanel({ types }) {
             }}
           >
             <Plus size={16} /> Nuevo tipo de dólar
-          </button>
+          </Boton>
         )}
       </div>
       {!types.length && (
-        <p className="supplier-empty">
-          Creá un tipo de dólar para cotizar ítems en esa moneda.
+        <p className="dx-nota">
+          Creá un tipo de dólar para cargar precios en esa moneda.
         </p>
       )}
-      <div className="supplier-exchange-grid">
+      <div className="cmp-cotizaciones">
         {types.map((type) => (
           <article key={type.id}>
             <span>
@@ -96,7 +96,7 @@ export default function SupplierExchangePanel({ types }) {
             <strong>
               {type.current_rate == null
                 ? "Sin cotización"
-                : money(type.current_rate)}
+                : dinero(type.current_rate)}
             </strong>
             <small>
               {type.effective_on
@@ -104,20 +104,18 @@ export default function SupplierExchangePanel({ types }) {
                 : "Cargá el valor de un dólar en pesos"}
             </small>
             {type.active && can("compras_proveedores", "editar") && (
-              <button
-                type="button"
-                className="button outline"
+              <Boton
                 onClick={() => {
                   setTarget(type);
                   setRate(
                     type.current_rate == null ? "" : String(type.current_rate),
                   );
-                  setDate(argentinaToday());
+                  setDate(hoy());
                   setError("");
                 }}
               >
                 Actualizar cotización
-              </button>
+              </Boton>
             )}
             <CleanupButton
               resource="tipos_cambio"
@@ -127,47 +125,47 @@ export default function SupplierExchangePanel({ types }) {
           </article>
         ))}
       </div>
-      <details className="supplier-advanced">
+      <details className="cmp-plegable">
         <summary>Ver historial de cotizaciones</summary>
         {history.isPending && <p>Cargando historial…</p>}
         {history.error && (
-          <p className="error" role="alert">
+          <p className="cmp-error" role="alert">
             {friendlyError(history.error)}
           </p>
         )}
         {(history.data ?? []).map((entry) => (
-          <div className="supplier-rate-history" key={entry.id}>
+          <div className="cmp-par cmp-separada" key={entry.id}>
             <span>
               {entry.type?.name ??
                 types.find((type) => type.id === entry.type_id)?.name ??
                 "Tipo de dólar"}
             </span>
-            <strong>{money(entry.ars_per_usd)}</strong>
+            <strong>{dinero(entry.ars_per_usd)}</strong>
             <small>
               Vigencia: {entry.effective_on.split("-").reverse().join("/")} ·
               Guardado: {dateTimeEs(entry.created_at)}
             </small>
           </div>
         ))}
-        <p className="purchase-muted">
+        <p className="dx-nota">
           Se muestran los últimos 100 registros. Repetir el valor vigente no
           agrega otro registro; volver a un valor anterior después de cambiarlo
           sí queda en el historial.
         </p>
       </details>
       {(target || newType) && (
-        <ActionDialog
-          open
-          title={
+        <Dialogo
+          abierto
+          titulo={
             newType ? "Nuevo tipo de dólar" : `Actualizar dólar ${target.name}`
           }
-          busy={busy}
-          onClose={() => {
+          ocupado={busy}
+          onCerrar={() => {
             setTarget(null);
             setNewType(false);
           }}
         >
-          <form className="purchase-form" onSubmit={save}>
+          <form onSubmit={save}>
             {newType ? (
               <label>
                 Nombre del tipo de dólar
@@ -201,12 +199,12 @@ export default function SupplierExchangePanel({ types }) {
                   <input
                     required
                     type="date"
-                    max={argentinaToday()}
+                    max={hoy()}
                     value={date}
                     onChange={(event) => setDate(event.target.value)}
                   />
                 </label>
-                <p className="supplier-info">
+                <p className="cmp-aviso">
                   Se conserva el historial y se aplica la última cotización de
                   la fecha más reciente. Una corrección de una fecha anterior no
                   reemplaza las cotizaciones de fechas posteriores.
@@ -214,14 +212,12 @@ export default function SupplierExchangePanel({ types }) {
               </>
             )}
             {error && (
-              <p className="error" role="alert">
+              <p className="cmp-error" role="alert">
                 {error}
               </p>
             )}
-            <div className="erp-action-dialog-actions">
-              <button
-                type="button"
-                className="button outline"
+            <div className="cmp-botones cmp-fin">
+              <Boton
                 disabled={busy}
                 onClick={() => {
                   setTarget(null);
@@ -229,13 +225,13 @@ export default function SupplierExchangePanel({ types }) {
                 }}
               >
                 Cancelar
-              </button>
-              <button className="button primary" disabled={busy}>
+              </Boton>
+              <Boton type="submit" variante="principal" disabled={busy}>
                 {busy ? "Guardando…" : "Guardar"}
-              </button>
+              </Boton>
             </div>
           </form>
-        </ActionDialog>
+        </Dialogo>
       )}
     </section>
   );

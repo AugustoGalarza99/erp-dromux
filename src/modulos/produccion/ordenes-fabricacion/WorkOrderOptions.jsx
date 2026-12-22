@@ -69,7 +69,7 @@ export default function WorkOrderOptions({ value, onChange }) {
           ))}
           <p>
             {contar(value.packaging.length, 'presentación seleccionada', 'presentaciones seleccionadas')}.
-            {' '}El envasado describe la distribución; los envases físicos se consumen como insumos de la fórmula.
+            {' '}El envasado describe la distribución; los envases físicos se descuentan como materiales de la fórmula.
           </p>
           {count > PAGE_SIZE && (
             <div className="production-two-columns">

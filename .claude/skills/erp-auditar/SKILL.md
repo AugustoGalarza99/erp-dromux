@@ -3,7 +3,7 @@ name: erp-auditar
 description: Auditar seguridad multiempresa, RLS, permisos y lógica crítica de Dromux con evidencia.
 ---
 
-Alcance: $ARGUMENTS. Leer cobertura del área; usar Opus para amenazas complejas, Sonnet para seguimiento acotado. No declarar seguridad total.
+Alcance: $ARGUMENTS. Leer `docs/ai/HALLAZGOS.md` del área; usar Opus para amenazas complejas, Sonnet para seguimiento acotado. No declarar seguridad total.
 1. Trazar UI → servicio → API/RPC → tablas/policies/triggers/Storage/Realtime. Separar inspección estática de prueba real.
 2. Verificar anon, autenticado, rol sin permiso, empresa A/B, empresa suspendida y soporte. Probar lectura/escritura/exportación y costos con identidades reales de prueba, sin usar service_role como sustituto de RLS.
 3. Inventariar grants públicos, RLS habilitada y policies por comando; comprobar WITH CHECK, company_id falsificado, FKs compuestas multiempresa, vistas/security_invoker y objetos expuestos. Comprobar propietario/roles que omiten RLS.

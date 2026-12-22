@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import './actionDialog.css';
 
 export default function ActionDialog({ open, title, description, onClose, children, busy = false }) {
   const ref = useRef(null);

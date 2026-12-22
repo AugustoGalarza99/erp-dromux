@@ -6,7 +6,6 @@ import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { notifyError, notifySuccess, friendlyError } from '../../../compartido/utilidades/notifications';
 import { markOperationalAlertRead } from './operational';
 import { useOperationalAlerts } from './useOperationalAlerts';
-import './operations.css';
 
 export default function NotificationCenter() {
   const { user, activeCompanyId } = useAuth();

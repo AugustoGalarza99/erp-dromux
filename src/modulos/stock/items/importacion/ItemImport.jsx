@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, FileSpreadsheet, Upload, X } from 'lucide-react';
+import { Download, FileSpreadsheet, Upload } from 'lucide-react';
+import Boton from '../../../../compartido/componentes/Boton';
+import Dialogo from '../../../../compartido/componentes/Dialogo';
+import Tabla from '../../../../compartido/componentes/Tabla';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../../compartido/contextos/AuthContext';
 import { friendlyError, notifyError, notifySuccess } from '../../../../compartido/utilidades/notifications';
 import { supabase } from '../../../../compartido/utilidades/supabase';
 import { mapWorkbookRows, normalizeRows, typeLabels, validateLocalRows } from './itemImportSchema';
-import { refreshSupplierData, money } from '../../../compras/compartido/supplierUi';
+import { refreshSupplierData } from '../../../compras/compartido/supplierUi';
 import { buscarNombreExistente, completarCodigos } from '../items';
-import './itemImport.css';
 import { contar, segunCantidad } from '../../../../compartido/utilidades/plural';
+import { dinero } from '../../../../compartido/utilidades/formato';
 
 async function loadZip() {
   if (window.JSZip) return window.JSZip;
@@ -113,7 +116,7 @@ export default function ItemImport({ onClose }) {
     );
     if (repetido) {
       const posicion = filas.findIndex((fila) => !fila.codigo && fila.nombre === repetido);
-      throw new Error(`Fila ${origen[posicion]?.number}: ya existe un ítem llamado ${repetido}.`);
+      throw new Error(`Fila ${origen[posicion]?.number}: ya existe una ficha llamada ${repetido}.`);
     }
     const codigos = await completarCodigos(companyId, filas);
     return filas.map((fila, indice) => ({ ...fila, codigo: codigos[indice] }));
@@ -132,7 +135,7 @@ export default function ItemImport({ onClose }) {
       const parsed = await readWorkbook(file);
       if (currentCompany.current !== companyId) return;
       if (!parsed.length || parsed.length > 200) {
-        throw new Error('El archivo debe tener entre 1 y 200 filas con productos.');
+        throw new Error('El archivo debe tener entre 1 y 200 filas con datos.');
       }
       const localIssues = [...validateLocalRows(parsed), ...priceIssues(parsed)];
       setIssues(localIssues);
@@ -173,7 +176,7 @@ export default function ItemImport({ onClose }) {
       });
       if (importError) throw importError;
       await refreshSupplierData(queryClient);
-      notifySuccess('Importación completada', contar(data, 'ítem creado.', 'ítems creados.'));
+      notifySuccess('Importación completada', contar(data, 'ficha creada.', 'fichas creadas.'));
       onClose();
     } catch (err) {
       setError(notifyError(err));
@@ -182,149 +185,100 @@ export default function ItemImport({ onClose }) {
     }
   };
 
+  const listo = rows.length > 0 && !issues.length && !error && preview.length === rows.length;
+  const filas = rows.map(({ number, data }, index) => ({ number, data, index }));
+
   return (
-    <div
-      className="item-import-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
-      }}
+    <Dialogo
+      abierto
+      ancho
+      titulo="Importar desde Excel"
+      onCerrar={onClose}
+      ocupado={busy}
+      pasos={['Elegir el archivo', 'Revisar y confirmar']}
+      paso={listo ? 1 : 0}
+      pie={(
+        <>
+          <Boton onClick={onClose} disabled={busy}>Cancelar</Boton>
+          <Boton variante="principal" onClick={confirm} cargando={busy} disabled={!listo}>
+            {rows.length ? `Confirmar importación (${rows.length})` : 'Confirmar importación'}
+          </Boton>
+        </>
+      )}
     >
-      <section
-        className="item-import-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="import-title"
-      >
-        <div className="item-import-heading">
-          <div>
-            <span className="eyebrow">INVENTARIO</span>
-            <h2 id="import-title">Importar productos</h2>
-          </div>
-          <button type="button" aria-label="Cerrar" onClick={onClose} disabled={busy}>
-            <X size={19} />
-          </button>
-        </div>
-        <p>Creá materias primas, semielaborados, productos terminados e insumos en un solo paso.</p>
-        <div className="item-import-steps">
-          <a className="button" href="/plantillas/importacion-items.xlsx" download>
-            <Download size={17} /> Descargar plantilla Excel
-          </a>
-          <label className="button item-import-picker">
-            <Upload size={17} /> {busy ? 'Procesando…' : 'Seleccionar archivo .xlsx'}
-            <input
-              ref={input}
-              type="file"
-              accept=".xlsx"
-              disabled={busy}
-              onChange={(event) => pickFile(event.target.files?.[0])}
-            />
-          </label>
-        </div>
-        <p className="item-import-tip">
+      <div className="stk-acciones">
+        <a className="dx-boton" href="/plantillas/importacion-items.xlsx" download>
+          <Download size={17} aria-hidden="true" /> Descargar plantilla
+        </a>
+        <Boton onClick={() => input.current?.click()} disabled={busy}>
+          <Upload size={17} aria-hidden="true" /> {busy ? 'Procesando…' : 'Elegir archivo .xlsx'}
+        </Boton>
+        <input
+          ref={input}
+          type="file"
+          accept=".xlsx"
+          hidden
+          disabled={busy}
+          onChange={(event) => pickFile(event.target.files?.[0])}
+        />
+      </div>
+      <details className="stk-plegado">
+        <summary>Cómo completar la plantilla</summary>
+        <p className="dx-nota">
           Reemplazá las filas de ejemplo. La columna codigo es opcional: si queda vacía se genera sola.
-          Usá códigos de unidad y categoría existentes. Proveedor y
-          tipo de dólar se identifican por su nombre exacto. Las tres columnas nuevas pueden quedar
-          vacías; un costo en dólares requiere tipo de dólar con cotización vigente. Se admiten
-          importes como $16.500,50 y 16500.50. Si completás ambos costos, se usa el costo en dólares
-          para calcular los pesos. Máximo 200 filas. La importación crea fichas; el stock inicial se
-          carga mediante ingresos.
+          Usá códigos de unidad y categoría existentes. Proveedor y tipo de dólar se identifican por su
+          nombre exacto. Un costo en dólares requiere un tipo de dólar con cotización vigente; si
+          completás ambos costos, se usa el de dólares. Se admiten importes como $16.500,50 y 16500.50.
+          Máximo 200 filas. La importación crea fichas: el stock inicial se carga con entradas.
         </p>
-        {error && (
-          <p role="alert" className="error">
-            {error}
+      </details>
+      {error && <p role="alert" className="stk-error">{error}</p>}
+      {rows.length > 0 && (
+        <>
+          <p role="status">
+            <FileSpreadsheet size={17} aria-hidden="true" /> <strong>{filename}</strong> · {contar(rows.length, 'fila', 'filas')}
           </p>
-        )}
-        {rows.length > 0 && (
-          <div className="item-import-preview">
-            <h3>
-              <FileSpreadsheet size={17} /> {filename} · {contar(rows.length, 'ítem', 'ítems')}
-            </h3>
-            {issues.length ? (
-              <div role="alert" className="item-import-errors">
-                <strong>
-                  Corregí {issues.length} fila(s) en Excel y volvé a seleccionar el archivo:
-                </strong>
-                <ul>
-                  {issues.slice(0, 30).map(({ number, message }) => (
-                    <li key={number}>
-                      Fila {number}: {message}
-                    </li>
-                  ))}
-                </ul>
-                {issues.length > 30 && <p>Se muestran los primeros 30 errores.</p>}
-              </div>
-            ) : error ? (
-              <p>Corregí el problema indicado y volvé a seleccionar el archivo para validarlo.</p>
-            ) : (
-              <>
-                <p role="status">
-                  Validación lista. Al confirmar se {segunCantidad(rows.length, 'crea', 'crean')} {contar(rows.length, 'ítem', 'ítems')} y sus asociaciones
-                  juntos. Las filas con proveedor lo dejan como principal.
-                </p>
-                <div className="item-import-table">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Fila</th>
-                        <th>Código</th>
-                        <th>Nombre</th>
-                        <th>Tipo</th>
-                        <th>Proveedor</th>
-                        <th>Costo USD</th>
-                        <th>Tipo de dólar</th>
-                        <th>Costo en pesos</th>
-                        <th>Stock</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.slice(0, 20).map(({ number, data }, index) => (
-                        <tr key={number}>
-                          <td>{number}</td>
-                          <td>{data.codigo || normalizadas[index]?.codigo}</td>
-                          <td>{data.nombre}</td>
-                          <td>{typeLabels[data.tipo]}</td>
-                          <td>{data.proveedor || 'Sin proveedor'}</td>
-                          <td>{data.costo_usd === '' ? '—' : money(data.costo_usd, 'USD')}</td>
-                          <td>{data.tipo_dolar || '—'}</td>
-                          <td>
-                            {preview[index]?.cost_ars == null
-                              ? 'Sin costo'
-                              : money(preview[index].cost_ars)}
-                          </td>
-                          <td>
-                            {data.stock_infinito.toUpperCase() === 'SI' ? 'Infinito' : 'Controlado'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {rows.length > 20 && <small>Mostrando las primeras 20 filas.</small>}
-              </>
-            )}
-          </div>
-        )}
-        <div className="item-import-footer">
-          <button type="button" className="button" onClick={onClose} disabled={busy}>
-            Cancelar
-          </button>
-          <button
-            type="button"
-            className="button primary"
-            onClick={confirm}
-            disabled={
-              busy ||
-              !rows.length ||
-              Boolean(issues.length) ||
-              Boolean(error) ||
-              preview.length !== rows.length
-            }
-          >
-            {busy ? 'Importando…' : `Confirmar importación (${rows.length})`}
-          </button>
-        </div>
-      </section>
-    </div>
+          {issues.length ? (
+            <>
+              <p role="alert" className="stk-error">
+                Hay {contar(issues.length, 'error', 'errores')}. Corregilos en Excel y volvé a elegir el archivo.
+              </p>
+              <Tabla
+                clave="clave"
+                filas={issues.map((issue, index) => ({ ...issue, clave: index }))}
+                columnas={[
+                  { clave: 'number', titulo: 'Fila', render: (issue) => `Fila ${issue.number}` },
+                  { clave: 'message', titulo: 'Qué corregir' },
+                ]}
+              />
+            </>
+          ) : error ? (
+            <p className="dx-nota">Corregí el problema indicado y volvé a elegir el archivo para validarlo.</p>
+          ) : listo && (
+            <>
+              <p className="stk-aviso">
+                Al confirmar se {segunCantidad(rows.length, 'crea', 'crean')} {contar(rows.length, 'ficha', 'fichas')} juntas.
+                Las filas con proveedor lo dejan como principal.
+              </p>
+              <Tabla
+                clave="number"
+                filas={filas}
+                columnas={[
+                  { clave: 'nombre', titulo: 'Nombre', render: ({ data }) => data.nombre },
+                  { clave: 'fila', titulo: 'Fila', render: ({ number }) => number },
+                  { clave: 'codigo', titulo: 'Código', render: ({ data, index }) => data.codigo || normalizadas[index]?.codigo },
+                  { clave: 'tipo', titulo: 'Tipo', render: ({ data }) => typeLabels[data.tipo] },
+                  { clave: 'proveedor', titulo: 'Proveedor', render: ({ data }) => data.proveedor || 'Sin proveedor' },
+                  { clave: 'usd', titulo: 'Costo USD', numero: true, render: ({ data }) => (data.costo_usd === '' ? '—' : dinero(data.costo_usd, { moneda: 'USD' })) },
+                  { clave: 'dolar', titulo: 'Tipo de dólar', render: ({ data }) => data.tipo_dolar || '—' },
+                  { clave: 'pesos', titulo: 'Costo en pesos', numero: true, render: ({ index }) => (preview[index]?.cost_ars == null ? 'Sin costo' : dinero(preview[index].cost_ars)) },
+                  { clave: 'stock', titulo: 'Stock', render: ({ data }) => (data.stock_infinito.toUpperCase() === 'SI' ? 'Infinito' : 'Controlado') },
+                ]}
+              />
+            </>
+          )}
+        </>
+      )}
+    </Dialogo>
   );
 }

@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ImagePlus, Save, Trash2 } from 'lucide-react';
+import AvisoError from '../../../compartido/componentes/AvisoError';
+import Boton from '../../../compartido/componentes/Boton';
+import Campo from '../../../compartido/componentes/Campo';
+import Contenido from '../../../compartido/componentes/Contenido';
+import Esqueleto from '../../../compartido/componentes/Esqueleto';
+import Tarjeta from '../../../compartido/componentes/Tarjeta';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { documentSettings, saveDocumentSettings } from '../../produccion/compartido/productionDocuments';
 import { notifyError, notifySuccess, friendlyError } from '../../../compartido/utilidades/notifications';
-import '../compartido/settings.css';
 
 const empty = { logo_data: '', document_code: 'OP', revision: '01', labels: '' };
 const MAX_LABELS = 12;
@@ -84,104 +89,95 @@ export default function ProductionDocumentSettings() {
     }
   }
 
-  return (
-    <div className="settings-page">
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">AJUSTES / PRODUCCIÓN</span>
-          <h1>Documentos de producción</h1>
-          <p>Cómo se ven los PDF: logo (órdenes de fabricación y remitos), código de documento y campos de control propios de tu empresa.</p>
-        </div>
-      </div>
-      {query.error && <p className="error" role="alert">{friendlyError(query.error)}</p>}
-      {!canEdit && <p className="callout">Solo el administrador puede cambiar el formato. Acá lo ves tal como está.</p>}
+  // Sin los datos guardados el formulario se vería vacío, como si no hubiera formato.
+  if (query.isPending) {
+    return <Contenido><Esqueleto bloques={[true, true]} /></Contenido>;
+  }
 
-      <form className="docs-layout" onSubmit={save}>
-        <div className="docs-fields">
-          <section className="settings-card">
-            <h2 className="card-title">Logo</h2>
-            <p className="muted">Aparece en el encabezado de las órdenes de fabricación y de los remitos. PNG, JPG o WebP de hasta 2 MB; se ajusta solo.</p>
-            <div className="logo-box">
-              {form.logo_data
-                ? <img src={form.logo_data} alt="Logo de la empresa" />
-                : <span className="logo-empty"><ImagePlus size={26} aria-hidden="true" /> Sin logo</span>}
-            </div>
-            <div className="inline-actions">
+  return (
+    <Contenido>
+      {query.error && (
+        <AvisoError titulo="No se pudo cargar el formato" texto={friendlyError(query.error)}
+          onReintentar={() => query.refetch()} />
+      )}
+      {!canEdit && <p className="aj-nota">Solo el administrador puede cambiar el formato. Acá lo ves tal como está.</p>}
+
+      <form className="aj-documentos" onSubmit={save}>
+        <div className="dx-bloque">
+          <Tarjeta titulo="Logo">
+            <div className="dx-bloque">
+              <p className="dx-nota">Aparece en el encabezado de las órdenes de fabricación y de los remitos. PNG, JPG o WebP de hasta 2 MB; se ajusta solo.</p>
+              <div className="aj-logo">
+                {form.logo_data
+                  ? <img src={form.logo_data} alt="Logo de la empresa" />
+                  : <span className="dx-nota">Sin logo</span>}
+              </div>
               <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
                 disabled={busy || !canEdit} onChange={upload} aria-label="Elegir archivo de logo" />
-              <button type="button" className="button outline" disabled={busy || !canEdit} onClick={() => fileRef.current?.click()}>
-                <ImagePlus size={16} aria-hidden="true" /> {form.logo_data ? 'Cambiar logo' : 'Elegir logo'}
-              </button>
-              {form.logo_data && (
-                <button type="button" className="button outline" disabled={busy || !canEdit}
-                  onClick={() => setForm({ ...form, logo_data: '' })}>
-                  <Trash2 size={16} aria-hidden="true" /> Quitar logo
-                </button>
-              )}
+              <div className="dx-grupo">
+                <Boton disabled={busy || !canEdit} onClick={() => fileRef.current?.click()}>
+                  <ImagePlus size={16} aria-hidden="true" /> {form.logo_data ? 'Cambiar logo' : 'Elegir logo'}
+                </Boton>
+                {form.logo_data && (
+                  <Boton disabled={busy || !canEdit} onClick={() => setForm({ ...form, logo_data: '' })}>
+                    <Trash2 size={16} aria-hidden="true" /> Quitar logo
+                  </Boton>
+                )}
+              </div>
             </div>
-          </section>
+          </Tarjeta>
 
-          <section className="settings-card">
-            <h2 className="card-title">Identificación del documento</h2>
-            <div className="form-row two">
-              <label>
-                Código del documento
-                <input required maxLength={40} disabled={!canEdit} value={form.document_code}
-                  onChange={(event) => setForm({ ...form, document_code: event.target.value })} />
-              </label>
-              <label>
-                Revisión
-                <input required maxLength={20} disabled={!canEdit} value={form.revision}
-                  onChange={(event) => setForm({ ...form, revision: event.target.value })} />
-              </label>
+          <Tarjeta titulo="Identificación del documento">
+            <div className="dx-pares">
+              <Campo etiqueta="Código del documento" required maxLength={40} disabled={!canEdit}
+                value={form.document_code}
+                onChange={(event) => setForm({ ...form, document_code: event.target.value })} />
+              <Campo etiqueta="Revisión" required maxLength={20} disabled={!canEdit} value={form.revision}
+                onChange={(event) => setForm({ ...form, revision: event.target.value })} />
             </div>
-          </section>
+          </Tarjeta>
 
-          <section className="settings-card">
-            <h2 className="card-title">Campos de observación y control</h2>
-            <p className="muted">Un título por línea. Quien fabrica los completa en cada orden. Las órdenes ya creadas conservan los títulos que tenían.</p>
-            <label>
-              <span className="sr-only">Campos de observación</span>
-              <textarea rows={7} disabled={!canEdit} value={form.labels}
+          <Tarjeta titulo="Campos de observación y control">
+            <div className="dx-bloque">
+              <p className="dx-nota">Un título por línea. Quien fabrica los completa en cada orden. Las órdenes ya creadas conservan los títulos que tenían.</p>
+              <Campo etiqueta="Títulos" como="textarea" rows={7} disabled={!canEdit} value={form.labels}
                 onChange={(event) => setForm({ ...form, labels: event.target.value })}
-                placeholder={'Ej.:\nControl de calidad\nEquipo utilizado\nResponsable de liberación'} />
-            </label>
-            <p className={`counter ${tooMany ? 'is-over' : ''}`}>
-              {labels.length} de {MAX_LABELS} campos{tooMany ? ' — quitá algunos para poder guardar' : ''}
-            </p>
-          </section>
+                placeholder={'Ej.:\nControl de calidad\nEquipo utilizado\nResponsable de liberación'}
+                error={tooMany ? `${labels.length} de ${MAX_LABELS} campos: quitá algunos para poder guardar.` : undefined}
+                ayuda={`${labels.length} de ${MAX_LABELS} campos`} />
+            </div>
+          </Tarjeta>
 
           {canEdit && (
-            <div className={`roles-savebar ${dirty ? 'is-dirty' : ''}`}>
+            <div className={`aj-guardar ${dirty ? 'con-cambios' : ''}`}>
               <span>{dirty ? 'Tenés cambios sin guardar.' : 'Sin cambios pendientes.'}</span>
-              <button className="button primary" disabled={busy || !dirty || tooMany}>
-                <Save size={16} aria-hidden="true" /> {busy ? 'Guardando…' : 'Guardar formato'}
-              </button>
+              <Boton type="submit" variante="principal" cargando={busy} disabled={!dirty || tooMany}>
+                <Save size={16} aria-hidden="true" /> Guardar formato
+              </Boton>
             </div>
           )}
         </div>
 
-        <aside className="settings-card docs-preview" aria-label="Vista previa del encabezado">
-          <span className="eyebrow">VISTA PREVIA</span>
-          <div className="sheet">
-            <div className="sheet-head">
-              <div className="sheet-logo">{form.logo_data ? <img src={form.logo_data} alt="" /> : <span>Logo</span>}</div>
-              <div className="sheet-title">
+        <Tarjeta titulo="Vista previa del encabezado" className="aj-previa">
+          <div className="aj-hoja">
+            <div className="aj-hoja-cabeza">
+              <div className="aj-hoja-logo">{form.logo_data ? <img src={form.logo_data} alt="" /> : <span>Logo</span>}</div>
+              <div>
                 <strong>Orden de fabricación</strong>
-                <small>Código {form.document_code || '—'} · Rev. {form.revision || '—'}</small>
+                <span className="dx-sub">Código {form.document_code || '—'} · Rev. {form.revision || '—'}</span>
               </div>
             </div>
-            <div className="sheet-lines" aria-hidden="true"><i /><i /><i /></div>
+            <div className="aj-hoja-lineas" aria-hidden="true"><i /><i /><i /></div>
             {labels.length > 0 && (
-              <ul className="sheet-fields">
+              <ul className="aj-hoja-campos">
                 {labels.slice(0, MAX_LABELS).map((label, index) => (
                   <li key={`${label}-${index}`}><span>{label}</span><i /></li>
                 ))}
               </ul>
             )}
           </div>
-        </aside>
+        </Tarjeta>
       </form>
-    </div>
+    </Contenido>
   );
 }

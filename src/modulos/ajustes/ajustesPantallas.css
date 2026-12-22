@@ -1,0 +1,47 @@
+/* Ajustes: solo lo que no cubren las piezas compartidas. Prefijo aj-. */
+.aj-barra { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--e2); }
+.aj-barra > .dx-filtros { flex: 1 1 520px; }
+.dx .aj-selector { min-height: 44px; max-width: 100%; padding: 0 var(--e3); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); background: var(--superficie); }
+
+.aj-persona { display: flex; align-items: center; gap: var(--e3); min-width: 0; overflow-wrap: anywhere; }
+.aj-inicial { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--acento-suave); color: var(--acento); font-weight: 700; }
+
+.aj-nota { padding: var(--e3) var(--e4); border-radius: var(--r-control); background: var(--neutro-suave); color: var(--tinta-suave); }
+.aj-aviso { display: flex; gap: var(--e3); padding: var(--e3) var(--e4); border-radius: var(--r-control); background: var(--atencion-suave); color: var(--atencion); }
+.dx .aj-aviso ul { margin: var(--e1) 0 var(--e3); }
+
+/* Permisos de un rol */
+.aj-modulo { display: grid; gap: var(--e3); min-width: 0; padding-top: var(--e3); border-top: 1px solid var(--linea); }
+.aj-modulo > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e3); }
+.dx .aj-modulo h4 { margin: 0; font: 700 var(--t-medio) var(--letra-titulo); }
+.aj-permiso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e4); }
+.aj-permiso > div:first-child { flex: 1 1 240px; min-width: 0; }
+.aj-acciones { display: flex; flex-wrap: wrap; column-gap: var(--e4); }
+
+/* Barra de guardado, siempre a mano en formularios largos */
+.aj-guardar { position: sticky; bottom: var(--e2); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e3) var(--e4); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); background: var(--superficie); box-shadow: var(--sombra-2); }
+.aj-guardar.con-cambios { border-color: var(--acento); }
+
+.dx .aj-historial > summary { min-height: 40px; font-weight: 700; cursor: pointer; }
+
+/* Documentos PDF */
+.aj-documentos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: var(--e4); align-items: start; }
+.aj-logo { display: grid; place-items: center; min-height: 110px; border: 1px dashed var(--linea-fuerte); border-radius: var(--r-control); }
+.aj-logo img { max-width: 100%; max-height: 140px; }
+.aj-previa { position: sticky; top: var(--e4); }
+.aj-hoja { display: grid; gap: var(--e3); padding: var(--e4); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); overflow-wrap: anywhere; }
+.aj-hoja-cabeza { display: flex; align-items: center; gap: var(--e3); padding-bottom: var(--e3); border-bottom: 2px solid var(--tinta); }
+.aj-hoja-logo { display: grid; flex: none; place-items: center; width: 80px; height: 46px; color: var(--tinta-suave); font-size: var(--t-chico); }
+.aj-hoja-logo img { max-width: 100%; max-height: 100%; }
+.aj-hoja i { display: block; height: 1px; background: var(--linea-fuerte); }
+.aj-hoja-lineas { display: grid; gap: var(--e3); }
+.dx .aj-hoja-campos { display: grid; gap: var(--e4); font-size: var(--t-chico); }
+
+@media (max-width: 1100px) {
+  .aj-documentos { grid-template-columns: minmax(0, 1fr); }
+  .aj-previa { position: static; }
+}
+
+@media (max-width: 560px) {
+  .aj-selector, .aj-barra > .dx-filtros { width: 100%; }
+}

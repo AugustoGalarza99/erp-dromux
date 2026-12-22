@@ -249,7 +249,8 @@ export async function previewSupplierAdjustment(companyId, supplierId, itemId, p
   }));
 }
 
-export async function listPurchaseOrdersPage(companyId, page = 0, search = '', status = '') {
+/* status admite 'por_recibir' (abiertas y parciales); createdUntil acota a las órdenes hechas hasta esa fecha. */
+export async function listPurchaseOrdersPage(companyId, page = 0, search = '', status = '', { createdUntil } = {}) {
   let query = supabase.from('compras_ordenes')
     .select(`id, number:numero, status:estado, note:nota, created_at:creado_en, supplier_name:proveedor_nombre,
       lines:compras_ordenes_lineas(line_no:linea, item_code:item_codigo, item_name:item_nombre,
@@ -261,7 +262,9 @@ export async function listPurchaseOrdersPage(companyId, page = 0, search = '', s
   const value = search.trim().replace(/^#/, '');
   if (value) query = /^\d+$/.test(value)
     ? query.eq('numero', value) : query.ilike('proveedor_nombre', `%${value}%`);
-  if (status) query = query.eq('estado', status);
+  if (status === 'por_recibir') query = query.in('estado', ['abierta', 'parcial']);
+  else if (status) query = query.eq('estado', status);
+  if (createdUntil) query = query.lte('creado_en', createdUntil);
   const { data, count, error } = await query;
   if (error) throw error;
   return { rows: data ?? [], count: count ?? 0 };

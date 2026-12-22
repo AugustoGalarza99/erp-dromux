@@ -1,44 +1,45 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import ActionDialog from "../../../compartido/componentes/ActionDialog";
-import ListPager, { usePagedList } from "../../../compartido/componentes/ListPager";
+import Dialogo from "../../../compartido/componentes/Dialogo";
+import Paginas from "../../../compartido/componentes/Paginas";
+import { usePagedList } from "../../../compartido/componentes/ListPager";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import { friendlyError, notifyError, notifySuccess } from "../../../compartido/utilidades/notifications";
-import { money, parseAmount, parsePriceRows } from "../compartido/pricing";
+import { parseAmount, parsePriceRows } from "../compartido/pricing";
 import { dateEs } from "../../../compartido/utilidades/display";
 import { bulkPriceChange, importPriceRows, listPriceHistory } from "./priceLists";
+import { dinero } from '../../../compartido/utilidades/formato';
 
 const newId = () => crypto.randomUUID();
 
 /* Tabla de cambios (antes → después) con paginación, para vistas previas de 200+ filas. */
 function ChangesTable({ rows, currency }) {
   const pager = usePagedList(rows, { pageSize: 10 });
-  if (!rows.length) return <p className="pl-note">No hay cambios de precio para mostrar.</p>;
+  if (!rows.length) return <p className="dx-nota">No hay cambios de precio para mostrar.</p>;
   return (
     <>
-      <div className="mod-table-wrap">
-        <table className="mod-table">
-          <thead><tr><th>Producto</th><th className="is-num">Antes</th><th className="is-num">Después</th></tr></thead>
+      <div className="dx-tabla-marco">
+        <table className="dx-tabla">
+          <thead><tr><th>Producto</th><th className="num">Antes</th><th className="num">Después</th></tr></thead>
           <tbody>
             {pager.visible.map((row) => (
               <tr key={row.item_id}>
-                <td className="is-name"><strong>{row.name ?? row.code}</strong><small>{row.code}</small></td>
-                <td className="is-num">{money(row.old_price, currency)}</td>
-                <td className="is-num"><strong>{money(row.new_price, currency)}</strong></td>
+                <td ><strong>{row.name ?? row.code}</strong><small className="dx-sub">{row.code}</small></td>
+                <td className="num" data-titulo="Antes">{dinero(row.old_price, { moneda: currency })}</td>
+                <td className="num" data-titulo="Después"><strong>{dinero(row.new_price, { moneda: currency })}</strong></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <ListPager pager={pager} noun={["cambio", "cambios"]} sizes={[10, 25, 50]} />
+      <Paginas pagina={pager.page} total={rows.length} porPagina={10} onCambiar={pager.setPage} nombre={["cambio", "cambios"]} />
     </>
   );
 }
 
 function Summary({ items }) {
   return (
-    <dl className="pl-facts">
+    <dl className="vta-hechos">
       {items.map(([label, value]) => (
         <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
       ))}
@@ -88,15 +89,15 @@ export function BulkDialog({ open, list, onClose, onApplied }) {
   }
 
   return (
-    <ActionDialog open={open} busy={busy} onClose={onClose} title="Cambio masivo de precios"
-      description={list ? `Lista ${list.name}. Primero ves cuánto cambia cada producto; recién después se aplica.` : ""}>
-      <div className="pl-form">
-        <fieldset className="pl-derived">
+    <Dialogo ancho abierto={open} ocupado={busy} onCerrar={onClose} titulo="Cambio masivo de precios"
+      descripcion={list ? `Lista ${list.name}. Primero ves cuánto cambia cada producto; recién después se aplica.` : ""}>
+      <div className="dx-bloque">
+        <fieldset className="vta-grupo">
           <legend>¿Qué querés hacer?</legend>
-          <label className="pl-check"><input type="radio" name="bulk-mode" checked={mode === "porcentaje"}
+          <label className="dx-casilla"><input type="radio" name="bulk-mode" checked={mode === "porcentaje"}
             onChange={() => { setMode("porcentaje"); reset(); }} />
             Subir o bajar todos los precios un porcentaje</label>
-          <label className="pl-check"><input type="radio" name="bulk-mode" checked={mode === "recalculo"}
+          <label className="dx-casilla"><input type="radio" name="bulk-mode" checked={mode === "recalculo"}
             onChange={() => { setMode("recalculo"); reset(); }} />
             Recalcular desde el costo vigente (productos con margen o recargo)</label>
         </fieldset>
@@ -106,7 +107,7 @@ export function BulkDialog({ open, list, onClose, onApplied }) {
               onChange={(event) => { setPct(event.target.value); reset(); }} />
           </label>
         )}
-        {mode === "porcentaje" && <p className="pl-note">Los productos afectados pasan a precio fijo con el nuevo valor.</p>}
+        {mode === "porcentaje" && <p className="dx-nota">Los productos afectados pasan a precio fijo con el nuevo valor.</p>}
         <label>Motivo (opcional)
           <input maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ej.: aumento general de noviembre" />
         </label>
@@ -119,35 +120,35 @@ export function BulkDialog({ open, list, onClose, onApplied }) {
             ]} />
             <ChangesTable rows={preview.sample ?? []} currency={list?.currency} />
             {preview.changed > (preview.sample?.length ?? 0) && (
-              <p className="pl-note">Se muestran los primeros {preview.sample.length}; el cambio alcanza a {preview.changed}.</p>
+              <p className="dx-nota">Se muestran los primeros {preview.sample.length}; el cambio alcanza a {preview.changed}.</p>
             )}
           </>
         )}
 
         {confirming ? (
-          <div className="pl-confirm" role="alertdialog" aria-label="Confirmar cambio masivo">
+          <div className="vta-confirmar" role="alertdialog" aria-label="Confirmar cambio masivo">
             <p><strong>Se van a modificar {preview.changed} precios de la lista {list.name}.</strong> El cambio queda en el historial.</p>
-            <div className="pl-footer">
-              <button type="button" className="button outline" disabled={busy} onClick={() => setConfirming(false)}>Volver</button>
-              <button type="button" className="button primary" disabled={busy} onClick={() => run(true)}>
+            <div className="dx-dialogo-pie">
+              <button type="button" className="dx-boton" disabled={busy} onClick={() => setConfirming(false)}>Volver</button>
+              <button type="button" className="dx-boton principal" disabled={busy} onClick={() => run(true)}>
                 {busy ? "Aplicando…" : "Sí, aplicar cambios"}
               </button>
             </div>
           </div>
         ) : (
-          <div className="pl-footer">
-            <button type="button" className="button outline" onClick={onClose} disabled={busy}>Cancelar</button>
-            <button type="button" className="button outline" disabled={busy || !ready} onClick={() => run(false)}>
+          <div className="dx-dialogo-pie">
+            <button type="button" className="dx-boton" onClick={onClose} disabled={busy}>Cancelar</button>
+            <button type="button" className="dx-boton" disabled={busy || !ready} onClick={() => run(false)}>
               {busy && !preview ? "Calculando…" : "Ver vista previa"}
             </button>
-            <button type="button" className="button primary" disabled={busy || !preview || preview.changed === 0}
+            <button type="button" className="dx-boton principal" disabled={busy || !preview || preview.changed === 0}
               onClick={() => setConfirming(true)}>
               Aplicar cambios
             </button>
           </div>
         )}
       </div>
-    </ActionDialog>
+    </Dialogo>
   );
 }
 
@@ -212,10 +213,10 @@ export function ImportDialog({ open, list, onClose, onApplied }) {
   }
 
   return (
-    <ActionDialog open={open} busy={busy} onClose={onClose} title="Importar precios desde una planilla"
-      description={list ? `Lista ${list.name}. Los productos se reconocen por su código; los precios van sin IVA.` : ""}>
-      <div className="pl-form">
-        <p className="pl-note">
+    <Dialogo ancho abierto={open} ocupado={busy} onCerrar={onClose} titulo="Importar precios desde una planilla"
+      descripcion={list ? `Lista ${list.name}. Los productos se reconocen por su código; los precios van sin IVA.` : ""}>
+      <div className="dx-bloque">
+        <p className="dx-nota">
           En Excel copiá las columnas <strong>Código</strong> y <strong>Precio sin IVA</strong> y pegalas acá, o guardá la hoja como CSV y elegí el archivo.
           Acepta formato argentino (16.500,50).
         </p>
@@ -230,7 +231,7 @@ export function ImportDialog({ open, list, onClose, onApplied }) {
           <input maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ej.: lista nueva del proveedor" />
         </label>
         {text.trim() && (
-          <p className="pl-note" aria-live="polite">
+          <p className="dx-nota" aria-live="polite">
             Se leyeron <strong>{parsed.rows.length}</strong> filas válidas
             {parsed.invalid.length ? ` y ${parsed.invalid.length} con errores` : ""}.
             {tooMany && ` Solo se importan las primeras ${MAX_ROWS}.`}
@@ -243,39 +244,39 @@ export function ImportDialog({ open, list, onClose, onApplied }) {
               ["Código no encontrado", preview.unmatched.length], ["Filas inválidas", preview.invalid.length + parsed.invalid.length],
             ]} />
             {(preview.unmatched.length > 0 || parsed.invalid.length > 0) && (
-              <details className="pl-extra">
+              <details className="dx-plegable">
                 <summary>Ver códigos no encontrados y filas con errores</summary>
-                <p className="pl-note">No encontrados: {preview.unmatched.slice(0, 50).join(", ") || "ninguno"}.</p>
-                <p className="pl-note">Con errores: {[...parsed.invalid, ...preview.invalid].slice(0, 50).join(" · ") || "ninguna"}.</p>
+                <p className="dx-nota">No encontrados: {preview.unmatched.slice(0, 50).join(", ") || "ninguno"}.</p>
+                <p className="dx-nota">Con errores: {[...parsed.invalid, ...preview.invalid].slice(0, 50).join(" · ") || "ninguna"}.</p>
               </details>
             )}
             <ChangesTable rows={preview.sample} currency={list?.currency} />
           </>
         )}
         {confirming ? (
-          <div className="pl-confirm" role="alertdialog" aria-label="Confirmar importación">
+          <div className="vta-confirmar" role="alertdialog" aria-label="Confirmar importación">
             <p><strong>Se van a actualizar {preview.changed} precios de la lista {list.name}.</strong> El cambio queda en el historial.</p>
-            <div className="pl-footer">
-              <button type="button" className="button outline" disabled={busy} onClick={() => setConfirming(false)}>Volver</button>
-              <button type="button" className="button primary" disabled={busy} onClick={() => run(true)}>
+            <div className="dx-dialogo-pie">
+              <button type="button" className="dx-boton" disabled={busy} onClick={() => setConfirming(false)}>Volver</button>
+              <button type="button" className="dx-boton principal" disabled={busy} onClick={() => run(true)}>
                 {busy ? "Importando…" : "Sí, importar"}
               </button>
             </div>
           </div>
         ) : (
-          <div className="pl-footer">
-            <button type="button" className="button outline" onClick={onClose} disabled={busy}>Cancelar</button>
-            <button type="button" className="button outline" disabled={busy || !parsed.rows.length} onClick={() => run(false)}>
+          <div className="dx-dialogo-pie">
+            <button type="button" className="dx-boton" onClick={onClose} disabled={busy}>Cancelar</button>
+            <button type="button" className="dx-boton" disabled={busy || !parsed.rows.length} onClick={() => run(false)}>
               {busy && !preview ? "Revisando…" : "Revisar antes de importar"}
             </button>
-            <button type="button" className="button primary" disabled={busy || !preview || preview.changed === 0}
+            <button type="button" className="dx-boton principal" disabled={busy || !preview || preview.changed === 0}
               onClick={() => setConfirming(true)}>
               Importar
             </button>
           </div>
         )}
       </div>
-    </ActionDialog>
+    </Dialogo>
   );
 }
 
@@ -293,42 +294,35 @@ export function HistoryDialog({ open, list, onClose }) {
   });
   const rows = query.data ?? [];
   const total = Number(rows[0]?.total_count ?? 0);
-  const pages = Math.max(1, Math.ceil(total / 50));
 
   return (
-    <ActionDialog open={open} onClose={onClose} title="Historial de precios"
-      description={list ? `Lista ${list.name}: los cambios más recientes primero.` : ""}>
-      <div className="pl-form">
-        {query.error && <p role="alert" className="error">{friendlyError(query.error)}</p>}
-        {query.isPending && <p className="pl-note">Cargando…</p>}
-        {!query.isPending && !rows.length && <p className="pl-note">Todavía no hay cambios registrados.</p>}
+    <Dialogo ancho abierto={open} onCerrar={onClose} titulo="Historial de precios"
+      descripcion={list ? `Lista ${list.name}: los cambios más recientes primero.` : ""}>
+      <div className="dx-bloque">
+        {query.error && <p role="alert" className="dx-error">{friendlyError(query.error)}</p>}
+        {query.isPending && <p className="dx-nota">Cargando…</p>}
+        {!query.isPending && !rows.length && <p className="dx-nota">Todavía no hay cambios registrados.</p>}
         {rows.length > 0 && (
-          <div className="mod-table-wrap">
-            <table className="mod-table">
-              <thead><tr><th>Fecha</th><th>Producto</th><th className="is-num">Antes</th><th className="is-num">Después</th><th>Origen</th><th>Usuario</th></tr></thead>
+          <div className="dx-tabla-marco">
+            <table className="dx-tabla">
+              <thead><tr><th>Fecha</th><th>Producto</th><th className="num">Antes</th><th className="num">Después</th><th>Origen</th><th>Usuario</th></tr></thead>
               <tbody>
                 {rows.map((row, index) => (
                   <tr key={`${row.changed_at}-${row.item_id}-${index}`}>
-                    <td>{dateEs(row.changed_at)}</td>
-                    <td className="is-name"><strong>{row.item_name}</strong><small>{row.item_code}{row.reason ? ` · ${row.reason}` : ""}</small></td>
-                    <td className="is-num">{money(row.old_net_price, list?.currency)}</td>
-                    <td className="is-num">{money(row.new_net_price, list?.currency)}</td>
-                    <td>{sourceText[row.source] ?? row.source}</td>
-                    <td>{row.changed_by_label}</td>
+                    <td data-titulo="Fecha">{dateEs(row.changed_at)}</td>
+                    <td ><strong>{row.item_name}</strong><small className="dx-sub">{row.item_code}{row.reason ? ` · ${row.reason}` : ""}</small></td>
+                    <td className="num" data-titulo="Antes">{dinero(row.old_net_price, { moneda: list?.currency })}</td>
+                    <td className="num" data-titulo="Después">{dinero(row.new_net_price, { moneda: list?.currency })}</td>
+                    <td data-titulo="Origen">{sourceText[row.source] ?? row.source}</td>
+                    <td data-titulo="Usuario">{row.changed_by_label}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <nav className="mod-pager" aria-label="Paginación del historial">
-          <span className="mod-pager-count">Página {page + 1} de {pages} · {total} cambios</span>
-          <span className="mod-pager-buttons">
-            <button type="button" aria-label="Página anterior" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft size={18} /></button>
-            <button type="button" aria-label="Página siguiente" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}><ChevronRight size={18} /></button>
-          </span>
-        </nav>
+        <Paginas pagina={page} total={total} porPagina={50} onCambiar={setPage} nombre={["cambio", "cambios"]} />
       </div>
-    </ActionDialog>
+    </Dialogo>
   );
 }

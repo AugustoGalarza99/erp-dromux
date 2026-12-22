@@ -4,7 +4,7 @@ import { AlertTriangle, HelpCircle } from "lucide-react";
 export default function ConfirmDeleteDialog({
   open,
   description,
-  title = "¿Seguro que quieres eliminar?",
+  title = "¿Seguro que querés eliminar?",
   busy = false,
   confirmLabel = "Eliminar",
   intent = "danger",

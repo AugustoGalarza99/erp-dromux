@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dromux ERP: muestra de diseño</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
+
+/* =====================================================================
+   1. VARIABLES. Única fuente de valores: en la sesión 1 pasan tal cual a
+   src/compartido/estilos/variables.css
+   ===================================================================== */
+@property --acento { syntax: '<color>'; inherits: true; initial-value: #4338ca; }
+
+:root {
+  /* Texto y superficies */
+  --tinta: #14303d;
+  --tinta-suave: #4b6571;
+  --linea: #dbe6ea;
+  --linea-fuerte: #b9cbd2;
+  --fondo: #f1f5f8;
+  --superficie: #ffffff;
+  --superficie-suave: #f7fafb;
+
+  /* Vidrio: solo capas que flotan (menú, barra superior, diálogos, panel) */
+  --vidrio: rgb(255 255 255 / .66);
+  --vidrio-denso: rgb(255 255 255 / .96); /* donde hay que leer */
+  --vidrio-borde: rgb(255 255 255 / .9);
+  --vidrio-filtro: blur(20px) saturate(1.5);
+
+  /* Estados: siempre con texto o ícono, nunca solo color */
+  --bien: #166534;      --bien-suave: #e9f7ee;
+  --atencion: #92400e;  --atencion-suave: #fff3e0;
+  --urgente: #a61b1b;   --urgente-suave: #fdeeee;
+
+  /* Letra */
+  --letra-titulo: 'Manrope', system-ui, sans-serif;
+  --letra-texto: 'DM Sans', system-ui, sans-serif;
+  --t-chico: 12px;
+  --t-base: 14px;
+  --t-medio: 16px;
+  --t-grande: 20px;
+  --t-titulo: 28px;
+
+  /* Espacios (múltiplos de 4) */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px;
+
+  /* Radios */
+  --r-control: 11px;
+  --r-tarjeta: 18px;
+  --r-panel: 24px;
+  --r-pildora: 999px;
+
+  /* Sombras: tres niveles y ninguna más */
+  --sombra-1: 0 1px 2px rgb(20 48 61 / .05), 0 4px 14px rgb(20 48 61 / .05);
+  --sombra-2: 0 2px 4px rgb(20 48 61 / .05), 0 14px 34px rgb(20 48 61 / .1);
+  --sombra-3: 0 28px 80px rgb(20 48 61 / .26);
+
+  /* Movimiento */
+  --rapido: 140ms;
+  --normal: 220ms;
+  --pausado: 320ms;
+  --curva: cubic-bezier(.22, .8, .3, 1);
+
+  --acento: #4338ca;
+}
+
+/* Color por módulo (D-005) */
+[data-modulo="inicio"]     { --acento: #4338ca; }
+[data-modulo="stock"]      { --acento: #1d4ed8; }
+[data-modulo="produccion"] { --acento: #b45309; }
+[data-modulo="ventas"]     { --acento: #15803d; }
+[data-modulo="compras"]    { --acento: #6d28d9; }
+[data-modulo="finanzas"]   { --acento: #0f766e; }
+[data-modulo="reportes"]   { --acento: #4a6078; }
+[data-modulo="ajustes"]    { --acento: #334155; }
+
+/* =====================================================================
+   2. BASE
+   ===================================================================== */
+* { box-sizing: border-box; }
+body {
+  --acento-suave: color-mix(in srgb, var(--acento) 9%, white);
+  --acento-medio: color-mix(in srgb, var(--acento) 26%, white);
+  margin: 0;
+  min-height: 100vh;
+  color: var(--tinta);
+  background: var(--fondo);
+  font: 400 var(--t-base)/1.5 var(--letra-texto);
+  transition: --acento var(--pausado) var(--curva);
+}
+/* Luz de fondo con el color del módulo: es lo que el vidrio deja ver. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(760px 520px at 8% -6%, color-mix(in srgb, var(--acento) 24%, transparent), transparent 70%),
+    radial-gradient(820px 560px at 100% 0%, rgb(34 169 157 / .15), transparent 68%),
+    radial-gradient(700px 600px at 0% 100%, rgb(34 169 157 / .13), transparent 70%);
+}
+h1, h2, h3, p, dl, dd, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--letra-titulo); letter-spacing: -.02em; line-height: 1.2; text-wrap: balance; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.vidrio {
+  background: var(--vidrio);
+  border: 1px solid var(--vidrio-borde);
+  box-shadow: var(--sombra-2);
+  -webkit-backdrop-filter: var(--vidrio-filtro);
+  backdrop-filter: var(--vidrio-filtro);
+}
+
+/* =====================================================================
+   3. MARCO
+   ===================================================================== */
+.marco { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: var(--e5); max-width: 1560px; margin: 0 auto; padding: var(--e4); }
+
+.menu { position: sticky; top: var(--e4); display: flex; flex-direction: column; gap: var(--e3); height: calc(100vh - 32px); padding: var(--e4) var(--e3); border-radius: var(--r-panel); }
+.marca { display: flex; align-items: center; gap: 10px; padding: 2px var(--e2) var(--e2); font: 800 16px var(--letra-titulo); letter-spacing: .03em; }
+.marca-signo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: linear-gradient(145deg, #2fc0b2, #15857b); color: #fff; font-size: 20px; box-shadow: 0 6px 16px rgb(34 169 157 / .35); }
+.empresa { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 var(--e3); border: 1px solid var(--linea); border-radius: 14px; background: rgb(255 255 255 / .7); text-align: left; font-weight: 600; }
+.empresa span { flex: 1; }
+.menu nav { flex: 1; min-height: 0; overflow-y: auto; }
+.menu li + li { margin-top: 2px; }
+.menu-boton { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 var(--e3); border: 0; border-radius: 13px; background: none; color: var(--tinta-suave); font-weight: 600; text-align: left; transition: background var(--rapido), color var(--rapido); }
+.menu-boton:hover { background: rgb(255 255 255 / .75); color: var(--tinta); }
+.menu-boton svg { color: color-mix(in srgb, var(--acento) 78%, #6d858f); }
+.menu-boton[aria-current] { background: var(--superficie); color: var(--acento); box-shadow: var(--sombra-1); }
+.menu-boton span { flex: 1; }
+.menu-boton b { min-width: 22px; padding: 1px 7px; border-radius: var(--r-pildora); background: var(--urgente-suave); color: var(--urgente); font-size: 12px; text-align: center; }
+
+.cuerpo { min-width: 0; padding-bottom: var(--e7); }
+.cabecera { display: flex; align-items: center; gap: var(--e3); min-height: 60px; }
+.cabecera h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-titulo); font-weight: 800; }
+.buscador { display: flex; align-items: center; gap: 9px; width: 250px; min-height: 44px; padding: 0 14px; border-radius: var(--r-pildora); color: var(--tinta-suave); text-align: left; box-shadow: var(--sombra-1); }
+.buscador span { flex: 1; }
+.buscador kbd { font: 600 12px var(--letra-texto); }
+.redondo { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--tinta-suave); box-shadow: var(--sombra-1); transition: color var(--rapido), transform var(--rapido); }
+.redondo:hover { color: var(--acento); transform: translateY(-1px); }
+.redondo i { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border: 2px solid #fff; border-radius: 50%; background: var(--urgente); }
+.abrir-menu { display: none; }
+
+/* Pestañas: una sola navegación entre pantallas del módulo */
+.pestanas { position: sticky; top: var(--e2); z-index: 5; display: flex; width: fit-content; max-width: 100%; margin-top: var(--e3); padding: 5px; border-radius: 16px; overflow-x: auto; scrollbar-width: none; }
+.pestanas::-webkit-scrollbar { display: none; }
+.pestana { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--e4); border: 0; border-radius: 12px; background: none; color: var(--tinta-suave); font-weight: 600; white-space: nowrap; transition: color var(--normal); }
+.pestana:hover { color: var(--tinta); }
+.pestana[aria-selected="true"] { color: #fff; }
+.pestana:focus-visible { outline-offset: -3px; }
+.pestana-marca { position: absolute; top: 5px; left: 0; height: 40px; width: 100px; border-radius: 12px; background: var(--acento); box-shadow: 0 6px 16px color-mix(in srgb, var(--acento) 32%, transparent); transform-origin: left; transition: transform var(--pausado) var(--curva), width var(--pausado) var(--curva); }
+
+.proposito { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 44px; margin: var(--e4) 0; }
+.proposito p { max-width: 68ch; color: var(--tinta-suave); font-size: var(--t-medio); }
+
+/* =====================================================================
+   4. PIEZAS
+   ===================================================================== */
+.boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); background: var(--superficie); font-weight: 600; transition: transform var(--rapido), box-shadow var(--rapido), border-color var(--rapido), filter var(--rapido); }
+.boton:hover { border-color: var(--acento); color: var(--acento); }
+.boton:active { transform: scale(.98); }
+.boton.principal { border-color: transparent; background: linear-gradient(180deg, var(--acento), color-mix(in srgb, var(--acento) 88%, black)); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--acento) 28%, transparent), inset 0 1px 0 rgb(255 255 255 / .22); }
+.boton.principal:hover { color: #fff; filter: brightness(.93); }
+.boton.texto { min-height: 40px; padding: 0 10px; border-color: transparent; background: none; color: var(--acento); }
+.boton.texto:hover { background: var(--acento-suave); }
+
+.tarjeta { min-width: 0; padding: var(--e5); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); background: var(--superficie); box-shadow: var(--sombra-1); }
+.tarjeta-titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 40px; margin-bottom: var(--e2); }
+.tarjeta h2 { font-size: var(--t-medio); font-weight: 700; }
+
+.insignia { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-pildora); background: #edf2f4; color: var(--tinta-suave); font-size: var(--t-chico); font-weight: 700; white-space: nowrap; }
+.insignia::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.insignia.bien { background: var(--bien-suave); color: var(--bien); }
+.insignia.atencion { background: var(--atencion-suave); color: var(--atencion); }
+.insignia.urgente { background: var(--urgente-suave); color: var(--urgente); }
+
+/* Tira de datos: una sola superficie dividida, no cuatro tarjetas sueltas */
+.datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); padding: var(--e4) 0; }
+.datos > div { padding: var(--e1) var(--e5); }
+.datos > div + div { border-left: 1px solid var(--linea); }
+.datos dt { color: var(--tinta-suave); }
+.datos dd { font: 700 26px/1.25 var(--letra-titulo); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.datos .es-urgente dd { color: var(--urgente); }
+
+.columnas { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--e4); align-items: start; margin-top: var(--e4); }
+
+/* Lista de pendientes y filas */
+.fila { display: flex; align-items: center; gap: var(--e3); width: 100%; min-height: 60px; padding: var(--e2) var(--e3); border: 0; border-radius: 13px; background: none; text-align: left; transition: background var(--rapido); }
+.fila + .fila, li + li > .fila { margin-top: 2px; }
+.fila:hover { background: var(--acento-suave); }
+.fila-icono { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--acento-suave); color: var(--acento); }
+.fila-icono.urgente { background: var(--urgente-suave); color: var(--urgente); }
+.fila-icono.atencion { background: var(--atencion-suave); color: var(--atencion); }
+.fila-texto { flex: 1; min-width: 0; }
+.fila-texto strong { display: block; font-weight: 600; }
+.fila-texto small { color: var(--tinta-suave); font-size: 13px; }
+.fila-accion { color: var(--acento); font-weight: 600; white-space: nowrap; }
+
+/* Lista + detalle */
+.trabajo { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: var(--e4); align-items: start; }
+.lista { padding: var(--e3); }
+.filtro { display: flex; align-items: center; gap: 8px; min-height: 42px; margin-bottom: var(--e2); padding: 0 var(--e3); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); color: var(--tinta-suave); }
+.filtro:focus-within { border-color: var(--acento); outline: 3px solid var(--acento-medio); }
+.filtro input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--tinta); }
+.lista .fila[aria-pressed="true"] { background: var(--acento-suave); box-shadow: inset 0 0 0 1.5px var(--acento); }
+.lista .fila { flex-wrap: wrap; gap: 4px 8px; }
+
+.detalle-cabeza { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e3); }
+.detalle-cabeza h2 { font-size: var(--t-grande); }
+.detalle-cabeza p { color: var(--tinta-suave); }
+
+/* Pasos: dónde está y qué sigue */
+.pasos { display: grid; grid-template-columns: repeat(4, 1fr); margin: var(--e5) 0; }
+.paso { position: relative; display: grid; justify-items: center; gap: 6px; color: var(--tinta-suave); font-size: 13px; text-align: center; }
+.paso::before { content: ""; position: absolute; top: 15px; right: 50%; width: 100%; height: 3px; background: var(--linea); }
+.paso:first-child::before { display: none; }
+.paso span { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--linea-fuerte); border-radius: 50%; background: var(--superficie); font-weight: 700; }
+.paso.hecho::before, .paso.actual::before { background: var(--acento); }
+.paso.hecho span { border-color: var(--acento); background: var(--acento); color: #fff; }
+.paso.actual { color: var(--acento); font-weight: 700; }
+.paso.actual span { border-color: var(--acento); box-shadow: 0 0 0 5px var(--acento-medio); }
+
+.siguiente { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e4) var(--e5); border-radius: 16px; background: linear-gradient(100deg, var(--acento-suave), color-mix(in srgb, var(--acento) 4%, white)); }
+.siguiente p { color: var(--tinta-suave); }
+
+.tabla-marco { margin-top: var(--e4); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { padding: 10px var(--e3); color: var(--tinta-suave); font-size: 13px; font-weight: 600; text-align: left; border-bottom: 1px solid var(--linea-fuerte); }
+td { padding: 12px var(--e3); border-bottom: 1px solid var(--linea); }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr { transition: background var(--rapido); }
+tbody tr:hover { background: var(--superficie-suave); }
+.num { text-align: right; white-space: nowrap; }
+td.falta { color: var(--urgente); font-weight: 700; }
+
+/* Vista de pantallas todavía no maquetadas en la muestra */
+.ficha { max-width: 760px; }
+.ficha dl { display: grid; grid-template-columns: 150px 1fr; gap: var(--e3) var(--e4); margin-top: var(--e4); }
+.ficha dt { color: var(--tinta-suave); }
+
+/* Panel de ayuda */
+.panel { position: fixed; top: var(--e4); right: var(--e4); bottom: var(--e4); z-index: 30; width: min(380px, calc(100vw - 32px)); padding: var(--e5); border-radius: var(--r-panel); background: var(--vidrio-denso); box-shadow: var(--sombra-3); overflow-y: auto; visibility: hidden; transform: translateX(110%); transition: transform var(--normal) var(--curva), visibility 0s var(--normal); }
+.panel.abierto { visibility: visible; transform: none; transition-delay: 0s; }
+.panel-cabeza { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--e4); }
+.panel h2 { font-size: var(--t-grande); }
+.panel ol { display: grid; gap: var(--e3); counter-reset: n; }
+.panel ol li { display: grid; grid-template-columns: 30px 1fr; counter-increment: n; }
+.panel ol li::before { content: counter(n) "."; color: var(--acento); font-weight: 700; }
+
+/* =====================================================================
+   5. MOVIMIENTO
+   ===================================================================== */
+@keyframes entrar { from { opacity: 0; transform: translateY(10px); } }
+@keyframes brillo { to { background-position: -200% 0; } }
+.entrar > * { animation: entrar var(--pausado) var(--curva) backwards; }
+.entrar > :nth-child(2) { animation-delay: 50ms; }
+.entrar > :nth-child(3) { animation-delay: 100ms; }
+.entrar > :nth-child(n + 4) { animation-delay: 150ms; }
+.esqueleto { height: 76px; border-radius: var(--r-tarjeta); background: linear-gradient(90deg, #e6edf0 30%, #f6f9fa 50%, #e6edf0 70%) 0 0 / 200% 100%; animation: brillo 1.2s linear infinite; }
+.esqueleto.alto { height: 280px; margin-top: var(--e4); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .vidrio { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* =====================================================================
+   6. TAMAÑOS: solo tres cortes en todo el sistema (1100, 820 y 560)
+   ===================================================================== */
+@media (max-width: 1100px) {
+  .buscador { width: 44px; padding: 0; justify-content: center; }
+  .buscador span, .buscador kbd { display: none; }
+  .columnas { grid-template-columns: minmax(0, 1fr); }
+  .trabajo { grid-template-columns: 230px minmax(0, 1fr); }
+  .lista .fila-texto { flex-basis: 100%; }
+  th, td { padding-inline: 6px; }
+}
+@media (max-width: 820px) {
+  .marco { grid-template-columns: minmax(0, 1fr); padding: var(--e3); }
+  .menu { position: fixed; top: var(--e3); bottom: var(--e3); left: var(--e3); z-index: 20; width: 262px; height: auto; background: var(--vidrio-denso); visibility: hidden; transform: translateX(-110%); transition: transform var(--normal) var(--curva), visibility 0s var(--normal); }
+  .menu.abierto { visibility: visible; transform: none; transition-delay: 0s; }
+  .abrir-menu { display: grid; }
+  .trabajo { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  :root { --t-titulo: 22px; --e5: 16px; }
+  .datos { grid-template-columns: 1fr 1fr; row-gap: var(--e4); }
+  .datos > div:nth-child(odd) { border-left: 0; }
+  .proposito .boton, .siguiente .boton { width: 100%; }
+  .paso { font-size: 12px; }
+  .ficha dl { grid-template-columns: 1fr; gap: 2px; }
+  .ficha dd { margin-bottom: var(--e3); }
+  .fila-accion, .cuenta { display: none; }
+  .cabecera { gap: var(--e2); }
+  /* Tablas: cada fila pasa a ser una tarjeta con sus etiquetas */
+  thead { position: absolute; clip-path: inset(50%); }
+  table, tbody, tr, td { display: block; }
+  tr { padding: var(--e2) 0; border-bottom: 1px solid var(--linea); }
+  td, td.num { display: flex; justify-content: space-between; gap: var(--e3); padding: 4px 0; border: 0; text-align: right; }
+  td::before { content: attr(data-titulo); color: var(--tinta-suave); }
+  td:first-child { font-weight: 600; }
+  td:first-child::before { display: none; }
+}
+</style>
+</head>
+<body data-modulo="produccion">
+<div class="marco">
+  <aside class="menu vidrio" id="menu">
+    <div class="marca"><span class="marca-signo">D</span> DROMUX</div>
+    <button class="empresa" type="button"><span>Empresa de ejemplo</span><svg width="16" height="16"><use href="#i-abajo"/></svg></button>
+    <nav aria-label="Menú principal"><ul id="modulos"></ul></nav>
+  </aside>
+
+  <div class="cuerpo">
+    <header class="cabecera">
+      <button class="redondo vidrio abrir-menu" type="button" id="abrir-menu" aria-label="Abrir menú"><svg width="20" height="20"><use href="#i-menu"/></svg></button>
+      <h1 id="titulo"></h1>
+      <button class="buscador vidrio" type="button" aria-label="Buscar en todo el sistema"><svg width="18" height="18"><use href="#i-buscar"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></button>
+      <button class="redondo vidrio" type="button" id="ayuda" aria-label="Ayuda de esta pantalla" aria-expanded="false"><svg width="20" height="20"><use href="#i-ayuda"/></svg></button>
+      <button class="redondo vidrio" type="button" aria-label="Avisos: hay nuevos"><svg width="20" height="20"><use href="#i-campana"/></svg><i></i></button>
+      <button class="redondo vidrio cuenta" type="button" aria-label="Mi cuenta"><b>A</b></button>
+    </header>
+    <div class="pestanas vidrio" role="tablist" id="pestanas"></div>
+    <main id="contenido" tabindex="-1"></main>
+  </div>
+</div>
+
+<aside class="panel vidrio" id="panel" aria-label="Ayuda">
+  <div class="panel-cabeza"><h2 id="panel-titulo"></h2><button class="boton texto" type="button" id="cerrar-panel">Cerrar</button></div>
+  <ol id="panel-pasos"></ol>
+</aside>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g>
+      <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></symbol>
+      <symbol id="i-stock" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+      <symbol id="i-produccion" viewBox="0 0 24 24"><path d="M3 21V9l6 4V9l6 4V4h5v17zM8 17h1M13 17h1"/></symbol>
+      <symbol id="i-ventas" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/></symbol>
+      <symbol id="i-compras" viewBox="0 0 24 24"><path d="M2 4h3l2.6 11h11L21 7H6M9 20h.01M17 20h.01"/></symbol>
+      <symbol id="i-finanzas" viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4v4M16 13.5h.01"/></symbol>
+      <symbol id="i-reportes" viewBox="0 0 24 24"><path d="M4 4v16h16M9 16v-4M13 16V8M17 16v-6"/></symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></symbol>
+      <symbol id="i-buscar" viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4"/></symbol>
+      <symbol id="i-ayuda" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18h.01"/></symbol>
+      <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20h4"/></symbol>
+      <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="i-reloj" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2"/></symbol>
+      <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19zM12 10v4M12 17h.01"/></symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    </g>
+  </defs>
+</svg>
+
+<script>
+/* Mapa único: nombre, para qué sirve, qué reemplaza y qué contiene cada pantalla. */
+const MODULOS = {
+  inicio: { nombre: 'Inicio', pantallas: [
+    { nombre: 'Inicio', para: 'Lo que necesita tu decisión hoy.', vista: 'inicio' }] },
+  produccion: { nombre: 'Producción', avisos: 1, pantallas: [
+    { nombre: 'Resumen', para: 'Cómo viene la fábrica hoy.', vista: 'resumen', accion: 'Nueva orden' },
+    { nombre: 'Órdenes', para: 'Cada trabajo de fabricación: en qué paso está y qué sigue.', vista: 'ordenes', accion: 'Nueva orden',
+      ayuda: ['Creá la orden: elegí el producto y la cantidad. Todavía no se descuenta stock.', 'Entregá los materiales. En ese momento se descuentan del depósito.', 'Al terminar, indicá cuánto se obtuvo de verdad. Eso entra al stock.', 'Si el producto se reparte en envases, usá Envasar.'] },
+    { nombre: 'Planificar', para: 'Prepará qué vas a fabricar y comprobá si alcanza el stock.', antes: 'Planificación y ¿Alcanza el stock para fabricar?', tiene: 'Dos vistas en una misma pantalla: «Planes» y «¿Me alcanza?». Un plan se convierte en orden con un botón.' },
+    { nombre: 'Faltantes', para: 'Qué se está por acabar y si conviene comprarlo o fabricarlo.', antes: 'Pronóstico y reposición', tiene: 'Lista única de faltantes, lo urgente primero, con el botón «Comprar» o «Fabricar» en cada fila.' },
+    { nombre: 'Fórmulas', para: 'Qué materiales lleva cada producto y en qué cantidad.', tiene: 'Lista de fórmulas a la izquierda y la elegida a la derecha, con sus procesos.' },
+    { nombre: 'Envasado', para: 'Repartí lo fabricado en sus presentaciones.', antes: 'Envasado y Envases y presentaciones', tiene: 'Dos vistas: «Envasar» y «Tipos de envase».' }] },
+  stock: { nombre: 'Stock', pantallas: [
+    { nombre: 'Resumen', para: 'Qué falta y qué se movió hoy.', tiene: 'Una tira con cuatro datos, los últimos movimientos y los últimos remitos.' },
+    { nombre: 'Stock actual', para: 'Cuánto hay de cada cosa y en qué depósito.', antes: 'Stock por depósito', tiene: 'Existencias con filtro por depósito y el botón «Registrar entrada o salida».' },
+    { nombre: 'Materiales y productos', para: 'El catálogo: todo lo que comprás, fabricás y vendés.', antes: 'Todos los ítems, Materias primas y Productos', tiene: 'Una sola lista con filtros por tipo, en lugar de tres entradas en el menú.' },
+    { nombre: 'Movimientos', para: 'El historial de cada entrada y salida.', tiene: 'Quién, cuándo, cuánto y el saldo que quedó.' },
+    { nombre: 'Remitos', para: 'Entregas de mercadería con su comprobante.', antes: 'Remitos de entrega', tiene: 'Lista de remitos y el armado de uno nuevo.' }] },
+  ventas: { nombre: 'Ventas', pantallas: [
+    { nombre: 'Resumen', para: 'Cómo vienen las ventas del mes.', tiene: 'Vendido en 30 días y precios para revisar.' },
+    { nombre: 'Presupuestos', para: 'Armá una cotización y enviala en PDF.', tiene: 'Lista de presupuestos y su editor.' },
+    { nombre: 'Ventas', para: 'Registrá una venta y consultá las anteriores.', antes: 'Registrar venta', tiene: 'Historial de ventas y el botón «Nueva venta».' },
+    { nombre: 'Clientes', para: 'Los datos de cada cliente.', tiene: 'Una ficha por cliente.' },
+    { nombre: 'Precios', para: 'Cuánto cobrás cada producto en cada lista.', antes: 'Listas de precios', tiene: 'Listas, actualización masiva y simulador.' }] },
+  compras: { nombre: 'Compras', avisos: 2, pantallas: [
+    { nombre: 'Resumen', para: 'Qué esperás recibir y qué hay que responder.', tiene: 'Pedidos por responder y mercadería por recibir.' },
+    { nombre: 'Pedidos del equipo', para: 'Lo que tu gente pide que se compre.', antes: 'Pedidos internos', tiene: 'Cada pedido se convierte en compra o se rechaza con un motivo.' },
+    { nombre: 'Órdenes de compra', para: 'Lo que le pediste a cada proveedor y lo que ya llegó.', tiene: 'Lista, detalle y el botón «Recibir mercadería».' },
+    { nombre: 'Proveedores', para: 'Quién te vende cada material y a qué precio.', tiene: 'Ficha del proveedor y comparación de precios.' },
+    { nombre: 'Deudas y pagos', para: 'Lo que le debés a cada proveedor y lo que ya pagaste.', antes: 'Compras y cuentas', tiene: 'Saldos por proveedor, órdenes de pago y compras por período.' }] },
+  finanzas: { nombre: 'Finanzas', pantallas: [
+    { nombre: 'Cobros a clientes', para: 'Quién te debe y cuánto. Registrá sus pagos.', antes: 'Cuentas por cobrar', tiene: 'Ventas con saldo y el registro de cobros.' },
+    { nombre: 'Caja y bancos', para: 'Cuánta plata hay en cada cuenta y cómo se movió.', antes: 'Tesorería', tiene: 'Cuentas, movimientos y registro de ingresos y egresos.' },
+    { nombre: 'Rentabilidad', para: 'Cuánto ganás con cada producto y cada venta.', antes: 'Rentabilidad y precios', tiene: 'Solo para el administrador.' }] },
+  reportes: { nombre: 'Reportes', pantallas: [
+    { nombre: 'Por período', para: 'Ventas, compras y producción entre dos fechas.', antes: 'Resumen por período', tiene: 'Totales del rango que elijas.' },
+    { nombre: 'Producción', para: 'Cuánto se fabricó por mes o por semana.', antes: 'Producción › Estadística de producción', tiene: 'Gráfico y tabla por producto.' }] },
+  ajustes: { nombre: 'Ajustes', pantallas: [
+    { nombre: 'Usuarios', para: 'Quién entra al sistema y con qué rol.', tiene: 'Personas de la empresa.' },
+    { nombre: 'Roles y permisos', para: 'Qué puede ver y hacer cada rol.', tiene: 'Permisos por pantalla.' },
+    { nombre: 'Listas básicas', para: 'Depósitos, unidades y categorías que usa todo el sistema.', antes: 'Depósitos, Unidades y Categorías', tiene: 'Tres vistas en una misma pantalla.' },
+    { nombre: 'Documentos', para: 'Cómo se ven tus PDF: logo, códigos y controles.', antes: 'Documentos de producción', tiene: 'Vista previa y opciones.' },
+    { nombre: 'Archivados', para: 'Lo que retiraste de las listas. Desde acá se recupera.', tiene: 'Registros archivados por tipo.' }] },
+};
+const ORDEN = ['inicio', 'produccion', 'stock', 'ventas', 'compras', 'finanzas', 'reportes', 'ajustes'];
+const PASOS = ['En cola', 'Materiales', 'Fabricación', 'Terminada'];
+const ORDENES = [
+  { id: 24, producto: 'Mesa plegable 120', cant: '40 unidades', fecha: '18/12', atraso: true, paso: 1, tit: 'Entregá los materiales', txt: 'Faltan 2 de 4 materiales. Al entregarlos se descuentan del stock.', boton: 'Entregar materiales',
+    mat: [['Caño estructural 30 mm', '160 m', '160 m', 'Entregado'], ['Tablero 120 × 60', '40 u', '40 u', 'Entregado'], ['Bisagra reforzada', '80 u', '0 u', 'Por entregar'], ['Tornillo 6 × 40', '320 u', '140 u', 'Falta stock']] },
+  { id: 25, producto: 'Jabón líquido neutro', cant: '600 L', fecha: '23/12', paso: 2, tit: 'Terminá la fabricación', txt: 'Todos los materiales están entregados. Indicá cuánto se obtuvo.', boton: 'Terminar fabricación',
+    mat: [['Base concentrada', '90 kg', '90 kg', 'Entregado'], ['Fragancia', '4,5 L', '4,5 L', 'Entregado'], ['Espesante', '12 kg', '12 kg', 'Entregado']] },
+  { id: 26, producto: 'Bolsa tejida grande', cant: '1.200 unidades', fecha: '29/12', paso: 0, tit: 'Iniciá la orden', txt: 'Hay stock para todos los materiales.', boton: 'Iniciar',
+    mat: [['Tela cruda', '900 m', '0 m', 'Por entregar'], ['Hilo reforzado', '14 kg', '0 kg', 'Por entregar']] },
+  { id: 23, producto: 'Soporte metálico S2', cant: '75 unidades', fecha: '15/12', paso: 3, tit: 'La orden está terminada', txt: 'Se obtuvieron 74 de 75 unidades y ya están en el stock.', boton: 'Ver en stock',
+    mat: [['Chapa 2 mm', '38 m²', '38,5 m²', 'Entregado'], ['Bulón M8', '300 u', '300 u', 'Entregado']] },
+];
+const $ = (id) => document.getElementById(id);
+const icono = (n, t = 20) => `<svg width="${t}" height="${t}"><use href="#i-${n}"/></svg>`;
+const estado = (o) => o.paso === 3 ? '<span class="insignia bien">Terminada</span>' : o.atraso ? '<span class="insignia urgente">Atrasada</span>' : `<span class="insignia">${PASOS[o.paso]}</span>`;
+let modulo = 'produccion', pantalla = 1, orden = 24;
+const vistos = new Set();
+
+const fila = (ico, nivel, t, s, accion, m, p) => `<li><button class="fila" type="button" data-ir="${m},${p}"><span class="fila-icono ${nivel}">${icono(ico)}</span><span class="fila-texto"><strong>${t}</strong><small>${s}</small></span><span class="fila-accion">${accion}</span></button></li>`;
+
+const VISTAS = {
+  inicio: () => `
+    <section class="tarjeta"><div class="tarjeta-titulo"><h2>Para resolver</h2><span class="insignia urgente">2 urgentes</span></div><ul>
+      ${fila('reloj', 'urgente', '1 orden de fabricación atrasada', 'Mesa plegable 120, prevista para el 18/12', 'Ver orden', 'produccion', 1)}
+      ${fila('alerta', 'urgente', '3 materiales no llegan a la próxima compra', 'Tornillo 6 × 40, Fragancia e Hilo reforzado', 'Ver faltantes', 'produccion', 3)}
+      ${fila('compras', 'atencion', '2 pedidos del equipo sin responder', 'El más antiguo es de ayer', 'Responder', 'compras', 1)}
+      ${fila('finanzas', 'atencion', '4 clientes con saldo vencido', 'Suman $ 1.284.500,00', 'Ver cobros', 'finanzas', 0)}
+    </ul></section>
+    <dl class="tarjeta datos" style="margin-top:16px">
+      <div><dt>Vendido en 30 días</dt><dd>$ 8.412.900</dd></div><div><dt>Por cobrar</dt><dd>$ 2.930.000</dd></div><div><dt>En caja y bancos</dt><dd>$ 5.107.350</dd></div>
+    </dl>
+    <section class="tarjeta" style="margin-top:16px"><div class="tarjeta-titulo"><h2>Empezar algo</h2></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="boton">Nueva orden</button><button class="boton">Nueva venta</button><button class="boton">Nuevo remito</button><button class="boton">Entrada de stock</button></div></section>`,
+  resumen: () => `
+    <dl class="tarjeta datos"><div><dt>En fabricación</dt><dd>2</dd></div><div><dt>En cola</dt><dd>1</dd></div><div class="es-urgente"><dt>Atrasadas</dt><dd>1</dd></div><div><dt>Planes sin iniciar</dt><dd>3</dd></div></dl>
+    <div class="columnas">
+      <section class="tarjeta"><div class="tarjeta-titulo"><h2>Próximas entregas</h2><button class="boton texto" data-ir="produccion,1">Ver órdenes</button></div><ul>
+        ${ORDENES.slice(0, 3).map((o) => `<li><button class="fila" type="button" data-orden="${o.id}"><span class="fila-texto"><strong>${o.producto}</strong><small>${o.cant}, para el ${o.fecha}</small></span>${estado(o)}</button></li>`).join('')}</ul></section>
+      <section class="tarjeta"><div class="tarjeta-titulo"><h2>Se están por acabar</h2><button class="boton texto" data-ir="produccion,3">Ver faltantes</button></div><ul>
+        ${[['Tornillo 6 × 40', 'Alcanza para 2 días', 'urgente', 'Comprar'], ['Fragancia', 'Alcanza para 4 días', 'urgente', 'Comprar'], ['Base concentrada', 'Alcanza para 9 días', 'atencion', 'Fabricar']].map(([a, b, c, d]) => `<li><button class="fila" type="button" data-ir="produccion,3"><span class="fila-texto"><strong>${a}</strong><small>${b}</small></span><span class="insignia ${c}">${d}</span></button></li>`).join('')}</ul></section>
+    </div>`,
+  ordenes: () => `<div class="trabajo">
+      <section class="tarjeta lista" aria-label="Lista de órdenes"><label class="filtro">${icono('buscar', 17)}<span class="solo-lector">Buscar orden</span><input id="buscar-orden" placeholder="Buscar por número o producto"></label><div id="lista-ordenes"></div></section>
+      <section class="tarjeta" id="detalle" aria-live="polite"></section></div>`,
+};
+
+function pintarLista(texto = '') {
+  const t = texto.toLowerCase();
+  const filas = ORDENES.filter((o) => `${o.id} ${o.producto}`.toLowerCase().includes(t));
+  $('lista-ordenes').innerHTML = filas.map((o) => `<button class="fila" type="button" data-orden="${o.id}" aria-pressed="${o.id === orden}"><span class="fila-texto"><strong>${o.producto}</strong><small>N.º ${o.id}, para el ${o.fecha}</small></span>${estado(o)}</button>`).join('')
+    || '<p style="padding:12px">No hay órdenes con ese nombre. Probá con otro número o producto.</p>';
+}
+function pintarDetalle() {
+  const o = ORDENES.find((x) => x.id === orden), d = $('detalle');
+  const clase = { 'Entregado': 'bien', 'Falta stock': 'urgente', 'Por entregar': 'atencion' };
+  d.classList.remove('entrar'); void d.offsetWidth; d.classList.add('entrar');
+  d.innerHTML = `<div class="detalle-cabeza"><div><h2>${o.producto}</h2><p>Orden N.º ${o.id}, ${o.cant}, para el ${o.fecha}</p></div><button class="boton" type="button">Más acciones ${icono('abajo', 16)}</button></div>
+    <ol class="pasos">${PASOS.map((p, i) => `<li class="paso ${i < o.paso || o.paso === 3 ? 'hecho' : i === o.paso ? 'actual' : ''}"${i === o.paso ? ' aria-current="step"' : ''}><span>${i < o.paso || o.paso === 3 ? '✓' : i + 1}</span>${p}</li>`).join('')}</ol>
+    <div class="siguiente"><div><h3>${o.tit}</h3><p>${o.txt}</p></div><button class="boton principal" type="button">${o.boton}</button></div>
+    <div class="tabla-marco"><table><thead><tr><th>Material</th><th class="num">Previsto</th><th class="num">Entregado</th><th>Estado</th></tr></thead><tbody>
+    ${o.mat.map(([n, a, b, e]) => `<tr><td>${n}</td><td class="num" data-titulo="Previsto">${a}</td><td class="num ${e === 'Falta stock' ? 'falta' : ''}" data-titulo="Entregado">${b}</td><td data-titulo="Estado"><span class="insignia ${clase[e]}">${e}</span></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function moverMarca(sinAnimar) {
+  const act = $('pestanas').querySelector('[aria-selected="true"]'), m = $('pestanas').querySelector('.pestana-marca');
+  if (!act || !m) return;
+  m.style.transition = sinAnimar === true ? 'none' : '';
+  m.style.width = act.offsetWidth + 'px';
+  m.style.transform = `translateX(${act.offsetLeft}px)`;
+  act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function mostrar() {
+  const p = MODULOS[modulo].pantallas[pantalla], c = $('contenido');
+  const cuerpo = p.vista ? VISTAS[p.vista]() : `<section class="tarjeta ficha"><h2>Qué vas a encontrar en «${p.nombre}»</h2><dl><dt>Contenido</dt><dd>${p.tiene}</dd>${p.antes ? `<dt>Hoy se llama</dt><dd>${p.antes}</dd>` : ''}</dl></section>`;
+  c.innerHTML = `<div class="entrar"><div class="proposito"><p>${p.para}</p>${p.accion ? `<button class="boton principal" type="button">${icono('mas', 18)}${p.accion}</button>` : ''}</div>${cuerpo}</div>`;
+  if (p.vista === 'ordenes') { pintarLista(); pintarDetalle(); $('buscar-orden').oninput = (e) => pintarLista(e.target.value); }
+  $('panel-titulo').textContent = p.nombre;
+  $('panel-pasos').innerHTML = (p.ayuda || [p.para, p.tiene || 'Tocá cualquier fila para ir directo a resolverla.']).map((x) => `<li><span>${x}</span></li>`).join('');
+}
+let espera;
+function ir(m, p) {
+  const cambia = m !== modulo || !$('pestanas').children.length;
+  modulo = m; pantalla = p;
+  document.body.dataset.modulo = m;
+  $('titulo').textContent = m === 'inicio' ? 'Buen día, Ana' : MODULOS[m].nombre;
+  $('modulos').innerHTML = ORDEN.map((k) => `<li data-modulo="${k}"><button class="menu-boton" type="button" data-ir="${k},0"${k === m ? ' aria-current="true"' : ''}>${icono(k)}<span>${MODULOS[k].nombre}</span>${MODULOS[k].avisos ? `<b aria-label="${MODULOS[k].avisos} pendientes">${MODULOS[k].avisos}</b>` : ''}</button></li>`).join('');
+  const ps = MODULOS[m].pantallas;
+  $('pestanas').hidden = ps.length < 2;
+  $('pestanas').style.display = ps.length < 2 ? 'none' : '';
+  if (cambia) $('pestanas').innerHTML = '<span class="pestana-marca"></span>' + ps.map((x, i) => `<button class="pestana" type="button" role="tab" data-ir="${m},${i}">${x.nombre}</button>`).join('');
+  [...$('pestanas').querySelectorAll('.pestana')].forEach((b, i) => { b.setAttribute('aria-selected', i === p); b.tabIndex = i === p ? 0 : -1; });
+  moverMarca(cambia);
+  $('menu').classList.remove('abierto');
+  clearTimeout(espera);
+  const clave = m + p;
+  if (vistos.has(clave)) return mostrar();
+  vistos.add(clave);
+  $('contenido').innerHTML = '<div class="esqueleto" style="margin-top:16px"></div><div class="esqueleto alto"></div>';
+  espera = setTimeout(mostrar, 320);
+}
+function panel(abrir) { $('panel').classList.toggle('abierto', abrir); $('ayuda').setAttribute('aria-expanded', abrir); (abrir ? $('cerrar-panel') : $('ayuda')).focus(); }
+
+document.addEventListener('click', (e) => {
+  const d = e.target.closest('[data-ir]'), o = e.target.closest('[data-orden]');
+  if (d) { const [m, p] = d.dataset.ir.split(','); ir(m, +p); }
+  else if (o) { orden = +o.dataset.orden; if ($('detalle')) { pintarLista($('buscar-orden').value); pintarDetalle(); } else ir('produccion', 1); }
+});
+$('pestanas').addEventListener('keydown', (e) => {
+  const n = MODULOS[modulo].pantallas.length, paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (paso) { ir(modulo, (pantalla + paso + n) % n); $('pestanas').querySelector('[aria-selected="true"]').focus(); }
+});
+$('ayuda').onclick = () => panel(!$('panel').classList.contains('abierto'));
+$('cerrar-panel').onclick = () => panel(false);
+$('abrir-menu').onclick = () => $('menu').classList.toggle('abierto');
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('menu').classList.remove('abierto'); if ($('panel').classList.contains('abierto')) panel(false); } });
+addEventListener('resize', () => moverMarca(true));
+document.fonts?.ready.then(() => moverMarca(true));
+ir('produccion', 1);
+</script>
+</body>
+</html>

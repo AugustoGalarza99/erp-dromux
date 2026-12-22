@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArchiveRestore, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ArchiveRestore } from "lucide-react";
+import AvisoError from "../../../compartido/componentes/AvisoError";
+import Boton from "../../../compartido/componentes/Boton";
+import Contenido from "../../../compartido/componentes/Contenido";
+import Esqueleto from "../../../compartido/componentes/Esqueleto";
+import Filtros from "../../../compartido/componentes/Filtros";
+import Paginas from "../../../compartido/componentes/Paginas";
+import Vacio from "../../../compartido/componentes/Vacio";
+import { fecha } from "../../../compartido/utilidades/formato";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import { useDebouncedValue } from "../../../compartido/hooks/useDebouncedValue";
 import {
@@ -12,8 +20,6 @@ import {
 } from "../../../compartido/servicios/cleanup";
 import { notifyError, notifySuccess, friendlyError } from "../../../compartido/utilidades/notifications";
 import ConfirmDeleteDialog from "../../../compartido/componentes/ConfirmDeleteDialog";
-import "../compartido/settings.css";
-import { contar } from '../../../compartido/utilidades/plural';
 
 const PAGE_SIZE = 25;
 
@@ -65,74 +71,50 @@ export default function ArchivesPage() {
   const canRestore = resource && can(resource.permission, "eliminar");
 
   return (
-    <div className="settings-page">
-      <header className="page-head">
-        <div>
-          <span className="eyebrow">AJUSTES / HISTORIAL</span>
-          <h1>Archivados</h1>
-          <p>Registros que se retiraron de las listas. Recuperarlos conserva sus datos y sus vínculos.</p>
-        </div>
-      </header>
-
+    <Contenido>
       {!resource ? (
-        <section className="settings-card empty-card">
-          <h2>No tenés acceso a los archivados</h2>
-          <p className="muted">Pedile al administrador que habilite los módulos cuyos registros querés recuperar.</p>
-        </section>
+        <div className="dx-tarjeta">
+          <Vacio titulo="No tenés acceso a los archivados"
+            texto="Pedile al administrador que habilite los módulos cuyos registros querés recuperar." />
+        </div>
       ) : (
-        <section className="settings-card">
-          <div className="users-toolbar">
-            <label className="field-inline">
-              <span className="sr-only">Tipo de registro</span>
-              <select aria-label="Tipo de registro" value={resource.value}
-                onChange={(event) => setParams({ type: event.target.value })}>
-                {options.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
-              </select>
-            </label>
-            <label className="roles-search">
-              <Search size={16} aria-hidden="true" />
-              <span className="sr-only">Buscar archivado</span>
-              <input type="search" maxLength={100} value={search} placeholder="Buscar por nombre o número…"
-                onChange={(event) => setSearch(event.target.value)} />
-            </label>
+        <section className="dx-tarjeta" aria-label="Registros archivados">
+          <div className="aj-barra">
+            <select className="aj-selector" aria-label="Tipo de registro" value={resource.value}
+              onChange={(event) => setParams({ type: event.target.value })}>
+              {options.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
+            </select>
+            <Filtros texto={search} etiqueta="Nombre o número"
+              onBuscar={(texto) => setSearch(texto.slice(0, 100))} />
           </div>
 
-          {query.error && <p className="error" role="alert">{friendlyError(query.error)}</p>}
-          {query.isFetching && !rows.length && <p className="muted">Cargando archivados…</p>}
+          {query.error && (
+            <AvisoError titulo="No se pudieron cargar los archivados" texto={friendlyError(query.error)}
+              onReintentar={() => query.refetch()} />
+          )}
+          {query.isFetching && !rows.length && <Esqueleto bloques={[false]} />}
           {query.isSuccess && !rows.length && (
-            <p className="muted">No hay registros archivados de este tipo{term ? " con esa búsqueda" : ""}.</p>
+            <Vacio titulo={term ? "Nada coincide con la búsqueda" : "No hay registros archivados de este tipo"} />
           )}
 
-          <ul className="archive-list">
+          <ul className="dx-renglones holgados">
             {rows.map((row) => (
-              <li className="archive-row" key={row.id}>
+              <li className="dx-renglon" key={row.id}>
                 <div>
                   <strong>{row.label}</strong>
-                  {row.created_at && (
-                    <small>Registrado el {new Date(row.created_at).toLocaleDateString("es-AR")}</small>
-                  )}
+                  {row.created_at && <span className="dx-sub">Registrado el {fecha(row.created_at)}</span>}
                 </div>
                 {canRestore && (
-                  <button type="button" className="button outline" onClick={() => setTarget(row)}>
+                  <Boton onClick={() => setTarget(row)}>
                     <ArchiveRestore size={16} aria-hidden="true" /> Recuperar
-                  </button>
+                  </Boton>
                 )}
               </li>
             ))}
           </ul>
 
-          {count > PAGE_SIZE && (
-            <nav className="pager" aria-label="Paginación">
-              <button type="button" className="button outline" disabled={!page} onClick={() => setPage(page - 1)}>
-                <ChevronLeft size={16} aria-hidden="true" /> Anterior
-              </button>
-              <span>Página {page + 1} de {Math.ceil(count / PAGE_SIZE)} · {contar(count, 'registro', 'registros')}</span>
-              <button type="button" className="button outline" disabled={(page + 1) * PAGE_SIZE >= count}
-                onClick={() => setPage(page + 1)}>
-                Siguiente <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            </nav>
-          )}
+          <Paginas pagina={page} total={count} porPagina={PAGE_SIZE} onCambiar={setPage}
+            nombre={["registro", "registros"]} />
         </section>
       )}
 
@@ -148,6 +130,6 @@ export default function ArchivesPage() {
           onConfirm={restore}
         />
       )}
-    </div>
+    </Contenido>
   );
 }

@@ -1,6 +1,5 @@
 import ListPager, { usePagedList } from '../../../compartido/componentes/ListPager';
 import { part } from './availabilityFormat';
-import '../ordenes-fabricacion/stages.css';
 
 /* Etapas de semielaborados que habría que fabricar, en el orden del árbol de la fórmula. */
 export default function AvailabilityStages({ stages }) {
@@ -10,14 +9,14 @@ export default function AvailabilityStages({ stages }) {
   if (!stages.length) return null;
 
   return (
-    <details className="job-stages" open={stages.length <= 6 || undefined}>
+    <details className="alcanza-etapas" open={stages.length <= 6 || undefined}>
       <summary>
         <span>Etapas de semielaborados a fabricar: <strong>{stages.length}</strong></span>
       </summary>
       <ul>
         {pager.visible.map((stage) => (
           <li key={stage.indice}>
-            <div className="job-stages-name">
+            <div>
               <strong>{stage.nombre}</strong>
               <small>
                 A fabricar {part(stage.a_fabricar)} {stage.unidad}

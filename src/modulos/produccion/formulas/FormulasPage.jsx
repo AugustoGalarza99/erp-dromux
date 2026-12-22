@@ -1,11 +1,19 @@
 import CleanupButton from "../../../compartido/componentes/CleanupButton";
 import ConfirmDeleteDialog from "../../../compartido/componentes/ConfirmDeleteDialog";
 import ListPager, { usePagedList } from "../../../compartido/componentes/ListPager";
-import "../../../compartido/componentes/cleanup.css";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { FlaskConical, Save } from "lucide-react";
+import { Plus, Save } from "lucide-react";
+import AvisoError from "../../../compartido/componentes/AvisoError";
+import Boton from "../../../compartido/componentes/Boton";
+import Campo from "../../../compartido/componentes/Campo";
+import Datos from "../../../compartido/componentes/Datos";
+import Esqueleto from "../../../compartido/componentes/Esqueleto";
+import Filtros from "../../../compartido/componentes/Filtros";
+import Insignia from "../../../compartido/componentes/Insignia";
+import ListaDetalle from "../../../compartido/componentes/ListaDetalle";
+import Vacio from "../../../compartido/componentes/Vacio";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import {
   notifyError,
@@ -23,7 +31,6 @@ import { formatQuantity } from "../../stock/compartido/stockNumber";
 import FormulaLinesEditor from "./FormulaLinesEditor";
 import ProcesosFormula from "./ProcesosFormula";
 import ProductionShell from "../compartido/ProductionShell";
-import "../compartido/production.css";
 import { contar } from '../../../compartido/utilidades/plural';
 
 const normalize = (text) =>
@@ -86,7 +93,9 @@ export default function FormulasPage() {
   const [processes, setProcesses] = useState([]);
   const [pendingUntick, setPendingUntick] = useState(false);
   const [baseline, setBaseline] = useState({ lines: [], key: snapshot("1", false, "1", []) });
+  // { id, nueva } de lo que se quiso abrir teniendo cambios sin guardar.
   const [pendingProduct, setPendingProduct] = useState(null);
+  const [creando, setCreando] = useState(false);
   const [busy, setBusy] = useState(false);
   const [cost, setCost] = useState(null);
   const [formError, setFormError] = useState("");
@@ -171,6 +180,7 @@ export default function FormulasPage() {
         }))
       : [];
     setProductId(id);
+    setCreando(false);
     setBatch(nextBatch);
     setYieldEnabled(nextYieldOn);
     setYieldFactor(nextYield);
@@ -188,9 +198,12 @@ export default function FormulasPage() {
     }
   }
 
-  function chooseProduct(id) {
-    if (dirty && id !== productId) setPendingProduct(id);
-    else load(id);
+  function chooseProduct(id, nueva = creando) {
+    if (dirty && id !== productId) setPendingProduct({ id, nueva });
+    else {
+      load(id);
+      setCreando(nueva);
+    }
   }
 
   async function submit(event) {
@@ -281,263 +294,252 @@ export default function FormulasPage() {
     }
   }
 
-  const expectedOutput = Number(batch) * (yieldEnabled ? Number(yieldFactor) : 1);
+  const chooseDiscard = () => {
+    const eraNueva = creando;
+    load(productId);
+    setCreando(eraNueva);
+  };
 
-  return (
-    <ProductionShell
-      title="Fórmulas"
-      description="Definí cuánto obtenés de un producto y qué cantidad de cada material necesitás. Cada orden guarda la versión de la fórmula con la que se fabricó."
-      actions={(
-        <Link className="button outline" to="/production/orders">
-          Ver órdenes
-        </Link>
+  const expectedOutput = Number(batch) * (yieldEnabled ? Number(yieldFactor) : 1);
+  const product = byId[productId];
+  const unit = product?.units?.symbol ?? "";
+  const savedFormula = formulas.find((entry) => entry.product_id === productId);
+  const abierto = Boolean(productId) || creando;
+
+  const nueva = canEdit && (
+    <Boton variante="principal" onClick={() => chooseProduct("", true)}>
+      <Plus size={17} aria-hidden="true" /> Nueva fórmula
+    </Boton>
+  );
+
+  const lista = (
+    <>
+      <Filtros
+        texto={formulaSearch}
+        onBuscar={setFormulaSearch}
+        etiqueta="Buscar producto o código"
+      />
+      {formulasQuery.isError && (
+        <AvisoError titulo="No se pudieron cargar las fórmulas" texto={friendlyError(formulasQuery.error)}
+          onReintentar={() => formulasQuery.refetch()} />
       )}
-    >
-    <section className="production-page">
-      <div className="production-grid">
-        <form className="production-card formula-form" onSubmit={submit}>
-          <h2>
-            <FlaskConical size={20} aria-hidden="true" /> Producto y cantidad base
-          </h2>
-          <div className="production-two-columns">
-            <label>
-              Buscar producto
+      {formulasQuery.isPending && <Esqueleto bloques={[true]} />}
+      {formulasQuery.isSuccess && !formulas.length && (
+        <p className="dx-nota">Todavía no hay fórmulas cargadas.</p>
+      )}
+      {formulas.length > 0 && !visibleFormulas.length && (
+        <p className="dx-nota">Ninguna fórmula coincide con la búsqueda.</p>
+      )}
+      <ul className="formula-lista">
+        {formulasPager.visible.map((formula) => (
+          <li key={formula.product_id}>
+            <button
+              type="button"
+              className="dx-fila"
+              aria-pressed={formula.product_id === productId}
+              onClick={() => chooseProduct(formula.product_id, false)}
+            >
+              <span className="dx-fila-texto">
+                <strong>{byId[formula.product_id]?.name ?? "Producto inactivo"}</strong>
+                <small>
+                  {contar(formula.production_formula_lines.length, "componente", "componentes")}
+                  {formula.uses_processes && formula.processes?.length > 0
+                    ? ` · ${contar(formula.processes.length, "proceso", "procesos")}` : ""}
+                  {" · "}Base {formatQuantity(formula.batch_quantity)}
+                </small>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <ListPager pager={formulasPager} noun={["fórmula", "fórmulas"]} sizes={[10, 25, 50]} />
+      <Link className="formula-enlace" to="/archivados?type=formulas">Ver archivadas</Link>
+    </>
+  );
+
+  const selector = (
+    <div className="formula-campos">
+      <Campo etiqueta="Buscar producto" type="search" value={productSearch}
+        placeholder="Nombre o código" onChange={(event) => setProductSearch(event.target.value)} />
+      <Campo etiqueta="Producto a fabricar" como="select" required value={productId}
+        onChange={(event) => chooseProduct(event.target.value, true)}>
+        <option value="">Seleccionar producto…</option>
+        {products
+          .filter((item) => item.id === productId
+            || normalize(`${item.code} ${item.name}`).includes(normalize(productSearch)))
+          .map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
+      </Campo>
+    </div>
+  );
+
+  const editor = (
+    <form className="formula-form" onSubmit={submit}>
+      <div className="formula-cabeza">
+        <div>
+          <h2>{product ? product.name : "Nueva fórmula"}</h2>
+          {product && (
+            <p className="dx-nota">
+              {product.code}
+              {" · "}
+              {savedFormula ? `Versión ${savedFormula.version}` : "Todavía sin fórmula"}
+              {" "}
+              {dirty && <Insignia estado="atencion">Cambios sin guardar</Insignia>}
+            </p>
+          )}
+        </div>
+        {savedFormula && (
+          <CleanupButton
+            resource="formulas"
+            id={productId}
+            label={product?.name ?? "Fórmula"}
+            onRemoved={() => load("")}
+          />
+        )}
+      </div>
+
+      {creando && selector}
+
+      {!productId ? (
+        <p className="dx-nota">Elegí el producto que querés fabricar y después cargá sus componentes.</p>
+      ) : (
+        <>
+          <Datos datos={[
+            // Con una sola lista, la cuenta ya está en el título de la lista.
+            ...(useProcesses ? [{ nombre: "Componentes", valor: distinctComponents }] : []),
+            { nombre: "Salida esperada", valor: `${expectedOutput.toLocaleString("es-AR", { maximumFractionDigits: 6 })} ${unit}` },
+            ...(canSeeCost ? [{
+              nombre: "Costo estimado por unidad",
+              valor: cost === null || dirty
+                ? "Al guardar"
+                : `$ ${Number(cost).toLocaleString("es-AR", { minimumFractionDigits: 2 })}`,
+            }] : []),
+          ]} />
+
+          <div className="formula-campos">
+            <Campo etiqueta={`Cantidad base de la fórmula${unit ? ` (${unit})` : ""}`} required type="number"
+              min="0.000001" max="999999999999" step="0.000001" value={batch}
+              onChange={(event) => setBatch(event.target.value)} />
+            {yieldEnabled && (
+              <Campo etiqueta="Factor de rendimiento" type="number" required min="0.000001" max="1000"
+                step="0.000001" value={yieldFactor}
+                ayuda="Un factor 0,98 convierte 100 en 98 y uno 1,2 convierte 100 en 120. Es un rendimiento, no una conversión entre unidades."
+                onChange={(event) => setYieldFactor(event.target.value)} />
+            )}
+          </div>
+          <div>
+            <label className="dx-casilla">
               <input
-                type="search"
-                value={productSearch}
-                placeholder="Nombre o código"
-                onChange={(event) => setProductSearch(event.target.value)}
+                type="checkbox"
+                checked={yieldEnabled}
+                onChange={(event) => {
+                  setYieldEnabled(event.target.checked);
+                  if (!event.target.checked) setYieldFactor("1");
+                }}
               />
+              Aplica factor de rendimiento
             </label>
-            <label>
-              Producto a fabricar
-              <select
-                required
-                value={productId}
-                onChange={(event) => chooseProduct(event.target.value)}
-              >
-                <option value="">Seleccionar producto…</option>
-                {products
-                  .filter(
-                    (item) =>
-                      item.id === productId ||
-                      normalize(`${item.code} ${item.name}`).includes(normalize(productSearch)),
-                  )
-                  .map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.code} · {item.name}
-                    </option>
-                  ))}
-              </select>
+            <label className="dx-casilla">
+              <input
+                type="checkbox"
+                checked={useProcesses}
+                disabled={!canEdit}
+                onChange={(event) => {
+                  if (event.target.checked) {
+                    setUseProcesses(true);
+                    setProcesses([
+                      newProcess("Proceso 1", lines),
+                      newProcess("Proceso 2"),
+                    ]);
+                    setLines([]);
+                  } else if (processes.length > 1) {
+                    setPendingUntick(true);
+                  } else {
+                    setLines(mergeLines(processes));
+                    setUseProcesses(false);
+                    setProcesses([]);
+                  }
+                }}
+              />
+              Se hace en más de un proceso, cada uno con sus componentes e instrucciones
             </label>
           </div>
 
-          {!productId ? (
-            <p className="replenishment-empty">
-              Elegí un producto para ver o crear su fórmula. También podés abrir una de la lista de la derecha.
-            </p>
+          {useProcesses ? (
+            <ProcesosFormula
+              processes={processes}
+              components={components}
+              limit={FORMULA_LINE_LIMIT}
+              maxProcesses={MAX_PROCESSES}
+              disabled={!canEdit}
+              newProcess={newProcess}
+              onChange={(next) => {
+                setFormError("");
+                setProcesses(next);
+              }}
+            />
           ) : (
-            <>
-              <div className="production-two-columns">
-                <label>
-                  Cantidad base de la fórmula
-                  <div className="production-input-row">
-                    <input
-                      required
-                      type="number"
-                      min="0.000001"
-                      max="999999999999"
-                      step="0.000001"
-                      value={batch}
-                      onChange={(event) => setBatch(event.target.value)}
-                    />
-                    <span>{byId[productId]?.units?.symbol ?? "unidades"}</span>
-                  </div>
-                </label>
-                <label className="production-density-toggle">
-                  <span>
-                    ¿Aplica factor de rendimiento?
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={yieldEnabled}
-                    onChange={(event) => {
-                      setYieldEnabled(event.target.checked);
-                      if (!event.target.checked) setYieldFactor("1");
-                    }}
-                  />
-                </label>
-              </div>
-              <label className="production-density-toggle">
-                <span>
-                  ¿Esta fórmula lleva más de un proceso interno?
-                  <small className="mod-muted">
-                    {" "}Para semielaborados que se hacen en pasos (cada uno con sus componentes e instrucciones).
-                  </small>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={useProcesses}
-                  disabled={!canEdit}
-                  onChange={(event) => {
-                    if (event.target.checked) {
-                      setUseProcesses(true);
-                      setProcesses([
-                        newProcess("Proceso 1", lines),
-                        newProcess("Proceso 2"),
-                      ]);
-                      setLines([]);
-                    } else if (processes.length > 1) {
-                      setPendingUntick(true);
-                    } else {
-                      setLines(mergeLines(processes));
-                      setUseProcesses(false);
-                      setProcesses([]);
-                    }
-                  }}
-                />
-              </label>
-              {yieldEnabled && (
-                <label>
-                  Factor de rendimiento
-                  <input
-                    type="number"
-                    required
-                    min="0.000001"
-                    max="1000"
-                    step="0.000001"
-                    value={yieldFactor}
-                    onChange={(event) => setYieldFactor(event.target.value)}
-                  />
-                </label>
-              )}
-              <p className="formula-output">
-                Salida esperada:{" "}
-                <strong>
-                  {expectedOutput.toLocaleString("es-AR", { maximumFractionDigits: 6 })}{" "}
-                  {byId[productId]?.units?.symbol}
-                </strong>
-                {yieldEnabled && (
-                  <small>
-                    {" "}Un factor 0,98 convierte 100 en 98 y uno 1,2 convierte 100 en 120. Es un
-                    rendimiento, no una conversión física entre unidades.
-                  </small>
-                )}
-              </p>
-
-              {useProcesses ? (
-                <ProcesosFormula
-                  processes={processes}
-                  components={components}
-                  limit={FORMULA_LINE_LIMIT}
-                  maxProcesses={MAX_PROCESSES}
-                  disabled={!canEdit}
-                  newProcess={newProcess}
-                  onChange={(next) => {
-                    setFormError("");
-                    setProcesses(next);
-                  }}
-                />
-              ) : (
-                <FormulaLinesEditor
-                  components={components}
-                  lines={lines}
-                  baseline={baseline.lines}
-                  limit={FORMULA_LINE_LIMIT}
-                  disabled={!canEdit}
-                  onChange={(next) => {
-                    setFormError("");
-                    setLines(next);
-                  }}
-                />
-              )}
-
-              {formError && (
-                <p className="production-form-error" role="alert">
-                  {formError}
-                </p>
-              )}
-              <div className="formula-savebar">
-                <span className={`formula-dirty ${dirty ? "is-dirty" : ""}`} role="status">
-                  {dirty
-                    ? "Tenés cambios sin guardar"
-                    : canSeeCost
-                      ? cost === null
-                        ? "El costo se calcula al guardar."
-                        : `Costo estimado por unidad: $ ${Number(cost).toLocaleString("es-AR", { minimumFractionDigits: 2 })}`
-                      : "La fórmula determina los insumos previstos."}
-                </span>
-                {dirty && (
-                  <button type="button" className="button outline" disabled={busy}
-                    onClick={() => load(productId)}>
-                    Descartar cambios
-                  </button>
-                )}
-                <button className="button primary" disabled={busy || !canEdit || !dirty}>
-                  <Save size={16} aria-hidden="true" /> {busy ? "Guardando…" : "Guardar fórmula"}
-                </button>
-              </div>
-            </>
+            <FormulaLinesEditor
+              components={components}
+              lines={lines}
+              baseline={baseline.lines}
+              limit={FORMULA_LINE_LIMIT}
+              disabled={!canEdit}
+              onChange={(next) => {
+                setFormError("");
+                setLines(next);
+              }}
+            />
           )}
-        </form>
 
-        <aside className="production-card">
-          <h2>Fórmulas guardadas</h2>
-          <Link to="/archivados?type=formulas">Ver archivadas</Link>
-          {formulasQuery.isError && (
-            <p className="production-error">
-              {friendlyError(formulasQuery.error)}
+          {formError && (
+            <p className="formula-error" role="alert">
+              {formError}
             </p>
           )}
-          {!formulas.length && (
-            <p className="production-muted">
-              Todavía no hay fórmulas cargadas.
-            </p>
+          <div className="formula-savebar">
+            <span className={`formula-dirty ${dirty ? "is-dirty" : ""}`} role="status">
+              {!canEdit
+                ? "Tu rol puede consultar fórmulas, no modificarlas."
+                : dirty ? "Tenés cambios sin guardar" : "Sin cambios para guardar"}
+            </span>
+            {dirty && (
+              <Boton disabled={busy} onClick={() => chooseDiscard()}>
+                Descartar cambios
+              </Boton>
+            )}
+            <Boton type="submit" variante="principal" cargando={busy} disabled={!canEdit || !dirty}>
+              <Save size={16} aria-hidden="true" /> {busy ? "Guardando…" : "Guardar fórmula"}
+            </Boton>
+          </div>
+        </>
+      )}
+    </form>
+  );
+
+  return (
+    <ProductionShell
+      actions={nueva && <div className="dx dx-pantalla-acciones">{nueva}</div>}
+    >
+    <section className="dx dx-resumen formula-pantalla">
+      {formulasQuery.isSuccess && !formulas.length && !abierto ? (
+        <div className="dx-tarjeta">
+          <Vacio titulo="Todavía no hay fórmulas"
+            texto="Una fórmula dice qué materiales lleva un producto y en qué cantidad.">
+            {nueva}
+          </Vacio>
+        </div>
+      ) : (
+        <ListaDetalle
+          etiqueta="Fórmulas guardadas"
+          abierto={abierto}
+          onVolver={() => chooseProduct("", false)}
+          lista={lista}
+          detalle={abierto ? editor : (
+            <Vacio titulo="Elegí una fórmula"
+              texto="Abrí una de la lista para ver o cambiar sus componentes, o creá una nueva." />
           )}
-          {formulas.length > 0 && (
-            <label>
-              Buscar fórmula
-              <input
-                type="search"
-                value={formulaSearch}
-                placeholder="Nombre o código del producto"
-                onChange={(event) => setFormulaSearch(event.target.value)}
-              />
-            </label>
-          )}
-          {formulasPager.visible.map((formula) => (
-            <div key={formula.product_id} className={`formula-item ${formula.product_id === productId ? "is-open" : ""}`}>
-              <button
-                type="button"
-                className="production-list-item"
-                aria-current={formula.product_id === productId ? "true" : undefined}
-                onClick={() => chooseProduct(formula.product_id)}
-              >
-                <strong>
-                  {byId[formula.product_id]?.name ?? "Producto inactivo"}
-                </strong>
-                <small>
-                  Versión {formula.version} · {contar(formula.production_formula_lines.length, "componente", "componentes")}{formula.uses_processes && formula.processes?.length > 0 ? ` · ${contar(formula.processes.length, "proceso", "procesos")}` : ""} · Base{" "}
-                  {formatQuantity(formula.batch_quantity)}
-                </small>
-              </button>
-              <CleanupButton
-                resource="formulas"
-                id={formula.product_id}
-                label={byId[formula.product_id]?.name ?? "Fórmula"}
-                onRemoved={() => {
-                  if (productId === formula.product_id) load("");
-                }}
-              />
-            </div>
-          ))}
-          <ListPager pager={formulasPager} noun={["fórmula", "fórmulas"]} sizes={[10, 25, 50]} />
-          <p className="production-muted">
-            Los semielaborados con fórmula toman el costo de sus componentes.
-            Sin fórmula, necesitan costo de referencia.
-          </p>
-        </aside>
-      </div>
+        />
+      )}
       <ConfirmDeleteDialog
         open={pendingUntick}
         intent="primary"
@@ -553,16 +555,17 @@ export default function FormulasPage() {
         }}
       />
       <ConfirmDeleteDialog
-        open={Boolean(pendingProduct) || pendingProduct === ""}
+        open={Boolean(pendingProduct)}
         intent="primary"
         title="¿Descartar los cambios de esta fórmula?"
-        description="Cambiaste la fórmula y todavía no la guardaste. Si abrís otra, esos cambios se pierden."
-        confirmLabel="Descartar y abrir"
+        description="Cambiaste la fórmula y todavía no la guardaste. Si salís de ella, esos cambios se pierden."
+        confirmLabel="Descartar y seguir"
         onCancel={() => setPendingProduct(null)}
         onConfirm={() => {
           const next = pendingProduct;
           setPendingProduct(null);
-          load(next);
+          load(next.id);
+          setCreando(next.nueva);
         }}
       />
     </section>

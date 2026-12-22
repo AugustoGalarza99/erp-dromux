@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowUpRight, CheckCircle2, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import AvisoError from '../../../compartido/componentes/AvisoError';
+import Boton from '../../../compartido/componentes/Boton';
+import Campo from '../../../compartido/componentes/Campo';
+import Insignia from '../../../compartido/componentes/Insignia';
+import LoQueSigue from '../../../compartido/componentes/LoQueSigue';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { friendlyError, notifyError, notifySuccess } from '../../../compartido/utilidades/notifications';
 import {
@@ -15,7 +20,6 @@ import { contar, segunCantidad } from '../../../compartido/utilidades/plural';
 import AvailabilityResultTable from './AvailabilityResultTable';
 import AvailabilityStages from './AvailabilityStages';
 import { part, shortageOf } from './availabilityFormat';
-import './availability.css';
 
 const validQuantity = (value) => /^\d+(?:\.\d{1,6})?$/.test(String(value))
   && Number(value) > 0 && Number(value) < 1000000000000;
@@ -157,44 +161,44 @@ export default function ManufacturingAvailabilityPage() {
       : shortage;
   };
 
+  const fallo = error || itemsQuery.error || formulasQuery.error || reservationsQuery.error;
+  const puedeOrdenar = can('produccion_ordenes', 'crear');
+  const nuevaOrden = new URLSearchParams({ new: '1', product: productId, quantity: String(quantity) });
+
   return (
-    <ProductionShell
-      title="¿Alcanza el stock para fabricar?"
-      description="Simulá una cantidad antes de crear la orden. Consultamos las existencias y las reservas vigentes de otras órdenes."
-    >
-    <section className="manufacturing-availability">
-      {!allowed && <p role="alert" className="error">Tu rol necesita permiso de lectura de stock para esta consulta.</p>}
-      {(error || itemsQuery.error || formulasQuery.error || reservationsQuery.error) && (
-        <p role="alert" className="error">{error || friendlyError(itemsQuery.error
-          || formulasQuery.error || reservationsQuery.error)}</p>
-      )}
+    <ProductionShell>
+    <section className="dx dx-resumen alcanza-pantalla">
+      {!allowed && <AvisoError titulo="No podés comprobar el stock"
+        texto="Tu rol necesita permiso de lectura de stock para esta consulta." />}
+      {fallo && <AvisoError titulo="No se pudo completar la consulta"
+        texto={error || friendlyError(fallo)} />}
       {allowed && <>
-        <form className="manufacturing-check" onSubmit={simulate}>
-          <label>Producto con fórmula
-            <select required value={productId} onChange={(event) => {
+        <form className="dx-tarjeta alcanza-form" onSubmit={simulate}>
+          <Campo etiqueta="Producto con fórmula" como="select" required value={productId}
+            onChange={(event) => {
               setProductId(event.target.value);
               setAnswer(null);
             }}>
-              <option value="">Elegir producto…</option>
-              {formulaProducts.map((item) => <option key={item.id} value={item.id}>
-                {item.code} · {item.name}
-              </option>)}
-            </select>
-          </label>
-          <label>Cantidad a fabricar
-            <input type="number" required min="0.000001" step="0.000001"
-              value={quantity} onChange={(event) => {
-                setQuantity(event.target.value);
-                setAnswer(null);
-              }} />
-          </label>
-          <button className="button primary" disabled={busy || !productId || !validQuantity(quantity)}>
+            <option value="">Elegir producto…</option>
+            {formulaProducts.map((item) => <option key={item.id} value={item.id}>
+              {item.code} · {item.name}
+            </option>)}
+          </Campo>
+          <Campo etiqueta={`Cantidad a fabricar${unit ? ` (${unit})` : ''}`} type="number" required
+            min="0.000001" step="0.000001" value={quantity}
+            onChange={(event) => {
+              setQuantity(event.target.value);
+              setAnswer(null);
+            }} />
+          <Boton type="submit" variante="principal" cargando={busy}
+            disabled={!productId || !validQuantity(quantity)}>
             {busy ? 'Calculando…' : 'Comprobar materiales'}
-          </button>
+          </Boton>
         </form>
-        {answer && <section className="manufacturing-result">
+
+        {answer && <section className="dx-tarjeta alcanza-resultado">
           {offersStages && (
-            <fieldset className="manufacturing-mode">
+            <fieldset className="alcanza-modo">
               <legend>Cómo calcular</legend>
               <label>
                 <input type="radio" name="manufacturing-mode" checked={mode === 'stages'}
@@ -211,60 +215,60 @@ export default function ManufacturingAvailabilityPage() {
             </fieldset>
           )}
           {staged && answer.stagedError ? (
-            <p role="alert" className="error">
+            <p role="alert" className="plan-aviso">
               {answer.stagedError} Podés elegir «Usar semielaborados en stock» para ver la fórmula directa.
             </p>
           ) : <>
-            <div className={`manufacturing-result-head ${missing.length ? 'shortage' : 'ready'}`}>
-              {missing.length ? <AlertTriangle size={23} /> : <CheckCircle2 size={23} />}
-              <div>
-                <h2>{headline()}</h2>
-                <p>Simulación de {part(result.quantity)} {unit} · Fórmula v{result.formula_version}.</p>
-              </div>
-            </div>
+            <LoQueSigue titulo={headline()}
+              texto={`Simulación de ${part(result.quantity)} ${unit} · Fórmula v${result.formula_version}.`}>
+              {puedeOrdenar && (
+                <Link className="dx-boton" to={`/production/orders?${nuevaOrden}`}>Crear la orden</Link>
+              )}
+            </LoQueSigue>
             {staged && <AvailabilityStages stages={result.stages} />}
             <AvailabilityResultTable
               key={staged ? 'stages' : 'direct'}
               lines={lines}
               resetKey={`${productId}|${result.formula_version}|${result.quantity}`}
             />
-            <p className="manufacturing-note">
+            <p className="dx-nota">
               Esta simulación no aparta stock: la reserva por depósito y lote se asigna al confirmar la
               orden, priorizando lotes próximos a vencer.
               {staged
                 ? ' Cada semielaborado se fabrica por la cantidad completa, aunque haya stock guardado.'
-                : ' Los semielaborados se consideran ítems ya existentes.'}
+                : ' Los semielaborados se toman como material ya existente.'}
               {' '}Los lotes vencidos quedan fuera del utilizable. Las salidas independientes respetan el
               stock asignado a cada ubicación.
             </p>
           </>}
-          <Link className="button outline" to="/production/orders">
-            Abrir órdenes de fabricación <ArrowUpRight size={16} />
-          </Link>
         </section>}
-        <section className="manufacturing-commitments">
-          <div className="manufacturing-commitments-head">
-            <div><span className="eyebrow">COMPROMISOS VIGENTES</span><h2>Reservas de órdenes activas</h2></div>
-            <button type="button" className="button outline" onClick={recalculate} disabled={busy}>
-              <RefreshCw size={16} /> Recalcular
-            </button>
+
+        <section className="dx-tarjeta">
+          <div className="dx-tarjeta-titulo">
+            <h2>Stock apartado para órdenes activas</h2>
+            <Boton onClick={recalculate} disabled={busy}>
+              <RefreshCw size={16} aria-hidden="true" /> Recalcular
+            </Boton>
           </div>
-          <p>Las órdenes con fecha más próxima reciben prioridad. Las entradas y salidas
-            recalculan las reservas. También podés pulsar Recalcular para actualizar el reparto.
-            Acá aparecen primero las órdenes con faltante.</p>
-          {!jobs.length && <p>No hay órdenes activas.</p>}
-          <div className="manufacturing-reservations">
+          <p className="dx-nota">Las órdenes con fecha más próxima reciben prioridad. Acá aparecen primero
+            las que tienen faltante.</p>
+          {!jobs.length && <p className="dx-nota">No hay órdenes activas.</p>}
+          <ul className="alcanza-ordenes">
             {commitmentsPager.visible.map(({ job, components, unresolved }) => (
-              <Link key={job.id} className="manufacturing-reservation" to={`/production/orders?job=${job.id}`}>
-                <div><strong>{items.find((item) => item.id === job.product_id)?.name ?? 'Orden de fabricación'}</strong>
-                  <small>{job.due_on ? `Prevista ${job.due_on.split('-').reverse().join('/')}`
-                    : 'Sin fecha'} · {contar(components, 'componente', 'componentes')}</small></div>
-                <span className={unresolved ? 'manufacturing-shortage' : ''}>
-                  {unresolved ? `${unresolved} con faltante` : 'Material asignado'}
-                </span><ArrowUpRight size={16} />
-              </Link>
+              <li key={job.id}>
+                <Link className="dx-fila" to={`/production/orders?job=${job.id}`}>
+                  <span className="dx-fila-texto">
+                    <strong>{items.find((item) => item.id === job.product_id)?.name ?? 'Orden de fabricación'}</strong>
+                    <small>{job.due_on ? `Prevista ${job.due_on.split('-').reverse().join('/')}`
+                      : 'Sin fecha'} · {contar(components, 'material', 'materiales')}</small>
+                  </span>
+                  <Insignia estado={unresolved ? 'urgente' : 'bien'}>
+                    {unresolved ? `${unresolved} con faltante` : 'Material apartado'}
+                  </Insignia>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
           <ListPager pager={commitmentsPager} noun={['orden', 'órdenes']} sizes={[10, 25, 50]} />
         </section>
       </>}

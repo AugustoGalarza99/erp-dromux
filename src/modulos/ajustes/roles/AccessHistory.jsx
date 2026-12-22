@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { dateTimeEs } from '../../../compartido/utilidades/display';
 import { useQuery } from '@tanstack/react-query';
-import { History } from 'lucide-react';
+import Paginas from '../../../compartido/componentes/Paginas';
+import Tabla from '../../../compartido/componentes/Tabla';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { friendlyError } from '../../../compartido/utilidades/notifications';
 import { listAccessAudit } from '../compartido/administration';
@@ -45,15 +46,27 @@ export default function AccessHistory() {
   });
   const rows = query.data?.rows ?? [];
   const count = query.data?.count ?? 0;
-  const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+
+  const columns = [
+    { clave: 'quien', titulo: 'Quién', render: (row) => row.actor_email ?? 'Usuario' },
+    { clave: 'fecha', titulo: 'Fecha', render: (row) => dateTimeEs(row.created_at) },
+    {
+      clave: 'que',
+      titulo: 'Qué hizo',
+      render: (row) => [
+        AUDITORIA_ETIQUETA[row.action] ?? row.action,
+        row.target_email || row.target_role_name,
+      ].filter(Boolean).join(' · '),
+    },
+    { clave: 'detalle', titulo: 'Detalle', render: summary },
+  ];
 
   return (
-    <section className="settings-card access-history" aria-labelledby="access-history-title">
-      <span className="eyebrow"><History size={14} aria-hidden="true" /> HISTORIAL DE ACCESOS</span>
-      <h2 id="access-history-title">Quién cambió roles, permisos y usuarios</h2>
-      <p>Cada cambio queda registrado y no se puede borrar. Solo lo ve el administrador.</p>
+    <details className="dx-tarjeta aj-historial">
+      <summary>Historial: quién cambió roles, permisos y usuarios</summary>
+      <p className="dx-nota">Cada cambio queda registrado y no se puede borrar. Solo lo ve el administrador.</p>
       {query.isError && (
-        <p role="alert" className="error">
+        <p role="alert" className="dx-error">
           {missingMigration(query.error)
             ? 'El historial necesita la migración 044 en la base.'
             : friendlyError(query.error)}
@@ -61,47 +74,10 @@ export default function AccessHistory() {
       )}
       {query.isSuccess && !rows.length && <p>Todavía no hay cambios registrados.</p>}
       {rows.length > 0 && (
-        <div className="mod-table-wrap">
-          <table className="mod-table">
-            <thead>
-              <tr>
-                <th scope="col">Fecha</th>
-                <th scope="col">Quién</th>
-                <th scope="col">Qué hizo</th>
-                <th scope="col">Detalle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={`${row.created_at}-${index}`}>
-                  <td data-label="Fecha">{dateTimeEs(row.created_at)}</td>
-                  <td data-label="Quién">{row.actor_email ?? 'Usuario'}</td>
-                  <td data-label="Qué hizo">
-                    {AUDITORIA_ETIQUETA[row.action] ?? row.action}
-                    {row.target_email ? ` · ${row.target_email}` : ''}
-                    {!row.target_email && row.target_role_name ? ` · ${row.target_role_name}` : ''}
-                  </td>
-                  <td data-label="Detalle">{summary(row)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Tabla columnas={columns} porPagina={PAGE_SIZE}
+          filas={rows.map((row, index) => ({ ...row, id: `${row.created_at}-${index}` }))} />
       )}
-      {count > PAGE_SIZE && (
-        <nav className="mod-pager" aria-label="Paginación del historial">
-          <span className="mod-pager-count">
-            {page * PAGE_SIZE + 1}–{Math.min(count, (page + 1) * PAGE_SIZE)} de {count} cambios
-          </span>
-          <div className="mod-pager-buttons">
-            <button type="button" aria-label="Página anterior" disabled={page === 0}
-              onClick={() => setPage(page - 1)}>‹</button>
-            <span aria-live="polite">Página {page + 1} de {pages}</span>
-            <button type="button" aria-label="Página siguiente" disabled={page + 1 >= pages}
-              onClick={() => setPage(page + 1)}>›</button>
-          </div>
-        </nav>
-      )}
-    </section>
+      <Paginas pagina={page} total={count} porPagina={PAGE_SIZE} onCambiar={setPage} nombre={['cambio', 'cambios']} />
+    </details>
   );
 }

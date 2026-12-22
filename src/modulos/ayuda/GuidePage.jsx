@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUpRight, Search } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import Contenido from '../../compartido/componentes/Contenido';
+import Filtros from '../../compartido/componentes/Filtros';
+import Tarjeta from '../../compartido/componentes/Tarjeta';
+import Vacio from '../../compartido/componentes/Vacio';
 import { useAuth } from '../../compartido/contextos/AuthContext';
 import { guideSections } from './guideContent';
-import './help.css';
 
 export default function GuidePage() {
   const { can } = useAuth();
@@ -19,32 +22,23 @@ export default function GuidePage() {
   }, [hash, entries.length]);
 
   return (
-    <section className="guide-page">
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">AYUDA / PRIMEROS PASOS</span>
-          <h1>Guía para trabajar</h1>
-          <p>Buscá una tarea o seguí los pasos de cada módulo.</p>
-        </div>
-      </div>
-      <label className="guide-search">
-        <Search size={18} />
-        <span className="sr-only">Buscar una tarea</span>
-        <input type="search" value={search} placeholder="Ej.: recibir mercadería, vender, fabricar…"
-          onChange={(event) => setSearch(event.target.value)} />
-      </label>
-      {!entries.length && <p>No hay resultados. Probá otra palabra.</p>}
-      <div className="guide-grid">
+    <Contenido>
+      <Filtros texto={search} etiqueta="Buscar una tarea: recibir mercadería, vender, fabricar…" onBuscar={setSearch} />
+      {!entries.length && <Vacio titulo="No hay resultados" texto="Probá con otra palabra." />}
+      <div className="guia-grilla">
         {entries.map((entry) => (
-          <article className="guide-card" id={entry.title.toLowerCase()} key={entry.title}>
-            <h2>{entry.title}</h2>
-            <p>{entry.description}</p>
-            <ol>{entry.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-            <p className="guide-tip">{entry.hint}</p>
-            <Link to={entry.path}>Ir a {entry.title.toLowerCase()} <ArrowUpRight size={16} /></Link>
-          </article>
+          <Tarjeta key={entry.title} id={entry.title.toLowerCase()} titulo={entry.title} className="guia-tarjeta">
+            <div className="dx-bloque">
+              <p>{entry.description}</p>
+              <ol className="guia-pasos">{entry.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+              <p className="guia-dato">{entry.hint}</p>
+              <Link className="guia-enlace" to={entry.path}>
+                Ir a {entry.title} <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </Tarjeta>
         ))}
       </div>
-    </section>
+    </Contenido>
   );
 }

@@ -1,0 +1,201 @@
+/* Sin permiso, soporte de solo lectura, ver como rol y aviso de versión nueva. */
+
+.support-readonly {
+  padding: 7px 10px;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: 20px;
+  background: var(--acento-suave);
+  color: var(--acento);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.restricted-screen {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 520px;
+  margin: 60px auto;
+  padding: 36px 28px;
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  background: var(--superficie);
+  text-align: center;
+}
+
+.restricted-screen .restricted-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--neutro-suave);
+  color: var(--tinta-suave);
+}
+
+.restricted-screen h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.restricted-screen p {
+  margin: 0;
+  color: var(--tinta-suave);
+  line-height: 1.6;
+}
+
+.restricted-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--atencion);
+  border-radius: 20px;
+  background: var(--atencion-suave);
+  color: var(--atencion);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.view-as-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  background: var(--tinta);
+  color: var(--sobre-acento);
+  border-top: 3px solid var(--atencion);
+  box-shadow: var(--sombra-2);
+}
+
+.view-as-bar .view-as-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--atencion);
+  color: var(--tinta);
+  flex: none;
+}
+
+.view-as-bar .view-as-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.view-as-bar strong {
+  font-size: 15px;
+}
+
+.view-as-bar small {
+  color: var(--linea);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.view-as-bar .button {
+  flex: none;
+  background: var(--superficie);
+  color: var(--tinta);
+  border-color: var(--superficie);
+  font-weight: 600;
+  min-height: 40px;
+}
+
+.has-view-as .app-shell,
+.has-view-as .setup {
+  padding-bottom: 76px;
+}
+
+@media (max-width: 560px) {
+  .view-as-bar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+
+  .view-as-bar .button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .has-view-as .app-shell {
+    padding-bottom: 150px;
+  }
+}
+
+.erp-version-banner {
+  position: fixed;
+  z-index: 50;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: min(560px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--acento-medio);
+  border-radius: 15px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-3);
+}
+
+.erp-version-banner > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.erp-version-banner strong {
+  color: var(--tinta);
+  font-size: 13px;
+}
+
+.erp-version-banner span {
+  color: var(--tinta-suave);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.erp-version-banner .button {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.erp-version-dismiss {
+  flex-shrink: 0;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--tinta-suave);
+}
+
+@media (max-width: 560px) {
+  .erp-version-banner {
+    right: 12px;
+    bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .erp-version-banner > div {
+    flex-basis: calc(100% - 45px);
+  }
+
+  .erp-version-banner .button {
+    order: 3;
+    width: 100%;
+  }
+}

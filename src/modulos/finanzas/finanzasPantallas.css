@@ -1,0 +1,5 @@
+/* Finanzas: solo lo que no cubren las piezas compartidas. Prefijo fin-. */
+.dx .fin-selector, .dx .fin-fecha input, .dx .fin-precio input { min-height: 40px; padding: 0 var(--e3); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); background: var(--superficie); }
+.dx .fin-fecha { display: grid; gap: var(--e1); margin-bottom: var(--e3); font-weight: 600; }
+.fin-precio { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e2); }
+.dx .fin-precio input { width: 130px; text-align: right; }

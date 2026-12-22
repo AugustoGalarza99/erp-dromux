@@ -1,7 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { PencilLine, Plus, Search, Trash2 } from "lucide-react";
-import ListPager, { usePagedList } from "../../../compartido/componentes/ListPager";
+import { Plus, Trash2 } from "lucide-react";
+import Boton from "../../../compartido/componentes/Boton";
+import Fila from "../../../compartido/componentes/Fila";
+import Filtros from "../../../compartido/componentes/Filtros";
+import Tabla from "../../../compartido/componentes/Tabla";
+import Vistas from "../../../compartido/componentes/Vistas";
 import { useDebouncedValue } from "../../../compartido/hooks/useDebouncedValue";
 import { friendlyError } from "../../../compartido/utilidades/notifications";
 import { findRequestItems } from "./purchaseRequests";
@@ -41,7 +45,6 @@ export default function PurchaseRequestLinesEditor({ companyId, userId, lines, l
     const words = normalize(filter).split(/\s+/).filter(Boolean);
     return lines.filter((line) => words.every((word) => normalize(`${line.name} ${line.code}`).includes(word)));
   }, [lines, filter]);
-  const pager = usePagedList(shown, { pageSize: 15, resetKey: filter });
   const full = lines.length >= limit;
   const validAmount = Number(amount) > 0 && Number(amount) < 1e12;
   const canAdd = validAmount && !full
@@ -67,75 +70,82 @@ export default function PurchaseRequestLinesEditor({ companyId, userId, lines, l
 
   const update = (id, patch) => onChange(lines.map((line) => (line.id === id ? { ...line, ...patch } : line)));
 
+  const columns = [
+    { clave: "material", titulo: "Material", render: (line) => (
+      <span>
+        {line.name}
+        <small className="cmp-sub">{line.item_id ? `${line.code} · ${line.unit}` : "Escrito a mano · no está en el catálogo"}</small>
+      </span>
+    ) },
+    { clave: "cantidad", titulo: "Cantidad", numero: true, render: (line) => (
+      <span>
+        <input className="cmp-numero" aria-label={`Cantidad de ${line.name}`} type="number" required min="0.000001"
+          max="999999999999" step="0.000001" disabled={disabled} value={line.quantity}
+          onChange={(event) => update(line.id, { quantity: event.target.value })} />
+        {!line.item_id && line.unit && <small> {line.unit}</small>}
+      </span>
+    ) },
+    { clave: "detalle", titulo: "Detalle", render: (line) => (
+      <input className="cmp-texto" aria-label={`Detalle de ${line.name}`} maxLength={200} disabled={disabled}
+        value={line.note} placeholder="—" onChange={(event) => update(line.id, { note: event.target.value })} />
+    ) },
+    { clave: "quitar", titulo: "Quitar", numero: true, render: (line) => (
+      <Boton variante="destructivo" aria-label={`Quitar ${line.name}`} disabled={disabled}
+        onClick={() => onChange(lines.filter((entry) => entry.id !== line.id))}>
+        <Trash2 size={17} aria-hidden="true" />
+      </Boton>
+    ) },
+  ];
+  const handwritten = lines.filter((line) => !line.item_id).length;
+
   return (
-    <div className="po-lines">
-      <div className="po-lines-head">
-        <h3>
-          Lo que necesitás <span className="mod-chip">{lines.length} de {limit}</span>
-        </h3>
-        {lines.some((line) => !line.item_id) && (
-          <span className="mod-chip">
-            {lines.filter((line) => !line.item_id).length} escrito{lines.filter((line) => !line.item_id).length === 1 ? "" : "s"} a mano
-          </span>
-        )}
-      </div>
+    <div className="cmp-bloque">
+      <p>
+        <strong>{lines.length}</strong> de {limit} líneas
+        {handwritten > 0 && ` · ${handwritten} escrita${handwritten === 1 ? "" : "s"} a mano`}
+      </p>
 
       {!disabled && (
-        <div className="pr-add" role="group" aria-label="Agregar material">
-          <div className="mod-segments" role="group" aria-label="Cómo agregar">
-            <button type="button" className="mod-segment" aria-pressed={mode === "catalog"}
-              onClick={() => { setMode("catalog"); setPicked(null); }}>
-              <Search size={15} aria-hidden="true" /> Buscar en el catálogo
-            </button>
-            <button type="button" className="mod-segment" aria-pressed={mode === "free"}
-              onClick={() => { setMode("free"); setPicked(null); }}>
-              <PencilLine size={15} aria-hidden="true" /> No lo encuentro: escribirlo
-            </button>
-          </div>
-
-          <div className="pr-add-fields">
+        <div className="cmp-bloque" role="group" aria-label="Agregar material">
+          <Vistas
+            etiqueta="Cómo agregar"
+            valor={mode}
+            onCambiar={(value) => { setMode(value); setPicked(null); }}
+            opciones={[{ valor: "catalog", nombre: "Buscar en el catálogo" }, { valor: "free", nombre: "No lo encuentro: escribirlo" }]}
+          />
+          <div className="cmp-agregar">
             {mode === "catalog" ? (
-              <div className="po-add-search">
+              <div className="cmp-buscador">
                 <label>
-                  Material o insumo
-                  <span className="po-search-field">
-                    <Search size={16} aria-hidden="true" />
-                    <input
-                      type="search"
-                      value={picked ? `${picked.code} · ${picked.name}` : query}
-                      maxLength={100}
-                      disabled={full}
-                      placeholder="Buscá por nombre o código…"
-                      onChange={(event) => { setPicked(null); setQuery(event.target.value); }}
-                    />
-                  </span>
+                  Material
+                  <input type="search" className="cmp-texto" maxLength={100} disabled={full}
+                    value={picked ? `${picked.code} · ${picked.name}` : query} placeholder="Nombre o código…"
+                    onChange={(event) => { setPicked(null); setQuery(event.target.value); }} />
                 </label>
                 {!picked && matches.length > 0 && (
-                  <ul className="po-matches" role="listbox" aria-label="Resultados">
+                  <ul className="cmp-resultados" aria-label="Resultados">
                     {matches.map((item) => (
-                      <li key={item.id} role="option" aria-selected="false">
-                        <button type="button" onClick={() => { setPicked(item); setTimeout(() => amountRef.current?.focus(), 0); }}>
-                          <strong>{item.name}</strong>
-                          <small>{item.code} · {item.unit_symbol}</small>
-                          <span>{itemTypeLabels[item.item_type]}</span>
-                        </button>
+                      <li key={item.id}>
+                        <Fila
+                          onClick={() => { setPicked(item); setTimeout(() => amountRef.current?.focus(), 0); }}
+                          titulo={item.name}
+                          detalle={`${item.code} · ${item.unit_symbol} · ${itemTypeLabels[item.item_type]}`}
+                        />
                       </li>
                     ))}
                   </ul>
                 )}
                 {!picked && term.trim() && !search.isFetching && !matches.length && (
-                  <p className="mod-muted">
-                    No hay nada con ese texto. Si el material no está cargado, usá “No lo encuentro: escribirlo”.
-                  </p>
+                  <p className="dx-nota">No hay nada con ese texto. Usá «No lo encuentro: escribirlo».</p>
                 )}
-                {search.error && <small className="error">{friendlyError(search.error)}</small>}
+                {search.error && <small className="cmp-error">{friendlyError(search.error)}</small>}
               </div>
             ) : (
               <>
-                <label className="pr-free-name">
+                <label className="cmp-buscador">
                   Qué necesitás *
                   <input value={freeName} maxLength={160} disabled={full}
-                    placeholder="Ej.: guantes talle M, tornillos de 5 cm, etiquetas adhesivas"
+                    placeholder="Ej.: guantes talle M, tornillos de 5 cm, etiquetas"
                     onChange={(event) => setFreeName(event.target.value)} />
                 </label>
                 <label>
@@ -151,86 +161,31 @@ export default function PurchaseRequestLinesEditor({ companyId, userId, lines, l
                 value={amount} disabled={full || (mode === "catalog" && !picked)}
                 onChange={(event) => setAmount(event.target.value)} />
             </label>
-            <label className="pr-line-note">
+            <label>
               Detalle (opcional)
-              <input value={lineNote} maxLength={200} disabled={full}
-                placeholder="Marca, medida, para qué se usa…"
+              <input value={lineNote} maxLength={200} disabled={full} placeholder="Marca, medida, para qué se usa…"
                 onChange={(event) => setLineNote(event.target.value)}
                 onKeyDown={(event) => { if (event.key === "Enter") add(event); }} />
             </label>
-            <button type="button" className="button primary" disabled={!canAdd} onClick={add}>
+            <Boton disabled={!canAdd} onClick={add}>
               <Plus size={16} aria-hidden="true" /> Agregar
-            </button>
+            </Boton>
           </div>
         </div>
       )}
       {full && (
-        <p className="production-form-error" role="alert">
+        <p className="cmp-error" role="alert">
           Se alcanzó el máximo de {limit} líneas por pedido. Hacé otro pedido para el resto.
         </p>
       )}
 
-      {lines.length > 8 && (
-        <label className="po-filter">
-          <span className="sr-only">Filtrar las líneas del pedido</span>
-          <input type="search" value={filter} placeholder="Filtrar las líneas de este pedido"
-            onChange={(event) => setFilter(event.target.value)} />
-        </label>
-      )}
+      {lines.length > 8 && <Filtros texto={filter} onBuscar={setFilter} etiqueta="Buscar en este pedido" />}
 
       {!lines.length ? (
-        <p className="replenishment-empty">
-          Todavía no agregaste nada. Buscá un material arriba o escribí lo que necesitás.
-        </p>
+        <p className="dx-nota">Buscá un material arriba o escribí lo que necesitás.</p>
       ) : (
-        <div className="mod-table-wrap">
-          <table className="mod-table po-table">
-            <thead>
-              <tr>
-                <th scope="col">Material</th>
-                <th scope="col" className="is-num">Cantidad</th>
-                <th scope="col">Detalle</th>
-                <th scope="col"><span className="sr-only">Quitar</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {pager.visible.map((line) => (
-                <tr key={line.id} className={line.item_id ? "" : "is-attention"}>
-                  <td className="is-name" data-label="Material">
-                    <strong>{line.name}</strong>
-                    <small>
-                      {line.item_id ? `${line.code} · ${line.unit}` : "Escrito a mano · no está en el catálogo"}
-                    </small>
-                  </td>
-                  <td className="is-num" data-label="Cantidad">
-                    <input
-                      aria-label={`Cantidad de ${line.name}`}
-                      type="number" required min="0.000001" max="999999999999" step="0.000001"
-                      disabled={disabled} value={line.quantity}
-                      onChange={(event) => update(line.id, { quantity: event.target.value })}
-                    />
-                    {!line.item_id && line.unit && <small> {line.unit}</small>}
-                  </td>
-                  <td data-label="Detalle">
-                    <input
-                      aria-label={`Detalle de ${line.name}`} maxLength={200} disabled={disabled}
-                      value={line.note} placeholder="—"
-                      onChange={(event) => update(line.id, { note: event.target.value })}
-                    />
-                  </td>
-                  <td data-label="">
-                    <button type="button" className="production-icon" aria-label={`Quitar ${line.name}`}
-                      disabled={disabled} onClick={() => onChange(lines.filter((entry) => entry.id !== line.id))}>
-                      <Trash2 size={17} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Tabla columnas={columns} filas={shown} porPagina={15} vacio={<p className="dx-nota">No hay líneas con ese texto.</p>} />
       )}
-      <ListPager pager={pager} noun={["línea", "líneas"]} sizes={[15, 30, 60]} />
     </div>
   );
 }

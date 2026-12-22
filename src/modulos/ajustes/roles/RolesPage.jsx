@@ -1,16 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Lock, Plus, RotateCcw, Save, Search, ShieldCheck, Users } from 'lucide-react';
+import { Eye, Lock, Plus, RotateCcw, Save, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { notifyError, notifySuccess, friendlyError } from '../../../compartido/utilidades/notifications';
+import AvisoError from '../../../compartido/componentes/AvisoError';
+import Boton from '../../../compartido/componentes/Boton';
+import Campo from '../../../compartido/componentes/Campo';
+import ConfirmDeleteDialog from '../../../compartido/componentes/ConfirmDeleteDialog';
+import Contenido from '../../../compartido/componentes/Contenido';
+import Esqueleto from '../../../compartido/componentes/Esqueleto';
+import Fila from '../../../compartido/componentes/Fila';
+import Filtros from '../../../compartido/componentes/Filtros';
+import ListaDetalle from '../../../compartido/componentes/ListaDetalle';
+import Vacio from '../../../compartido/componentes/Vacio';
+import { contar } from '../../../compartido/utilidades/plural';
 import {
   listMembers, listRoles, listRolePermissions, listPermissionCatalog, saveRole,
 } from '../compartido/administration';
 import PermissionsGrid from './PermissionsGrid';
 import AccessHistory from './AccessHistory';
+import { conNombres } from './nombresPermisos';
 import { ROLE_TEMPLATES, applyTemplate } from './roleTemplates';
-import '../compartido/settings.css';
 
 // Clave estable de una lista de permisos, para saber si hay cambios sin guardar.
 const keyOf = (list) => [...list].map((p) => `${p.resource}:${p.action}`).sort().join('|');
@@ -25,6 +36,7 @@ export default function RolesPage() {
   const [permissions, setPermissions] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pregunta, setPregunta] = useState(null);
   const [search, setSearch] = useState('');
   const [baseline, setBaseline] = useState({ name: '', permissions: '' });
 
@@ -49,7 +61,7 @@ export default function RolesPage() {
     staleTime: 5 * 60_000,
   });
 
-  const catalog = catalogQuery.data ?? [];
+  const catalog = useMemo(() => conNombres(catalogQuery.data ?? []), [catalogQuery.data]);
   // Los permisos de módulo completo los deriva el servidor: la pantalla solo maneja pantallas.
   const groups = useMemo(
     () => new Set(catalog.filter((entry) => entry.is_group || entry.admin_only).map((entry) => entry.resource)),
@@ -94,12 +106,27 @@ export default function RolesPage() {
 
   const dirty = editing && (name.trim() !== baseline.name || keyOf(permissions) !== baseline.permissions);
 
+  // Con cambios sin guardar se pregunta antes; sin cambios se sigue directo.
+  const siDescarta = (accion) => {
+    if (!dirty) {
+      accion();
+      return;
+    }
+    setPregunta({
+      titulo: '¿Descartar los cambios?',
+      texto: 'Tenés cambios sin guardar en este rol. Si seguís, se pierden.',
+      boton: 'Descartar cambios',
+      accion,
+    });
+  };
+
   const choose = (id) => {
     if (id === selectedId) return;
-    if (dirty && !window.confirm('Tenés cambios sin guardar en este rol. ¿Descartarlos?')) return;
-    setSelectedId(id);
-    setError('');
-    if (id === 'new') startNew();
+    siDescarta(() => {
+      setSelectedId(id);
+      setError('');
+      if (id === 'new') startNew();
+    });
   };
 
   function startNew() {
@@ -131,9 +158,20 @@ export default function RolesPage() {
   const useTemplate = (id) => {
     const template = ROLE_TEMPLATES.find((entry) => entry.id === id);
     if (!template) return;
-    if (permissions.length > 1 && !window.confirm(`Se reemplazan los permisos marcados por los de "${template.label}". ¿Continuar?`)) return;
-    setPermissions(applyTemplate(template, catalog));
-    if (!name.trim() && selectedId === 'new') setName(template.label);
+    const aplicar = () => {
+      setPermissions(applyTemplate(template, catalog));
+      if (!name.trim() && selectedId === 'new') setName(template.label);
+    };
+    if (permissions.length <= 1) {
+      aplicar();
+      return;
+    }
+    setPregunta({
+      titulo: '¿Reemplazar los permisos marcados?',
+      texto: `Quedan los de la plantilla «${template.label}». No se guarda hasta que lo confirmes con el botón de guardar.`,
+      boton: 'Reemplazar',
+      accion: aplicar,
+    });
   };
 
   const handleSave = async (event) => {
@@ -168,143 +206,134 @@ export default function RolesPage() {
   const permissionCount = permissions.filter((p) => p.action === 'ver' && !groups.has(p.resource)).length;
   const people = selected ? memberCount.get(selected.id) ?? 0 : 0;
 
-  return (
-    <div className="settings-page roles-page">
-      <div className="page-head">
+  const nuevo = myRole === 'administrador' && (
+    <Boton variante="principal" onClick={() => choose('new')}>
+      <Plus size={17} aria-hidden="true" /> Nuevo rol
+    </Boton>
+  );
+  const loadError = rolesQuery.error || permissionsQuery.error;
+
+  const volver = () => siDescarta(() => {
+    setSelectedId(null);
+    setError('');
+  });
+
+  const lista = (
+    <>
+      <Filtros texto={search} etiqueta="Buscar rol" onBuscar={setSearch} />
+      {!visibleRoles.length && <Vacio titulo="No hay roles que coincidan" />}
+      <ul className="dx-renglones">
+        {visibleRoles.map((role) => (
+          <li key={role.id}>
+            <Fila
+              seleccionada={selectedId === role.id}
+              onClick={() => choose(role.id)}
+              icono={role.code === 'administrador' ? <Lock size={18} /> : <ShieldCheck size={18} />}
+              titulo={role.name}
+              detalle={[
+                role.code === 'administrador' ? 'Acceso total' : null,
+                membersQuery.data ? contar(memberCount.get(role.id) ?? 0, 'persona', 'personas') : null,
+              ].filter(Boolean).join(' · ')}
+            />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+
+  const detalle = !editing ? (
+    <Vacio titulo="Elegí un rol de la lista"
+      texto="Vas a ver qué puede hacer y vas a poder cambiarlo. Con «Nuevo rol» podés empezar desde una plantilla." />
+  ) : (
+    <form className="dx-ficha" onSubmit={handleSave}>
+      <header className="dx-ficha-cabeza">
         <div>
-          <span className="eyebrow">AJUSTES / ACCESOS</span>
-          <h1>Roles y permisos</h1>
-          <p>Elegí un rol para ver o cambiar qué pantallas y acciones tiene su equipo.</p>
+          <h2>{selected ? selected.name : (name.trim() || 'Rol nuevo')}</h2>
+          {selected && (
+            <p>
+              {contar(people, 'persona tiene', 'personas tienen')} este rol ·{' '}
+              {adminSelected ? 'acceso total' : contar(permissionCount, 'pantalla con acceso', 'pantallas con acceso')}
+            </p>
+          )}
         </div>
-        {myRole === 'administrador' && (
-          <button type="button" className="button primary" onClick={() => choose('new')}>
-            <Plus size={17} aria-hidden="true" /> Nuevo rol
-          </button>
+        {selected && !adminSelected && myRole === 'administrador' && (
+          <Boton onClick={() => { startViewAs(selected); navigate('/'); }}>
+            <Eye size={16} aria-hidden="true" /> Ver cómo lo ve este rol
+          </Boton>
+        )}
+      </header>
+      {adminSelected && (
+        <p className="aj-nota">El rol administrador está protegido: conserva todos los permisos y no se puede editar.</p>
+      )}
+      <div className="dx-pares">
+        <Campo etiqueta="Nombre del rol" required maxLength={60} disabled={!canSave} value={name}
+          onChange={(event) => setName(event.target.value)} placeholder="Ej.: Responsable de depósito" />
+        {!selected && (
+          <Campo etiqueta="Código interno" required pattern="[a-z][a-z0-9_]{1,39}" disabled={!canSave} value={code}
+            onChange={(event) => setCode(event.target.value.toLowerCase())} placeholder="Ej.: deposito"
+            ayuda="Solo minúsculas, números y guion bajo. No se puede cambiar después." />
+        )}
+        {canSave && (
+          <Campo etiqueta="Empezar desde una plantilla" como="select" value=""
+            onChange={(event) => useTemplate(event.target.value)}
+            ayuda="Solo marca casillas; revisalas antes de guardar.">
+            <option value="">Elegir plantilla…</option>
+            {ROLE_TEMPLATES.map((template) => <option key={template.id} value={template.id}>{template.label}</option>)}
+          </Campo>
         )}
       </div>
 
-      {(rolesQuery.error || permissionsQuery.error) && (
-        <p role="alert" className="error">
-          {friendlyError(rolesQuery.error || permissionsQuery.error)}
-        </p>
+      <section className="dx-bloque" aria-label="Permisos del rol">
+        <div>
+          <h3>Qué puede hacer este rol</h3>
+          <p className="dx-nota">Para cada módulo, elegí si puede entrar, a qué pantallas y con qué acciones.</p>
+        </div>
+        <PermissionsGrid permissions={permissions} onChange={setPermissions} disabled={!canSave} catalog={catalog} />
+      </section>
+
+      {error && <p role="alert" className="dx-error">{error}</p>}
+
+      {canSave && (
+        <div className={`aj-guardar ${dirty ? 'con-cambios' : ''}`} role="region" aria-label="Guardar cambios">
+          <span>{dirty ? 'Tenés cambios sin guardar.' : 'Sin cambios pendientes.'}</span>
+          <div className="dx-grupo">
+            <Boton disabled={!dirty || busy} onClick={discard}>
+              <RotateCcw size={16} aria-hidden="true" /> Descartar
+            </Boton>
+            <Boton type="submit" variante="principal" cargando={busy}
+              disabled={!dirty || !name.trim() || (!selected && !code.trim())}>
+              <Save size={16} aria-hidden="true" /> {selected ? 'Guardar cambios' : 'Crear rol'}
+            </Boton>
+          </div>
+        </div>
       )}
+    </form>
+  );
 
-      <div className="roles-layout">
-        <aside className="settings-card roles-list" aria-label="Roles de la empresa">
-          <label className="roles-search">
-            <Search size={16} aria-hidden="true" />
-            <span className="sr-only">Buscar rol</span>
-            <input type="search" placeholder="Buscar rol…" value={search} onChange={(event) => setSearch(event.target.value)} />
-          </label>
-          {rolesQuery.isPending && <p className="muted">Cargando roles…</p>}
-          <ul>
-            {visibleRoles.map((role) => (
-              <li key={role.id}>
-                <button
-                  type="button"
-                  className={`role-card ${selectedId === role.id ? 'selected' : ''}`}
-                  aria-pressed={selectedId === role.id}
-                  onClick={() => choose(role.id)}
-                >
-                  <span className="role-icon">{role.code === 'administrador' ? <Lock size={17} aria-hidden="true" /> : <ShieldCheck size={17} aria-hidden="true" />}</span>
-                  <span className="role-card-text">
-                    <strong>{role.name}</strong>
-                    <small>
-                      {role.code === 'administrador' ? 'Acceso total · protegido' : 'Personalizado'}
-                      {membersQuery.data ? ` · ${memberCount.get(role.id) ?? 0} ${(memberCount.get(role.id) ?? 0) === 1 ? 'persona' : 'personas'}` : ''}
-                    </small>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {!rolesQuery.isPending && !visibleRoles.length && <p className="muted">No hay roles que coincidan.</p>}
-        </aside>
-
-        <form className="roles-editor" onSubmit={handleSave}>
-          {!editing && (
-            <div className="settings-card roles-empty">
-              <ShieldCheck size={30} aria-hidden="true" />
-              <h2>Elegí un rol de la lista</h2>
-              <p>Vas a ver qué puede hacer y vas a poder cambiarlo. Para crear uno nuevo, usá “Nuevo rol”; podés empezar desde una plantilla.</p>
-            </div>
-          )}
-
-          {editing && (
-            <>
-              <section className="settings-card roles-head">
-                <div className="roles-head-top">
-                  <div>
-                    <span className="eyebrow">{selected ? 'EDITAR ROL' : 'NUEVO ROL'}</span>
-                    <h2>{selected ? selected.name : (name.trim() || 'Rol sin nombre')}</h2>
-                    {selected && (
-                      <p className="muted">
-                        <Users size={14} aria-hidden="true" /> {people} {people === 1 ? 'persona tiene' : 'personas tienen'} este rol · {permissionCount} pantallas con acceso
-                      </p>
-                    )}
-                  </div>
-                  {selected && !adminSelected && myRole === 'administrador' && (
-                    <button type="button" className="button outline" onClick={() => { startViewAs(selected); navigate('/'); }}>
-                      <Eye size={16} aria-hidden="true" /> Ver cómo lo ve este rol
-                    </button>
-                  )}
-                </div>
-                {adminSelected && <p className="callout">El rol administrador está protegido: conserva todos los permisos y no se puede editar.</p>}
-                <div className="form-row">
-                  <label>
-                    Nombre del rol
-                    <input required maxLength={60} disabled={!canSave} value={name}
-                      onChange={(event) => setName(event.target.value)} placeholder="Ej.: Responsable de depósito" />
-                  </label>
-                  {!selected && (
-                    <label>
-                      Código interno
-                      <input required pattern="[a-z][a-z0-9_]{1,39}" disabled={!canSave} value={code}
-                        onChange={(event) => setCode(event.target.value.toLowerCase())} placeholder="ej: deposito" />
-                      <small className="muted">Solo letras minúsculas, números y guion bajo. No se puede cambiar después.</small>
-                    </label>
-                  )}
-                  {canSave && (
-                    <label>
-                      Empezar desde una plantilla
-                      <select value="" onChange={(event) => useTemplate(event.target.value)}>
-                        <option value="">Elegir plantilla…</option>
-                        {ROLE_TEMPLATES.map((template) => <option key={template.id} value={template.id}>{template.label}</option>)}
-                      </select>
-                      <small className="muted">Solo marca casillas; revisalas antes de guardar.</small>
-                    </label>
-                  )}
-                </div>
-              </section>
-
-              <section className="roles-perms" aria-label="Permisos del rol">
-                <div className="editor-title">
-                  <h2>Qué puede hacer este rol</h2>
-                  <p>Para cada módulo, elegí si puede entrar, a qué pantallas y con qué acciones. Los cambios se aplican a todos los que tengan este rol.</p>
-                </div>
-                <PermissionsGrid permissions={permissions} onChange={setPermissions} disabled={!canSave} catalog={catalog} />
-              </section>
-
-              {error && <p role="alert" className="error">{error}</p>}
-
-              {canSave && (
-                <div className={`roles-savebar ${dirty ? 'is-dirty' : ''}`} role="region" aria-label="Guardar cambios">
-                  <span>{dirty ? 'Tenés cambios sin guardar.' : 'Sin cambios pendientes.'}</span>
-                  <div>
-                    <button type="button" className="button outline" disabled={!dirty || busy} onClick={discard}>
-                      <RotateCcw size={16} aria-hidden="true" /> Descartar
-                    </button>
-                    <button className="button primary" disabled={busy || !dirty || !name.trim() || (!selected && !code.trim())}>
-                      <Save size={16} aria-hidden="true" /> {busy ? 'Guardando…' : selected ? 'Guardar cambios' : 'Crear rol'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </form>
-      </div>
+  return (
+    <Contenido acciones={nuevo}>
+      {loadError && (
+        <AvisoError titulo="No se pudieron cargar los roles" texto={friendlyError(loadError)}
+          onReintentar={() => { rolesQuery.refetch(); permissionsQuery.refetch(); }} />
+      )}
+      {rolesQuery.isPending && <Esqueleto />}
+      {rolesQuery.data && (
+        <ListaDetalle etiqueta="Roles de la empresa" abierto={editing} onVolver={volver}
+          lista={lista} detalle={detalle} />
+      )}
       {myRole === 'administrador' && <AccessHistory />}
-    </div>
+      <ConfirmDeleteDialog
+        open={Boolean(pregunta)}
+        intent="primary"
+        title={pregunta?.titulo}
+        description={pregunta?.texto}
+        confirmLabel={pregunta?.boton}
+        onCancel={() => setPregunta(null)}
+        onConfirm={() => {
+          pregunta.accion();
+          setPregunta(null);
+        }}
+      />
+    </Contenido>
   );
 }

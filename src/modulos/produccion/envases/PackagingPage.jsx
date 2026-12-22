@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, PackageOpen, Pencil, Plus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react';
+import AvisoError from '../../../compartido/componentes/AvisoError';
+import Boton from '../../../compartido/componentes/Boton';
+import Dialogo from '../../../compartido/componentes/Dialogo';
+import Esqueleto from '../../../compartido/componentes/Esqueleto';
+import Filtros from '../../../compartido/componentes/Filtros';
+import Insignia from '../../../compartido/componentes/Insignia';
+import Vacio from '../../../compartido/componentes/Vacio';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { useDebouncedValue } from '../../../compartido/hooks/useDebouncedValue';
 import { packagingTypes, savePackaging } from '../compartido/productionDocuments';
@@ -8,9 +15,7 @@ import { searchItemOptions } from '../../stock/items/items';
 import { listProductionItems } from '../compartido/production';
 import { asignarEnvaseVacio } from '../envasado/envasado';
 import { notifyError, notifySuccess, friendlyError } from '../../../compartido/utilidades/notifications';
-import ActionDialog from '../../../compartido/componentes/ActionDialog';
 import ProductionShell from '../compartido/ProductionShell';
-import './packaging.css';
 import { contar } from '../../../compartido/utilidades/plural';
 
 const empty = { id: '', name: '', capacity: '', unit_id: '', active: true, item_envase_id: '' };
@@ -80,123 +85,101 @@ export default function PackagingPage() {
     }
   }
 
+  const nueva = canEdit && (
+    <Boton variante="principal" onClick={() => setForm(empty)}>
+      <Plus size={17} aria-hidden="true" /> Nueva presentación
+    </Boton>
+  );
+
   return (
     <ProductionShell
-      title="Envases y presentaciones"
-      description="Las formas en que entregás lo fabricado (por ejemplo: bolsa, caja, bidón, pack, rollo). Cada empresa define las suyas con su capacidad y unidad."
-      actions={canEdit && (
-        <button type="button" className="button primary" onClick={() => setForm(empty)}>
-          <Plus size={17} aria-hidden="true" /> Nueva presentación
-        </button>
-      )}
+      actions={nueva && <div className="dx dx-pantalla-acciones">{nueva}</div>}
     >
-    <section className="packaging-page">
-      <p className="packaging-hint">
-        <PackageOpen size={17} aria-hidden="true" />
-        La presentación describe cómo se reparte lo fabricado en las órdenes. Si le asignás un envase
-        vacío, se descuenta del stock al envasar.
+    <section className="dx dx-resumen envases-pantalla">
+      <p className="dx-nota">
+        La presentación describe cómo se reparte lo fabricado. Si le asignás un envase vacío, se descuenta
+        del stock al envasar.
       </p>
 
-      <div className="mod-filters">
-        <label className="mod-filter-grow">
-          Buscar presentación
-          <input
-            type="search"
-            value={inputSearch}
-            placeholder="Nombre de la presentación"
-            onChange={(event) => setInputSearch(event.target.value)}
-          />
-        </label>
-        {inputSearch && (
-          <button type="button" className="button outline" onClick={() => setInputSearch('')}>
-            <X size={15} aria-hidden="true" /> Limpiar
-          </button>
+      {query.error && <AvisoError titulo="No se pudieron cargar las presentaciones"
+        texto={friendlyError(query.error)} onReintentar={() => query.refetch()} />}
+      {query.isPending && <Esqueleto />}
+
+      {query.data && <div className="dx-tarjeta">
+        <Filtros texto={inputSearch} onBuscar={setInputSearch} etiqueta="Buscar presentación" />
+        {!rows.length && (
+          <Vacio
+            titulo={search ? 'No hay presentaciones con ese nombre' : 'Todavía no definiste presentaciones'}
+            texto={search
+              ? 'Probá con otra palabra.'
+              : 'Creá la primera para indicar el envasado previsto en las órdenes de fabricación.'}
+          >
+            {!search && nueva}
+          </Vacio>
         )}
-      </div>
 
-      {query.error && <p className="error" role="alert">{friendlyError(query.error)}</p>}
-      {query.isPending && <p className="mod-muted">Cargando presentaciones…</p>}
-      {!query.isPending && !query.error && !rows.length && (
-        <div className="replenishment-empty">
-          <strong>{search ? 'No hay presentaciones con ese nombre.' : 'Todavía no definiste presentaciones.'}</strong>
-          <p className="mod-muted">
-            {search
-              ? 'Probá con otra palabra o limpiá la búsqueda.'
-              : 'Creá la primera para poder indicar el envasado previsto en las órdenes de fabricación.'}
-          </p>
-          {!search && canEdit && (
-            <button type="button" className="button primary" onClick={() => setForm(empty)}>
-              <Plus size={16} aria-hidden="true" /> Nueva presentación
-            </button>
-          )}
-        </div>
-      )}
-
-      {rows.length > 0 && (
-        <div className="mod-table-wrap">
-          <table className="mod-table">
-            <thead>
-              <tr>
-                <th scope="col">Presentación</th>
-                <th scope="col" className="is-num">Capacidad por envase</th>
-                <th scope="col">Estado</th>
-                <th scope="col"><span className="sr-only">Acciones</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className={row.active ? '' : 'is-inactive'}>
-                  <td className="is-name" data-label="Presentación"><strong>{row.name}</strong></td>
-                  <td className="is-num" data-label="Capacidad">
-                    {Number(row.capacity).toLocaleString('es-AR')} {row.unit?.symbol}
-                  </td>
-                  <td data-label="Estado">
-                    <span className={`mod-chip ${row.active ? 'is-ok' : ''}`}>
-                      {row.active ? 'Activa' : 'Inactiva'}
-                    </span>
-                  </td>
-                  <td data-label="">
-                    {canEdit && (
-                      <button
-                        type="button"
-                        className="button outline"
-                        aria-label={`Editar ${row.name}`}
-                        onClick={() => setForm({ ...row, capacity: String(row.capacity), item_envase_id: row.item_envase_id ?? '' })}
-                      >
-                        <Pencil size={15} aria-hidden="true" /> Editar
-                      </button>
-                    )}
-                  </td>
+        {rows.length > 0 && (
+          <div className="dx-tabla-marco">
+            <table className="dx-tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Presentación</th>
+                  <th scope="col" className="num">Capacidad por envase</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col"><span className="dx-solo-lector">Acciones</span></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {count > PAGE_SIZE && (
-        <nav className="mod-pager" aria-label="Paginación de presentaciones">
-          <span className="mod-pager-count">{contar(count, 'presentación', 'presentaciones')}</span>
-          <div className="mod-pager-buttons">
-            <button type="button" aria-label="Página anterior" disabled={!page}
-              onClick={() => setPage(page - 1)}><ChevronLeft size={18} /></button>
-            <span aria-live="polite">Página {page + 1} de {pages}</span>
-            <button type="button" aria-label="Página siguiente" disabled={page + 1 >= pages}
-              onClick={() => setPage(page + 1)}><ChevronRight size={18} /></button>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id}>
+                    <td data-titulo="Presentación"><strong>{row.name}</strong></td>
+                    <td className="num" data-titulo="Capacidad">
+                      {Number(row.capacity).toLocaleString('es-AR')} {row.unit?.symbol}
+                    </td>
+                    <td data-titulo="Estado">
+                      <Insignia estado={row.active ? 'bien' : ''}>{row.active ? 'Activa' : 'Inactiva'}</Insignia>
+                    </td>
+                    <td className="num" data-titulo="">
+                      {canEdit && (
+                        <Boton
+                          aria-label={`Editar ${row.name}`}
+                          onClick={() => setForm({ ...row, capacity: String(row.capacity), item_envase_id: row.item_envase_id ?? '' })}
+                        >
+                          <Pencil size={15} aria-hidden="true" /> Editar
+                        </Boton>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </nav>
-      )}
+        )}
 
-      <ActionDialog
-        open={Boolean(form)}
-        title={isNew ? 'Nueva presentación' : 'Editar presentación'}
-        description="Indicá cómo se llama, cuánto contiene cada envase y en qué unidad."
-        busy={busy}
-        onClose={() => setForm(null)}
+        {count > PAGE_SIZE && (
+          <nav className="mod-pager" aria-label="Paginación de presentaciones">
+            <span className="mod-pager-count">{contar(count, 'presentación', 'presentaciones')}</span>
+            <div className="mod-pager-buttons">
+              <button type="button" aria-label="Página anterior" disabled={!page}
+                onClick={() => setPage(page - 1)}><ChevronLeft size={18} /></button>
+              <span aria-live="polite">Página {page + 1} de {pages}</span>
+              <button type="button" aria-label="Página siguiente" disabled={page + 1 >= pages}
+                onClick={() => setPage(page + 1)}><ChevronRight size={18} /></button>
+            </div>
+          </nav>
+        )}
+      </div>}
+
+      <Dialogo
+        abierto={Boolean(form)}
+        titulo={isNew ? 'Nueva presentación' : 'Editar presentación'}
+        descripcion="Indicá cómo se llama, cuánto contiene cada envase y en qué unidad."
+        ocupado={busy}
+        onCerrar={() => setForm(null)}
       >
         {form && (
-          <form className="packaging-form" onSubmit={save}>
-            <label className="is-wide">
+          <form onSubmit={save}>
+            <label>
               Nombre de la presentación *
               <input
                 required
@@ -233,7 +216,7 @@ export default function PackagingPage() {
                 ))}
               </select>
             </label>
-            <label className="is-wide">
+            <label>
               Filtrar unidades
               <input
                 type="search"
@@ -243,9 +226,9 @@ export default function PackagingPage() {
               />
             </label>
             {units.error && (
-              <p className="error is-wide" role="alert">{friendlyError(units.error)}</p>
+              <p className="envases-error" role="alert">{friendlyError(units.error)}</p>
             )}
-            <label className="is-wide">
+            <label>
               Envase vacío que se descuenta (opcional)
               <select
                 value={form.item_envase_id}
@@ -256,32 +239,28 @@ export default function PackagingPage() {
                   <option key={item.id} value={item.id}>{item.name}</option>
                 ))}
               </select>
-              <small className="mod-muted">
+              <small className="dx-nota">
                 Es un insumo del stock. Se usa al crear presentaciones nuevas; en las ya creadas, sumalo en su fórmula.
               </small>
             </label>
-            <label className="packaging-switch is-wide">
+            <label className="dx-casilla">
               <input
                 type="checkbox"
                 checked={form.active}
                 onChange={(event) => setForm({ ...form, active: event.target.checked })}
               />
-              <span>
-                <strong>Disponible para nuevas órdenes</strong>
-                <small>Si la desactivás deja de ofrecerse, pero las órdenes anteriores la conservan.</small>
-              </span>
+              Disponible para nuevas órdenes
             </label>
-            <div className="erp-action-dialog-actions is-wide">
-              <button type="button" className="button outline" disabled={busy} onClick={() => setForm(null)}>
-                Cancelar
-              </button>
-              <button className="button primary" disabled={busy}>
+            <p className="dx-nota">Si la desactivás deja de ofrecerse, pero las órdenes anteriores la conservan.</p>
+            <div className="dx-dialogo-pie">
+              <Boton disabled={busy} onClick={() => setForm(null)}>Cancelar</Boton>
+              <Boton type="submit" variante="principal" cargando={busy}>
                 {busy ? 'Guardando…' : isNew ? 'Crear presentación' : 'Guardar cambios'}
-              </button>
+              </Boton>
             </div>
           </form>
         )}
-      </ActionDialog>
+      </Dialogo>
     </section>
     </ProductionShell>
   );

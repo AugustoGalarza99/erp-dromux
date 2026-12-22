@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
-import { ArrowRight, Building2, Lock, ShieldCheck } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "../compartido/contextos/AuthContext";
 import { createCompany } from "../compartido/servicios/core";
 import {
@@ -9,8 +8,14 @@ import {
   notifySuccess,
 } from "../compartido/utilidades/notifications";
 import Login from "../modulos/acceso/Login";
+import MarcoIngreso from "../modulos/acceso/MarcoIngreso";
+import Boton from "../compartido/componentes/Boton";
+import Campo from "../compartido/componentes/Campo";
 import Dashboard from "../modulos/inicio/Dashboard";
 import AdminLayout from "../compartido/componentes/AdminLayout";
+import ConVistas from "../compartido/componentes/ConVistas";
+import Restringida from "../compartido/componentes/Restringida";
+import { modulos, redirecciones } from "./mapa";
 import {
   ArchivesPage, CatalogPage, CostsPage, CustomersPage, DeliveryNotesPage, FormulasPage, GuidePage,
   ItemEditor, ItemsPage, ManufacturingAvailabilityPage, MovementsPage, PackagingPage, PriceListsPage,
@@ -20,6 +25,9 @@ import {
   SalesOverview, StockOverview, StockPage, SupplierAccountsPage, SuppliersPage, TreasuryPage,
   UpdatesPage, UsersPage,
 } from "./pantallas";
+// Muestrario de piezas: en la versión publicada no existe ni la ruta ni el archivo.
+const PiezasPage = import.meta.env.DEV ? lazy(() => import("../modulos/ayuda/PiezasPage")) : null;
+
 function SetupCompany() {
   const { refresh, signOut } = useAuth();
   const [name, setName] = useState("");
@@ -43,36 +51,16 @@ function SetupCompany() {
   };
 
   return (
-    <div className="setup">
-      <span className="brand-mark">D</span>
-      <span className="eyebrow">PRIMEROS PASOS</span>
-      <Building2 size={34} />
-      <h1>Creá tu espacio de trabajo</h1>
-      <p>
-        Escribí el nombre de tu empresa para comenzar. Tu cuenta tendrá el rol
-        administrador.
-      </p>
-
+    <MarcoIngreso titulo="Creá tu empresa"
+      texto="Escribí el nombre para comenzar. Tu cuenta tendrá el rol administrador.">
       <form onSubmit={handleSubmit}>
-        <input
-          required
-          minLength={2}
-          maxLength={100}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Nombre de la empresa"
-        />
-        <button disabled={busy} className="button primary">
-          {busy ? "Creando…" : "Crear empresa"}
-          <ArrowRight size={17} />
-        </button>
+        <Campo etiqueta="Nombre de la empresa" required minLength={2} maxLength={100} value={name}
+          onChange={(event) => setName(event.target.value)} />
+        {error && <p role="alert" className="dx-error">{error}</p>}
+        <Boton type="submit" variante="principal" cargando={busy}>Crear empresa</Boton>
       </form>
-
-      {error && <p className="error">{error}</p>}
-      <button className="text-button" onClick={signOut}>
-        Cerrar sesión
-      </button>
-    </div>
+      <Boton variante="texto" onClick={signOut}>Cerrar sesión</Boton>
+    </MarcoIngreso>
   );
 }
 
@@ -82,50 +70,84 @@ function PermissionGate({ resource, anyOf, action = "ver", adminOnly = false, ch
   const allowed = (!adminOnly || role === "administrador")
     && (anyOf ?? [resource]).some((entry) => can(entry, action));
 
-  if (!inPlan) {
-    return (
-      <div className="restricted-screen" role="status">
-        <span className="restricted-icon"><Lock size={26} aria-hidden="true" /></span>
-        <span className="restricted-chip"><Lock size={13} aria-hidden="true" /> No incluido en tu plan</span>
-        <h1>Este módulo no está incluido en tu plan</h1>
-        <p>Tu empresa no tiene activado este módulo. Si lo necesitás, consultá con tu proveedor del sistema.</p>
-      </div>
-    );
-  }
-
-  if (!allowed) {
-    return (
-      <div className="restricted-screen" role="status">
-        <span className="restricted-icon"><Lock size={26} aria-hidden="true" /></span>
-        <span className="restricted-chip"><Lock size={13} aria-hidden="true" /> Acceso restringido</span>
-        <h1>No tenés acceso a esta sección</h1>
-        <p>Tu rol no incluye esta pantalla. Si la necesitás para tu trabajo, pedile al administrador de tu empresa que te la habilite.</p>
-      </div>
-    );
-  }
+  if (!inPlan || !allowed) return <Restringida fueraDelPlan={!inPlan} />;
 
   return children;
+}
+
+// Cada dirección del mapa y lo que muestra. Las que tienen vistas eligen según ?vista=.
+const contenidos = {
+  "/inventory": <StockOverview />,
+  "/inventory/stock": <StockPage />,
+  "/inventory/items": <ItemsPage />,
+  "/inventory/movements": <MovementsPage />,
+  "/inventory/delivery-notes": <DeliveryNotesPage />,
+  "/production": <ProductionOverview />,
+  "/production/orders": <ProductionOrdersPage />,
+  "/production/planning": (
+    <ConVistas
+      ruta="/production/planning"
+      contenidos={{ plan: ProductionPlanningPage, alcanza: ManufacturingAvailabilityPage }}
+    />
+  ),
+  "/production/replenishment": <ReplenishmentPage />,
+  "/production/formulas": <FormulasPage />,
+  "/production/envasado": (
+    <ConVistas
+      ruta="/production/envasado"
+      contenidos={{ envasar: EnvasadoPage, presentaciones: PackagingPage }}
+    />
+  ),
+  "/sales": <SalesOverview />,
+  "/sales/quotes": <QuotesPage />,
+  "/sales/orders": <SalesOrdersPage />,
+  "/sales/customers": <CustomersPage />,
+  "/sales/lista-precios": <PriceListsPage />,
+  "/purchases": <PurchasesOverview />,
+  "/purchases/requests": <PurchaseRequestsPage />,
+  "/purchases/orders": <PurchaseOrdersPage />,
+  "/purchases/suppliers": <SuppliersPage />,
+  "/purchases/accounts": <SupplierAccountsPage />,
+  "/finance/receivables": <ReceivablesPage />,
+  "/finance/treasury": <TreasuryPage />,
+  "/finance/costs": <CostsPage />,
+  "/reports": <ReportsPage />,
+  "/reports/production": <ProductionStatsPage />,
+  "/settings/users": <UsersPage />,
+  "/settings/roles": <RolesPage />,
+  "/settings/lists": (
+    <ConVistas
+      ruta="/settings/lists"
+      contenidos={{
+        depositos: () => <CatalogPage resource="depositos" />,
+        unidades: () => <CatalogPage resource="unidades" />,
+        categorias: () => <CatalogPage resource="categorias" />,
+      }}
+    />
+  ),
+  "/settings/production-documents": <ProductionDocumentSettings />,
+  "/archivados": <ArchivesPage />,
+};
+
+// Lleva una dirección anterior a la nueva sin perder los parámetros que traía.
+function Redirigir({ a }) {
+  const { search, hash } = useLocation();
+  const [pathname, propios] = a.split("?");
+  const parametros = new URLSearchParams(search);
+  new URLSearchParams(propios).forEach((valor, clave) => parametros.set(clave, valor));
+  const consulta = parametros.toString();
+  return <Navigate to={{ pathname, search: consulta ? `?${consulta}` : "", hash }} replace />;
 }
 
 function SuspendedCompany({ companies }) {
   const { signOut, refresh } = useAuth();
 
   return (
-    <div className="setup suspended-screen">
-      <span className="brand-mark">D</span>
-      <span className="eyebrow">ACCESO SUSPENDIDO</span>
-      <h1>El acceso a tu empresa está suspendido</h1>
-      <p>
-        {companies.map((item) => item.companies.name).join(", ")}. Contactá al
-        administrador del servicio para regularizar la cuenta.
-      </p>
-      <button className="button primary" onClick={refresh}>
-        Comprobar estado
-      </button>
-      <button className="text-button" onClick={signOut}>
-        Cerrar sesión
-      </button>
-    </div>
+    <MarcoIngreso titulo="El acceso a tu empresa está suspendido"
+      texto={`${companies.map((item) => item.companies.name).join(", ")}. Contactá al administrador del servicio para regularizar la cuenta.`}>
+      <Boton variante="principal" onClick={refresh}>Comprobar estado</Boton>
+      <Boton variante="texto" onClick={signOut}>Cerrar sesión</Boton>
+    </MarcoIngreso>
   );
 }
 
@@ -158,52 +180,24 @@ function SupportAccess() {
   }
 
   return (
-    <div className="setup support-entry">
-      <ShieldCheck size={32} />
-      <h1>Acceso de soporte</h1>
-      <p>
-        Para trabajar en {activeCompany?.name}, indicá el motivo. Vas a tener
-        acceso completo durante 4 horas y el ingreso quedará registrado.
-      </p>
+    <MarcoIngreso titulo="Acceso de soporte"
+      texto={`Para trabajar en ${activeCompany?.name}, indicá el motivo. Vas a tener acceso completo durante 4 horas y el ingreso quedará registrado.`}>
       <form onSubmit={enter}>
-        <label className="sr-only" htmlFor="support-reason">
-          Motivo de acceso
-        </label>
-        <input
-          id="support-reason"
-          required
-          minLength={8}
-          maxLength={300}
-          value={reason}
+        <Campo etiqueta="Motivo de acceso" required minLength={8} maxLength={300} value={reason}
           onChange={(event) => setReason(event.target.value)}
-          placeholder="Ej.: asistencia solicitada por el cliente"
-        />
-        <button
-          className="button primary"
-          disabled={busy || reason.trim().length < 8}
-        >
-          {busy ? "Ingresando…" : "Ingresar"}
-        </button>
+          placeholder="Ej.: asistencia solicitada por el cliente" />
+        {error && <p role="alert" className="dx-error">{error}</p>}
+        <Boton type="submit" variante="principal" cargando={busy} disabled={reason.trim().length < 8}>
+          Ingresar
+        </Boton>
       </form>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
       {ownCompanies.map((item) => (
-        <button
-          key={item.company_id}
-          type="button"
-          className="text-button"
-          onClick={() => setActiveCompanyId(item.company_id)}
-        >
+        <Boton key={item.company_id} variante="texto" onClick={() => setActiveCompanyId(item.company_id)}>
           Volver a {item.companies.name}
-        </button>
+        </Boton>
       ))}
-      <button type="button" className="text-button" onClick={signOut}>
-        Cerrar sesión
-      </button>
-    </div>
+      <Boton variante="texto" onClick={signOut}>Cerrar sesión</Boton>
+    </MarcoIngreso>
   );
 }
 
@@ -220,10 +214,9 @@ function Gate() {
 
   if (authLoading) {
     return (
-      <div className="loading">
-        <span className="brand-mark">D</span>
-        <p>Preparando tu espacio…</p>
-      </div>
+      <MarcoIngreso titulo="Preparando tu empresa">
+        <p className="dx-nota" role="status">Un momento, estamos cargando tu acceso.</p>
+      </MarcoIngreso>
     );
   }
 
@@ -231,16 +224,9 @@ function Gate() {
 
   if (error) {
     return (
-      <div className="setup">
-        <h1>No pudimos cargar tu acceso</h1>
-        <p>{friendlyError(error)}</p>
-        <button
-          className="button primary"
-          onClick={() => window.location.reload()}
-        >
-          Reintentar
-        </button>
-      </div>
+      <MarcoIngreso titulo="No pudimos cargar tu acceso" texto={friendlyError(error)}>
+        <Boton variante="principal" onClick={() => window.location.reload()}>Reintentar</Boton>
+      </MarcoIngreso>
     );
   }
 
@@ -253,13 +239,8 @@ function Gate() {
 
   if (!can("inicio", "ver")) {
     return (
-      <div className="setup">
-        <h1>Acceso limitado</h1>
-        <p>
-          Tu cuenta no tiene permiso para ver el panel. Pedí acceso al
-          administrador.
-        </p>
-      </div>
+      <MarcoIngreso titulo="Acceso limitado"
+        texto="Tu cuenta no tiene permiso para ver el inicio. Pedí acceso al administrador." />
     );
   }
 
@@ -270,82 +251,26 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      {PiezasPage && (
+        <Route path="/piezas" element={<Suspense fallback={null}><PiezasPage /></Suspense>} />
+      )}
       <Route element={<Gate />}>
         <Route index element={<Dashboard />} />
         <Route path="/mi-perfil" element={<ProfilePage />} />
-        <Route
-          path="/settings/users"
-          element={
-            <PermissionGate resource="usuarios" adminOnly>
-              <UsersPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/settings/roles"
-          element={
-            <PermissionGate resource="roles" adminOnly>
-              <RolesPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/settings/units"
-          element={
-            <PermissionGate resource="unidades">
-              <CatalogPage resource="unidades" />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/settings/categories"
-          element={
-            <PermissionGate resource="categorias">
-              <CatalogPage resource="categorias" />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/settings/warehouses"
-          element={
-            <PermissionGate resource="depositos">
-              <CatalogPage resource="depositos" />
-            </PermissionGate>
-          }
-        />
-        <Route path="/inventory" element={<StockOverview />} />
-        <Route
-          path="/purchases/requests"
-          element={
-            <PermissionGate resource="compras_pedidos">
-              <PurchaseRequestsPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/purchases"
-          element={
-            <PermissionGate resource="compras_resumen">
-              <PurchasesOverview />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/production"
-          element={
-            <PermissionGate resource="produccion_resumen">
-              <ProductionOverview />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/inventory/items"
-          element={
-            <PermissionGate resource="items">
-              <ItemsPage />
-            </PermissionGate>
-          }
-        />
+        <Route path="/ayuda" element={<GuidePage />} />
+        <Route path="/actualizaciones" element={<UpdatesPage />} />
+        {modulos.flatMap((modulo) => modulo.pantallas).filter((pantalla) => pantalla.ruta !== "/")
+          .map((pantalla) => (
+            <Route
+              key={pantalla.ruta}
+              path={pantalla.ruta}
+              element={pantalla.libre ? contenidos[pantalla.ruta] : (
+                <PermissionGate anyOf={pantalla.recursos} adminOnly={pantalla.soloAdmin}>
+                  {contenidos[pantalla.ruta]}
+                </PermissionGate>
+              )}
+            />
+          ))}
         <Route
           path="/inventory/items/new"
           element={
@@ -362,205 +287,9 @@ export default function App() {
             </PermissionGate>
           }
         />
-        <Route
-          path="/inventory/stock"
-          element={
-            <PermissionGate resource="stock_saldos">
-              <StockPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/inventory/movements"
-          element={
-            <PermissionGate resource="stock_movimientos">
-              <MovementsPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/inventory/delivery-notes"
-          element={
-            <PermissionGate resource="stock_remitos">
-              <DeliveryNotesPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/purchases/suppliers"
-          element={
-            <PermissionGate resource="compras_proveedores">
-              <SuppliersPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/purchases/orders"
-          element={
-            <PermissionGate resource="compras_ordenes">
-              <PurchaseOrdersPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/production/formulas"
-          element={
-            <PermissionGate resource="produccion_formulas">
-              <FormulasPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/production/orders"
-          element={
-            <PermissionGate resource="produccion_ordenes">
-              <ProductionOrdersPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/production/planning"
-          element={
-            <PermissionGate resource="produccion_planificacion">
-              <ProductionPlanningPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/production/availability"
-          element={
-            <PermissionGate resource="produccion_disponibilidad">
-              <ManufacturingAvailabilityPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/production/replenishment"
-          element={
-            <PermissionGate resource="produccion_reposicion">
-              <ReplenishmentPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/sales"
-          element={
-            <PermissionGate resource="ventas">
-              <SalesOverview />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/sales/quotes"
-          element={
-            <PermissionGate resource="ventas">
-              <QuotesPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/sales/customers"
-          element={
-            <PermissionGate resource="ventas">
-              <CustomersPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/sales/prices"
-          element={<Navigate to="/sales/lista-precios" replace />}
-        />
-        <Route
-          path="/sales/lista-precios"
-          element={
-            <PermissionGate resource="ventas">
-              <PriceListsPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/sales/orders"
-          element={
-            <PermissionGate resource="ventas">
-              <SalesOrdersPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/finance/treasury"
-          element={
-            <PermissionGate resource="finanzas">
-              <TreasuryPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/finance/costs"
-          element={
-            <PermissionGate resource="finanzas">
-              <CostsPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/purchases/accounts"
-          element={
-            <PermissionGate resource="compras_cuentas">
-              <SupplierAccountsPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/production/packaging"
-          element={
-            <PermissionGate resource="produccion_envasado">
-              <PackagingPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/production/envasado"
-          element={
-            <PermissionGate resource="produccion_envasado">
-              <EnvasadoPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/production/stats"
-          element={
-            <PermissionGate resource="produccion_estadistica">
-              <ProductionStatsPage />
-            </PermissionGate>
-          }
-        />
-        <Route
-          path="/settings/production-documents"
-          element={
-            <PermissionGate resource="produccion_documentos">
-              <ProductionDocumentSettings />
-            </PermissionGate>
-          }
-        />
-        <Route path="/archivados" element={<ArchivesPage />} />
-        <Route
-          path="/reports"
-          element={
-            <PermissionGate resource="reportes">
-              <ReportsPage />
-            </PermissionGate>
-          }
-        />
-        <Route path="/ayuda" element={<GuidePage />} />
-        <Route path="/actualizaciones" element={<UpdatesPage />} />
-        <Route
-          path="/finance/receivables"
-          element={
-            <PermissionGate resource="finanzas">
-              <ReceivablesPage />
-            </PermissionGate>
-          }
-        />
+        {redirecciones.map(({ desde, a }) => (
+          <Route key={desde} path={desde} element={<Redirigir a={a} />} />
+        ))}
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

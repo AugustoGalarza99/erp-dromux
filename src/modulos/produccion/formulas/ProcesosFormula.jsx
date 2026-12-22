@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import Boton from "../../../compartido/componentes/Boton";
 import { contar } from "../../../compartido/utilidades/plural";
 import FormulaLinesEditor from "./FormulaLinesEditor";
 
@@ -29,7 +30,7 @@ export default function ProcesosFormula({
 
   return (
     <div className="formula-processes">
-      <p className="formula-output" role="status">
+      <p className="dx-nota" role="status">
         <strong>{contar(processes.length, "proceso", "procesos")}</strong>
         <small>
           {" "}· Podés usar el mismo material en más de un proceso: la fórmula suma los totales.
@@ -41,9 +42,9 @@ export default function ProcesosFormula({
         return (
           <details key={process.key} className="formula-process" open={processes.length <= 4 || pending}>
             <summary>
-              <span className="mod-chip">{index + 1}</span>
+              <span className="formula-cuenta">{index + 1}</span>
               <strong>{process.name.trim() || "Proceso sin nombre"}</strong>
-              <span className="mod-muted">{contar(process.lines.length, "componente", "componentes")}</span>
+              <span className="dx-nota">{contar(process.lines.length, "componente", "componentes")}</span>
             </summary>
             <div className="formula-process-body">
               <div className="formula-process-head">
@@ -61,15 +62,15 @@ export default function ProcesosFormula({
                 </label>
                 {!disabled && (
                   <div className="formula-process-actions">
-                    <button type="button" className="production-icon" aria-label="Subir proceso"
+                    <button type="button" className="formula-icono" aria-label="Subir proceso"
                       disabled={index === 0} onClick={() => move(index, -1)}>
                       <ArrowUp size={17} />
                     </button>
-                    <button type="button" className="production-icon" aria-label="Bajar proceso"
+                    <button type="button" className="formula-icono" aria-label="Bajar proceso"
                       disabled={index === processes.length - 1} onClick={() => move(index, 1)}>
                       <ArrowDown size={17} />
                     </button>
-                    <button type="button" className="production-icon" aria-label={`Quitar el proceso ${process.name || index + 1}`}
+                    <button type="button" className="formula-icono" aria-label={`Quitar el proceso ${process.name || index + 1}`}
                       disabled={processes.length <= 1}
                       onClick={() => onChange(processes.filter((entry) => entry.key !== process.key))}>
                       <Trash2 size={17} />
@@ -102,17 +103,15 @@ export default function ProcesosFormula({
       })}
 
       {!disabled && (
-        <button
-          type="button"
-          className="button outline"
+        <Boton
           disabled={processes.length >= maxProcesses}
           onClick={() => onChange([...processes, newProcess(`Proceso ${processes.length + 1}`)])}
         >
           <Plus size={16} aria-hidden="true" /> Agregar proceso
-        </button>
+        </Boton>
       )}
       {processes.length >= maxProcesses && (
-        <p className="production-form-error" role="alert">Se alcanzó el máximo de {maxProcesses} procesos.</p>
+        <p className="formula-error" role="alert">Se alcanzó el máximo de {maxProcesses} procesos.</p>
       )}
     </div>
   );

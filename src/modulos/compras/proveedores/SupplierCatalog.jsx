@@ -1,74 +1,84 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Plus, Search, TrendingUp } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeftRight, Pencil, Plus, ShoppingCart, Star, TrendingUp, X } from 'lucide-react';
+import Boton from '../../../compartido/componentes/Boton';
+import Filtros from '../../../compartido/componentes/Filtros';
+import Insignia from '../../../compartido/componentes/Insignia';
+import MasAcciones from '../../../compartido/componentes/MasAcciones';
+import Paginas from '../../../compartido/componentes/Paginas';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { useDebouncedValue } from '../../../compartido/hooks/useDebouncedValue';
+import { dinero, porcentaje } from '../../../compartido/utilidades/formato';
 import { friendlyError } from '../../../compartido/utilidades/notifications';
 import { findPurchaseItems, listSupplierCatalog } from '../compartido/purchases';
-import { money, typeNames } from '../compartido/supplierUi';
+import { typeNames } from '../compartido/supplierUi';
 
-export function SupplierPagination({ page, count, onChange }) {
-  const pages = Math.max(1, Math.ceil(Number(count) / 25));
-  return (
-    <div className="supplier-pagination">
-      <span>{count} resultado(s) · página {page + 1} de {pages}</span>
-      <div>
-        <button className="button outline" type="button" aria-label="Página anterior"
-          disabled={page === 0} onClick={() => onChange(page - 1)}><ChevronLeft size={17} /></button>
-        <button className="button outline" type="button" aria-label="Página siguiente"
-          disabled={page + 1 >= pages} onClick={() => onChange(page + 1)}><ChevronRight size={17} /></button>
-      </div>
-    </div>
-  );
-}
-
-export function SupplierQuoteRows({ rows, comparison = false, onAction, onPreferred }) {
+/* Precios cargados: de un proveedor, o de un material comparando proveedores. */
+function SupplierQuoteRows({ rows, comparison = false, onAction, onPreferred }) {
   const { can } = useAuth();
+  const navigate = useNavigate();
+
   return (
-    <div className="supplier-quote-list">
+    <ul className="cmp-filas">
       {rows.map((quote) => {
         const supplier = { id: quote.supplier_id, name: quote.supplier_name, active: quote.supplier_active };
         const editable = can('compras_proveedores', 'editar') && quote.supplier_active && quote.item_active;
-        return <article className="supplier-quote" key={`${quote.supplier_id}:${quote.item_id}`}>
-          <div className="supplier-quote-title">
-            <strong>{comparison ? quote.supplier_name : quote.item_name}</strong>
-            <small>{quote.item_code} · {comparison ? quote.item_name : typeNames[quote.item_type]}
-              {!quote.supplier_active ? ' · Proveedor inactivo' : ''}
-              {!quote.item_active ? ' · Ítem inactivo' : ''}</small>
-            {quote.supplier_sku && <small>Código del proveedor: {quote.supplier_sku}</small>}
-            <div className="supplier-badges">
-              {quote.preferred && <span>Proveedor principal</span>}
-              {quote.is_best_price && <span>Menor costo registrado</span>}
+        const name = comparison ? quote.supplier_name : quote.item_name;
+        const buyable = can('compras_proveedores', 'crear') && quote.supplier_active && quote.item_active
+          && quote.unit_cost_ars != null;
+
+        return (
+          <li key={`${quote.supplier_id}:${quote.item_id}`} className="cmp-precio">
+            <div>
+              <strong>{name}</strong>
+              <small className="cmp-sub">
+                {quote.item_code} · {comparison ? quote.item_name : typeNames[quote.item_type]}
+                {quote.supplier_sku ? ` · código del proveedor ${quote.supplier_sku}` : ''}
+                {!quote.supplier_active ? ' · Proveedor inactivo' : ''}
+                {!quote.item_active ? ' · Inactivo' : ''}
+              </small>
+              <span className="cmp-insignias">
+                {quote.preferred && <Insignia estado="bien">Proveedor principal</Insignia>}
+                {quote.is_best_price && <Insignia>Menor costo</Insignia>}
+              </span>
             </div>
-          </div>
-          <div className="supplier-quote-cost">
-            <strong>{quote.unit_cost_ars == null ? 'Falta cotización del dólar' : money(quote.unit_cost_ars)}</strong>
-            <small>por {quote.unit_symbol}</small>
-            <small>Base: {money(quote.unit_price, quote.currency_code)}
-              {Number(quote.adjustment_percent) !== 0 ? ` · Ajuste ${quote.adjustment_percent} %` : ''}</small>
-            {quote.currency_code === 'USD' && <small>Dólar {quote.exchange_rate_type}
-              {' · '}{quote.exchange_rate == null ? 'sin cotización vigente' : money(quote.exchange_rate)}</small>}
-          </div>
-          <div className="supplier-quote-actions">
-            {editable && <>
-              <button type="button" className="button outline" onClick={() => onAction('quote', supplier, quote)}>Editar precio</button>
-              <button type="button" className="button outline" onClick={() => onAction('adjust', supplier, quote)}>Ajustar %</button>
-            </>}
-            {!comparison && <button type="button" className="button outline"
-              onClick={() => onAction('compare', supplier, quote)}>Comparar proveedores</button>}
-            {editable && !quote.preferred && <button type="button" className="button outline"
-              disabled={quote.unit_cost_ars == null} onClick={() => onPreferred(quote)}>Elegir principal</button>}
-            {can('compras_proveedores', 'crear') && quote.supplier_active && quote.item_active &&
-              quote.unit_cost_ars != null && <Link className="button outline"
-                to={`/purchases/orders?supplier=${quote.supplier_id}&item=${quote.item_id}`}>Comprar</Link>}
-            {can('compras_proveedores', 'editar') && <button type="button" className="supplier-remove"
-              disabled={quote.preferred} title={quote.preferred ? 'Elegí otro proveedor principal antes de quitar este ítem' : ''}
-              onClick={() => onAction('remove', supplier, quote)}>Quitar relación</button>}
-          </div>
-        </article>;
+            <div className="cmp-precio-valor">
+              <strong>{quote.unit_cost_ars == null ? 'Falta cotización del dólar' : dinero(quote.unit_cost_ars)}</strong>
+              <small className="cmp-sub">por {quote.unit_symbol}</small>
+              {(quote.currency_code === 'USD' || Number(quote.adjustment_percent) !== 0) && (
+                <small className="cmp-sub">
+                  Base {dinero(quote.unit_price, { moneda: quote.currency_code })}
+                  {Number(quote.adjustment_percent) !== 0 ? ` · ajuste ${porcentaje(quote.adjustment_percent)}` : ''}
+                  {quote.currency_code === 'USD'
+                    ? ` · dólar ${quote.exchange_rate_type} ${quote.exchange_rate == null ? 'sin cotización vigente' : dinero(quote.exchange_rate)}`
+                    : ''}
+                </small>
+              )}
+            </div>
+            <MasAcciones etiqueta="Opciones" grupos={[
+              [
+                editable && { nombre: 'Editar precio', icono: <Pencil size={16} />, onClick: () => onAction('quote', supplier, quote) },
+                editable && { nombre: 'Ajustar %', icono: <TrendingUp size={16} />, onClick: () => onAction('adjust', supplier, quote) },
+                editable && !quote.preferred && {
+                  nombre: 'Elegir como principal', icono: <Star size={16} />, onClick: () => onPreferred(quote),
+                  apagada: quote.unit_cost_ars == null ? 'Falta la cotización del dólar' : undefined,
+                },
+              ],
+              [
+                !comparison && { nombre: 'Comparar proveedores', icono: <ArrowLeftRight size={16} />, onClick: () => onAction('compare', supplier, quote) },
+                buyable && { nombre: 'Comprar', icono: <ShoppingCart size={16} />,
+                  onClick: () => navigate(`/purchases/orders?supplier=${quote.supplier_id}&item=${quote.item_id}`) },
+              ],
+              [can('compras_proveedores', 'editar') && {
+                nombre: 'Quitar relación', icono: <X size={16} />, destructiva: true, onClick: () => onAction('remove', supplier, quote),
+                apagada: quote.preferred ? 'Elegí antes otro proveedor principal' : undefined,
+              }],
+            ]} />
+          </li>
+        );
       })}
-    </div>
+    </ul>
   );
 }
 
@@ -83,37 +93,36 @@ export function SupplierCatalog({ supplier, onAction, onPreferred }) {
     enabled: Boolean(activeCompanyId),
   });
   const rows = query.data ?? [];
+
   return (
-    <div className="supplier-catalog">
-      <div className="supplier-catalog-head">
+    <section className="cmp-bloque">
+      <div className="cmp-cabeza">
         <div>
-          <h3>Ítems que nos provee</h3>
-          <small>Precios por unidad de inventario · sin impuestos ni flete</small>
+          <h3>Lo que te vende</h3>
+          <p className="dx-nota">Precios por unidad de stock, sin impuestos ni flete.</p>
         </div>
-        <div className="supplier-header-actions">
-          {supplier.active && can('compras_proveedores', 'editar') && <>
-            <button type="button" className="button outline" onClick={() => onAction('adjust', supplier)}>
-              <TrendingUp size={16} /> Ajustar todos los precios
-            </button>
-            <button type="button" className="button primary" onClick={() => onAction('quote', supplier)}>
-              <Plus size={16} /> Agregar ítem
-            </button>
-          </>}
-        </div>
+        {supplier.active && can('compras_proveedores', 'editar') && (
+          <div className="cmp-botones">
+            <Boton onClick={() => onAction('adjust', supplier)}>
+              <TrendingUp size={16} aria-hidden="true" /> Ajustar todos los precios
+            </Boton>
+            <Boton onClick={() => onAction('quote', supplier)}>
+              <Plus size={16} aria-hidden="true" /> Agregar material
+            </Boton>
+          </div>
+        )}
       </div>
-      <label className="purchase-search">
-        <Search size={17} /><input maxLength={100} value={search}
-          aria-label={`Buscar ítems de ${supplier.name}`} placeholder="Buscar en este proveedor por nombre o código"
-          onChange={(event) => { setSearch(event.target.value); setPage(0); }} />
-      </label>
-      {query.isPending && <p className="purchase-muted">Cargando ítems…</p>}
-      {query.error && <p className="error" role="alert">{friendlyError(query.error)}</p>}
-      {!query.isPending && !query.error && !rows.length && <p className="supplier-empty">
-        {search ? 'No hay ítems para esta búsqueda.' : 'Todavía no hay ítems asociados. Usá «Agregar ítem» para cargar el primero con su precio.'}
-      </p>}
+      <Filtros texto={search} etiqueta="Buscar por nombre o código" onBuscar={(value) => { setSearch(value); setPage(0); }} />
+      {query.isPending && <p className="dx-nota">Buscando precios…</p>}
+      {query.error && <p className="cmp-error" role="alert">{friendlyError(query.error)}</p>}
+      {!query.isPending && !query.error && !rows.length && (
+        <p className="dx-nota">
+          {search ? 'No hay materiales con ese texto.' : 'Todavía no cargaste lo que te vende. Usá «Agregar material».'}
+        </p>
+      )}
       <SupplierQuoteRows rows={rows} onAction={onAction} onPreferred={onPreferred} />
-      <SupplierPagination page={page} count={rows[0]?.total_count ?? 0} onChange={setPage} />
-    </div>
+      <Paginas pagina={page} total={rows[0]?.total_count ?? 0} onCambiar={setPage} nombre={['precio', 'precios']} />
+    </section>
   );
 }
 
@@ -132,37 +141,39 @@ export function SupplierComparison({ selected, onSelected, onAction, onPreferred
     queryFn: () => listSupplierCatalog(activeCompanyId, null, selected.id, '', page),
     enabled: Boolean(activeCompanyId && selected),
   });
-  const choices = [selected, ...(materials.data ?? [])].filter((entry, index, all) => entry &&
-    all.findIndex((option) => option?.id === entry.id) === index);
+  const choices = [selected, ...(materials.data ?? [])].filter((entry, index, all) => entry
+    && all.findIndex((option) => option?.id === entry.id) === index);
   const rows = query.data ?? [];
+
   return (
-    <section className="purchase-card">
-      <h2>Comparar precios de un ítem</h2>
-      <p className="purchase-muted">Elegí el material o producto. Verás los proveedores ordenados por costo en pesos, usando la misma unidad de medida.</p>
-      <div className="purchase-form supplier-compare-picker">
-        <label>Buscar ítem
-          <input value={search} maxLength={100} placeholder="Nombre o código"
+    <section className="dx-tarjeta cmp-bloque">
+      <p className="dx-nota">
+        Elegí un material y compará proveedores por costo en pesos. El menor costo no incluye flete, impuestos ni condiciones.
+      </p>
+      <div className="cmp-pares">
+        <div className="dx-campo">
+          <label htmlFor="comparar-buscar">Buscar material</label>
+          <input id="comparar-buscar" value={search} maxLength={100} placeholder="Nombre o código"
             onChange={(event) => setSearch(event.target.value)} />
-        </label>
-        <label>Ítem a comparar
-          <select value={selected?.id ?? ''} onChange={(event) => {
+        </div>
+        <div className="dx-campo">
+          <label htmlFor="comparar-elegir">Material a comparar</label>
+          <select id="comparar-elegir" value={selected?.id ?? ''} onChange={(event) => {
             onSelected(choices.find((item) => item.id === event.target.value) ?? null);
             setPage(0);
           }}>
-            <option value="">Seleccionar ítem</option>
+            <option value="">Seleccionar</option>
             {choices.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
           </select>
-        </label>
+        </div>
       </div>
-      {materials.error && <p role="alert" className="error">{friendlyError(materials.error)}</p>}
-      {!selected && <p className="supplier-empty">Seleccioná un ítem para ver sus precios.</p>}
-      {selected && query.isPending && <p className="purchase-muted">Buscando proveedores…</p>}
-      {query.error && <p role="alert" className="error">{friendlyError(query.error)}</p>}
-      {selected && !query.isPending && !query.error && !rows.length &&
-        <p className="supplier-empty">Este ítem todavía no tiene proveedores asociados.</p>}
+      {materials.error && <p role="alert" className="cmp-error">{friendlyError(materials.error)}</p>}
+      {selected && query.isPending && <p className="dx-nota">Buscando proveedores…</p>}
+      {query.error && <p role="alert" className="cmp-error">{friendlyError(query.error)}</p>}
+      {selected && !query.isPending && !query.error && !rows.length
+        && <p className="dx-nota">Todavía no tiene proveedores asociados.</p>}
       <SupplierQuoteRows rows={rows} comparison onAction={onAction} onPreferred={onPreferred} />
-      {selected && <SupplierPagination page={page} count={rows[0]?.total_count ?? 0} onChange={setPage} />}
-      <p className="purchase-muted">El proveedor principal define el costo de referencia. El menor costo registrado no contempla flete, impuestos ni condiciones comerciales.</p>
+      {selected && <Paginas pagina={page} total={rows[0]?.total_count ?? 0} onCambiar={setPage} nombre={['precio', 'precios']} />}
     </section>
   );
 }

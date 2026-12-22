@@ -54,6 +54,5 @@ npm run base:registro
 `cargar.mjs`: carga completa y 16 funciones SQL sin fallas. `revisar.mjs`: 684 consultas de funciones preparadas; 9 avisos revisados como falsos (valores NULL de la propia prueba, `tg_table_name`, operadores `~*`, alias implícitos). `flujo.mjs`: 66 de 66 pasos (empresa, stock, fórmula, orden, remito, borrar/archivar, compras, venta, presupuesto, rol sin costos, módulo apagado).
 
 ## Pendiente
-- Adaptar la aplicación a la base nueva (todavía apunta y funciona solo con la vieja).
-- Traducir y correr `verificaciones/pruebas_roles_empresas.sql`; revisión crítica (Opus) de permisos y módulos antes de producción.
-- Usuario y empresa de prueba; plan con respaldos antes del uso real.
+- Traducir y correr `pruebas/por_traducir/pruebas_roles_empresas.sql` (escrito para la base vieja, no ejecutar tal cual); revisión crítica (Opus) de permisos y módulos antes de producción.
+- Plan con respaldos antes del uso real.

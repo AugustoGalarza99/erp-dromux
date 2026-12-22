@@ -1,14 +1,6 @@
 import { TIPO_ITEM_ETIQUETA } from '../../../compartido/valores';
 
-export const money = (value, currency = 'ARS') => Number(value).toLocaleString('es-AR', {
-  style: 'currency', currency, maximumFractionDigits: 2,
-});
-
 export const typeNames = TIPO_ITEM_ETIQUETA;
-
-export const argentinaToday = () => new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'America/Argentina/Buenos_Aires',
-}).format(new Date());
 
 export async function refreshSupplierData(client) {
   const prefixes = new Set([

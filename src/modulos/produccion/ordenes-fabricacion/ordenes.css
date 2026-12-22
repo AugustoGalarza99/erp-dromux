@@ -1,0 +1,41 @@
+/* Órdenes de fabricación: solo lo que no cubren las piezas compartidas. */
+.orden-error { color: var(--urgente); font-weight: 600; }
+.dx .orden-enlace { padding: 0; border: 0; background: none; color: var(--acento); font-weight: 600; cursor: pointer; }
+
+.orden-lista, .orden-historial { display: grid; margin: 0; padding: 0; list-style: none; }
+.orden-lista > li + li { border-top: 1px solid var(--linea); }
+.dx .orden-lista .dx-fila { flex-wrap: wrap; align-items: flex-start; row-gap: var(--e1); }
+.dx .orden-lista .dx-fila-texto { flex: 1 1 160px; }
+.dx .orden-etapas-boton { min-height: 32px; margin-left: var(--e3); font-size: var(--t-chico); }
+.dx .orden-lista-etapas { margin: 0 0 var(--e2) var(--e3); padding-left: var(--e2); border-left: 3px solid var(--acento-medio); list-style: none; }
+
+.dx .orden-detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e4); }
+.dx .orden-detalle .dx-datos > div { padding-inline: var(--e3); }
+.orden-cabeza { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e3); }
+.orden-cabeza > div:first-child { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.dx .orden-cabeza h2 { font-size: var(--t-grande); }
+.orden-cabeza-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3); }
+.dx .orden-detalle .dx-datos { box-shadow: none; }
+
+.dx .orden-bloque { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); }
+.dx .orden-bloque h3 { font-size: var(--t-medio); }
+.orden-historial > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3); padding: var(--e2) 0; border-top: 1px solid var(--linea); }
+.orden-historial > li > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.orden-historial small { display: block; color: var(--tinta-suave); font-size: var(--t-chico); }
+.dx .orden-plegable > summary { min-height: 44px; padding: var(--e2) 0; font-weight: 700; cursor: pointer; }
+.orden-remitos { overflow-wrap: anywhere; }
+
+.orden-herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3); }
+.orden-herramientas > label:first-child { flex: 1 1 220px; }
+.dx .orden-herramientas input[type="search"] { width: 100%; min-height: 44px; padding: 0 var(--e3); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); }
+.orden-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--e3); }
+.orden-material { display: grid; gap: var(--e2); padding: var(--e3); border: 1px solid var(--linea); border-radius: var(--r-control); }
+.orden-material-cabeza { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--e2); }
+.orden-material-cabeza > label { flex: 1 1 240px; }
+
+/* El detalle es angosto: la tira de datos se acomoda a su ancho, no al de la ventana. */
+@container (max-width: 620px) {
+  .dx .orden-detalle .dx-datos { grid-template-columns: 1fr 1fr; row-gap: var(--e3); }
+  .dx .orden-detalle .dx-datos > div:nth-child(odd) { border-left: 0; }
+  .dx .orden-detalle .dx-datos dd { font-size: var(--t-grande); }
+}

@@ -1,0 +1,27 @@
+/* Ventas: solo lo que no cubren las piezas compartidas. Prefijo vta-. */
+
+/* Resultados del buscador de productos */
+.vta-resultados { margin: 0; padding: var(--e1); max-height: 280px; overflow-y: auto; border: 1px solid var(--linea); border-radius: var(--r-control); list-style: none; }
+
+/* Línea de presupuesto: producto ancho, campos al lado. */
+.dx .vta-linea { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e3); }
+.vta-linea > div { flex: 1 1 220px; min-width: 0; }
+.dx .dx-dialogo-cuerpo .vta-linea > label:not(.vta-motivo) { width: 120px; }
+.dx .dx-dialogo-cuerpo .vta-linea > label.vta-motivo { flex: 1 0 100%; }
+
+.vta-vista-previa { width: 100%; height: min(60dvh, 720px); border: 1px solid var(--linea); border-radius: var(--r-control); }
+.vta-logo { max-width: 240px; max-height: 100px; padding: var(--e2); border: 1px solid var(--linea); border-radius: var(--r-control); object-fit: contain; }
+.dx .vta-selector { min-height: 40px; padding: 0 var(--e3); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); background: var(--superficie); }
+
+/* Diálogos de precios */
+.dx .vta-grupo { display: grid; gap: var(--e2); min-width: 0; margin: 0; padding: var(--e3) var(--e4); border: 1px solid var(--linea); border-radius: var(--r-control); }
+.vta-grupo legend { padding: 0 var(--e1); color: var(--tinta-suave); font-weight: 600; }
+.dx .vta-hechos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--e3); margin: 0; }
+.vta-hechos dt, .vta-calculo small { color: var(--tinta-suave); font-size: var(--t-chico); }
+.vta-hechos dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vta-calculo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: var(--e3); padding: var(--e3) var(--e4); border-radius: var(--r-control); background: var(--acento-suave); }
+.vta-calculo > div { display: grid; gap: var(--e1); align-content: start; }
+.vta-calculo strong { font-size: var(--t-grande); font-variant-numeric: tabular-nums; }
+.vta-aviso, .vta-confirmar { padding: var(--e3) var(--e4); border-radius: var(--r-control); }
+.vta-aviso { background: var(--urgente-suave); color: var(--urgente); }
+.vta-confirmar { background: var(--atencion-suave); }

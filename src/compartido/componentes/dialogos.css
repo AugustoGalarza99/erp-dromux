@@ -1,0 +1,201 @@
+/* Confirmaciones (ConfirmDeleteDialog) y diálogos de acción (ActionDialog). */
+
+.erp-action-dialog {
+  width: min(760px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(92dvh, 900px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--acento-medio);
+  border-radius: 18px;
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: var(--sombra-3);
+}
+
+.erp-action-dialog::backdrop {
+  background: var(--velo);
+  backdrop-filter: blur(2px);
+}
+
+.erp-action-dialog-head {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+  padding: 22px 24px 17px;
+  border-bottom: 1px solid var(--linea);
+  background: var(--superficie);
+}
+
+.erp-action-dialog-head h2 {
+  margin: 0 0 6px;
+  font-size: clamp(18px,2.6vw,22px);
+}
+
+.erp-action-dialog-head p {
+  max-width: 610px;
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.erp-action-close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--linea);
+  border-radius: 9px;
+  background: var(--superficie);
+  color: var(--tinta);
+}
+
+.erp-action-dialog-content {
+  padding: 22px 24px 26px;
+}
+
+.erp-action-dialog-content label {
+  display: block;
+  margin: 12px 0;
+  color: var(--tinta-suave);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.erp-action-dialog-content input,
+.erp-action-dialog-content select,
+.erp-action-dialog-content textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  margin-top: 6px;
+  padding: 9px 11px;
+  border: 1px solid var(--linea);
+  border-radius: 9px;
+  background: var(--superficie);
+  color: var(--tinta);
+  font: inherit;
+}
+
+.erp-action-dialog-content textarea {
+  min-height: 75px;
+  resize: vertical;
+}
+
+.erp-action-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linea);
+}
+
+@media (max-width: 560px) {
+  .erp-action-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .erp-action-dialog-head {
+    padding: 16px;
+  }
+
+  .erp-action-dialog-content {
+    padding: 16px;
+  }
+
+  .erp-action-dialog-actions {
+    align-items: stretch;
+  }
+
+  .erp-action-dialog-actions .button {
+    flex: 1 1 100%;
+  }
+
+  .erp-confirm-actions {
+    flex-wrap: wrap;
+  }
+}
+
+
+.erp-confirm-dialog {
+  width: min(430px, calc(100vw - 32px));
+  max-width: none;
+  margin: auto;
+  padding: 28px;
+  border: 1px solid var(--linea);
+  border-radius: 18px;
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: var(--sombra-3);
+}
+
+.erp-confirm-dialog::backdrop {
+  background: var(--velo);
+  backdrop-filter: blur(4px);
+}
+
+.erp-confirm-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: var(--e4);
+  border-radius: 12px;
+  background: var(--urgente-suave);
+  color: var(--urgente);
+}
+
+.erp-confirm-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+}
+
+.erp-confirm-dialog p {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.erp-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+.erp-confirm-danger,
+.button.erp-confirm-danger {
+  background: var(--urgente);
+  color: var(--sobre-acento);
+}
+
+.erp-confirm-danger:hover:not(:disabled) {
+  background: var(--urgente);
+  filter: brightness(.88);
+}
+
+.erp-confirm-icon.is-primary {
+  background: var(--acento-suave);
+  color: var(--acento);
+}
+
+.erp-confirm-dialog .button.primary {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.erp-confirm-dialog .button.primary:hover:not(:disabled) {
+  background: var(--acento);
+  filter: brightness(.88);
+}

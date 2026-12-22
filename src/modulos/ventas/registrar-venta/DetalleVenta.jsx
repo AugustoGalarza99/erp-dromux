@@ -1,0 +1,165 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { Ban, Banknote, HandCoins, Truck, Undo2 } from 'lucide-react';
+import Avance from '../../../compartido/componentes/Avance';
+import Datos from '../../../compartido/componentes/Datos';
+import Insignia from '../../../compartido/componentes/Insignia';
+import LoQueSigue from '../../../compartido/componentes/LoQueSigue';
+import MasAcciones from '../../../compartido/componentes/MasAcciones';
+import Tabla from '../../../compartido/componentes/Tabla';
+import { useAuth } from '../../../compartido/contextos/AuthContext';
+import { lotLabel } from '../../../compartido/utilidades/display';
+import { cantidad, dinero, fecha, fechaHora } from '../../../compartido/utilidades/formato';
+import { friendlyError } from '../../../compartido/utilidades/notifications';
+import { cantidadVigente, entregaDe, estaAnulada } from '../compartido/estadoVenta';
+import { getSaleCredit } from '../compartido/sales';
+import AjustarVenta from './AjustarVenta';
+import DevolverDinero from './DevolverDinero';
+
+const COLUMNAS = [
+  { clave: 'item_name', titulo: 'Producto', render: (line) => (
+    <span>{line.item_name}{line.lot_code && <span className="dx-sub">Lote {lotLabel(line.lot_code)}</span>}</span>
+  ) },
+  { clave: 'quantity', titulo: 'Cantidad', numero: true, render: (line) => cantidad(line.quantity, { unidad: line.unit_symbol }) },
+  { clave: 'unit_price', titulo: 'Precio c/u', numero: true, render: (line) => dinero(line.unit_price) },
+  { clave: 'line_total', titulo: 'Importe', numero: true, render: (line) => dinero(line.line_total) },
+];
+
+export default function DetalleVenta({ sale, notes, onActualizar }) {
+  const { activeCompanyId, user, can } = useAuth();
+  const client = useQueryClient();
+  const [ajuste, setAjuste] = useState('');
+  const [devolviendo, setDevolviendo] = useState(false);
+  const creditQuery = useQuery({
+    queryKey: ['sale-credit', user?.id, activeCompanyId, sale.id],
+    queryFn: () => getSaleCredit(activeCompanyId, sale.id),
+    enabled: Boolean(activeCompanyId && can('finanzas', 'ver')),
+  });
+  const saldo = creditQuery.data;
+  const vigente = Number(saldo?.net_total ?? sale.total);
+  const cobrado = Number(saldo?.paid ?? 0);
+  const porCobrar = saldo ? Math.max(0, Math.round((vigente - cobrado) * 100) / 100) : null;
+  const credit = Number(saldo?.credit_due ?? 0);
+  const anulada = estaAnulada(sale);
+  const entrega = entregaDe(sale, notes);
+  const quedanProductos = sale.sale_lines.some((line) => cantidadVigente(sale, line) > 0);
+
+  const puedeCobrar = !anulada && porCobrar > 0 && can('finanzas', 'crear') && can('ventas', 'ver');
+  const puedeRemito = !anulada && entrega?.completa !== true && can('ventas', 'ver')
+    && can('stock', 'ver') && can('stock', 'crear');
+  const puedeDevolver = credit > 0 && can('finanzas', 'crear') && can('ventas', 'editar');
+  const puedeAjustar = !anulada && quedanProductos && can('ventas', 'editar') && can('stock', 'crear');
+
+  const cobrar = `/finance/receivables?buscar=${sale.number}&venta=${sale.id}`;
+  const remitir = `/inventory/delivery-notes?sale=${sale.id}`;
+  const primera = puedeCobrar ? 'cobro' : puedeRemito ? 'remito' : puedeDevolver ? 'devolver' : '';
+
+  let sigue;
+  if (primera === 'cobro') {
+    sigue = { titulo: 'Registrar el cobro', texto: `Faltan cobrar ${dinero(porCobrar)}.` };
+  } else if (primera === 'remito') {
+    sigue = { titulo: 'Hacer el remito', texto: 'El stock ya se descontó: el remito documenta la entrega.' };
+  } else if (primera === 'devolver') {
+    sigue = { titulo: 'Devolver el dinero', texto: `El cliente tiene ${dinero(credit)} a favor.` };
+  } else if (anulada) {
+    sigue = { titulo: 'Venta anulada', texto: 'No admite remitos ni cobros.' };
+  } else if (porCobrar > 0) {
+    sigue = { titulo: 'Falta cobrarla', texto: 'La cobra alguien con permiso de Finanzas.' };
+  } else if (entrega && !entrega.completa) {
+    sigue = { titulo: 'Falta el remito', texto: 'Lo hace alguien con permiso de Stock.' };
+  } else if (porCobrar === 0 && entrega?.completa) {
+    sigue = { titulo: 'Cobrada y entregada', texto: 'No queda nada pendiente.' };
+  } else {
+    sigue = { titulo: 'Venta registrada', texto: 'El stock ya se descontó.' };
+  }
+
+  let cobro = null;
+  if (saldo && !anulada) {
+    if (porCobrar === 0) cobro = { nombre: 'Cobrada', insignia: 'bien' };
+    else cobro = { nombre: cobrado > 0 ? 'Cobrada en parte' : 'Sin cobrar', insignia: 'atencion' };
+  }
+
+  return (
+    <div className="dx-ficha">
+      <header className="dx-ficha-cabeza">
+        <div>
+          <h2>Venta Nº {sale.number}</h2>
+          <p>{sale.customer_name}{sale.customer_tax_id ? ` · ${sale.customer_tax_id}` : ''}</p>
+        </div>
+        <div className="dx-grupo">
+          {anulada && <Insignia estado="urgente">Anulada</Insignia>}
+          {cobro && <Insignia estado={cobro.insignia}>{cobro.nombre}</Insignia>}
+          {!anulada && entrega && <Insignia estado={entrega.insignia}>{entrega.nombre}</Insignia>}
+          <MasAcciones grupos={[
+            [
+              primera !== 'cobro' && puedeCobrar && { nombre: 'Registrar cobro', icono: <Banknote size={16} />, a: cobrar },
+              primera !== 'remito' && puedeRemito && { nombre: 'Hacer remito', icono: <Truck size={16} />, a: remitir },
+              primera !== 'devolver' && puedeDevolver && {
+                nombre: 'Devolver dinero', icono: <HandCoins size={16} />, onClick: () => setDevolviendo(true),
+              },
+              puedeAjustar && { nombre: 'Devolución parcial', icono: <Undo2 size={16} />, onClick: () => setAjuste('devolucion') },
+            ],
+            [puedeAjustar && {
+              nombre: 'Anular venta', icono: <Ban size={16} />, destructiva: true, onClick: () => setAjuste('anulacion'),
+            }],
+          ]} />
+        </div>
+      </header>
+
+      <LoQueSigue titulo={sigue.titulo} texto={sigue.texto}>
+        {primera === 'cobro' && <Link className="dx-boton principal" to={cobrar}>Registrar cobro</Link>}
+        {primera === 'remito' && <Link className="dx-boton principal" to={remitir}>Hacer remito</Link>}
+        {primera === 'devolver' && (
+          <button type="button" className="dx-boton principal" onClick={() => setDevolviendo(true)}>Devolver dinero</button>
+        )}
+      </LoQueSigue>
+
+      {creditQuery.error && <p role="alert" className="dx-error">{friendlyError(creditQuery.error)}</p>}
+      <Datos datos={[
+        { nombre: 'Fecha', valor: fecha(sale.created_at) },
+        { nombre: vigente === Number(sale.total) ? 'Total' : 'Importe vigente', valor: dinero(vigente) },
+      ]} />
+      {!anulada && saldo && vigente > 0 && (
+        <Avance hecho={Math.min(cobrado, vigente)} total={vigente} resumen={dinero(cobrado)} texto="cobrados" />
+      )}
+      {!anulada && entrega && entrega.total > 0 && (
+        <Avance hecho={entrega.completas} total={entrega.total} texto="productos con remito completo" />
+      )}
+      <p className="dx-nota">{fechaHora(sale.created_at)}{sale.note && ` · ${sale.note}`}</p>
+
+      <section className="dx-bloque">
+        <h3>Productos vendidos</h3>
+        <Tabla columnas={COLUMNAS} filas={sale.sale_lines} clave="line_no" porPagina={25} />
+      </section>
+
+      {(sale.sale_adjustments ?? []).length > 0 && (
+        <details className="dx-plegable">
+          <summary>Devoluciones y anulaciones ({sale.sale_adjustments.length})</summary>
+          <ul className="dx-renglones holgados">
+            {sale.sale_adjustments.map((entry) => (
+              <li key={entry.id} className="dx-renglon">
+                <div>
+                  {entry.kind === 'anulacion' ? 'Anulación' : 'Devolución'} · {entry.reason}
+                  <span className="dx-sub">{fechaHora(entry.created_at)}</span>
+                </div>
+                <strong className="dx-cifra">{dinero(entry.credit_total)}</strong>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {ajuste && (
+        <AjustarVenta sale={sale} kind={ajuste} hayRemitos={entrega?.conRemito}
+          onCerrar={() => setAjuste('')} onActualizar={onActualizar} />
+      )}
+      <DevolverDinero abierto={devolviendo} sale={sale} credit={credit}
+        onCerrar={() => setDevolviendo(false)}
+        onActualizar={async () => {
+          await onActualizar();
+          await client.invalidateQueries({ queryKey: ['sale-credit', user?.id, activeCompanyId, sale.id] });
+        }} />
+    </div>
+  );
+}

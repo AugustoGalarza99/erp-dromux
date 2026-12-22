@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import ActionDialog from "../../../compartido/componentes/ActionDialog";
+import Boton from "../../../compartido/componentes/Boton";
+import Dialogo from "../../../compartido/componentes/Dialogo";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import { friendlyError, notifyError, notifySuccess } from "../../../compartido/utilidades/notifications";
 import { contar } from "../../../compartido/utilidades/plural";
@@ -8,7 +9,6 @@ import { formatQuantity } from "../../stock/compartido/stockNumber";
 import { listProductionItems, listProductionWarehouses } from "../compartido/production";
 import { packagingTypes } from "../compartido/productionDocuments";
 import { asignarEnvaseVacio, crearPresentaciones, envasar, presentacionesDe } from "./envasado";
-import "./envasado.css";
 
 const cantidad = (valor) => formatQuantity(Number(valor ?? 0).toFixed(6));
 const redondear = (valor) => Number(Number(valor).toFixed(6));
@@ -59,7 +59,7 @@ function NuevasPresentaciones({ empresa, granelId, unidad, existentes, onCreadas
   if (items.data?.find((item) => item.id === granelId)?.item_type === "producto_terminado") {
     return (
       <p className="envasado-ayuda">
-        Para envasar, este producto tiene que ser «Semielaborado». Cambialo en su ficha (Stock → Ítems).
+        Para envasar, este producto tiene que ser «Semielaborado». Cambialo en su ficha (Stock › Materiales y productos).
       </p>
     );
   }
@@ -68,7 +68,7 @@ function NuevasPresentaciones({ empresa, granelId, unidad, existentes, onCreadas
   if (!libres.length) {
     return (
       <p className="envasado-ayuda">
-        No quedan envases en {unidad} para sumar. Se definen en Producción → Envases.
+        No quedan envases en {unidad} para sumar. Se definen en Producción › Envasado › Presentaciones.
       </p>
     );
   }
@@ -106,7 +106,7 @@ function NuevasPresentaciones({ empresa, granelId, unidad, existentes, onCreadas
           )}
         </div>
       ))}
-      <button type="button" className="button primary" disabled={ocupado || !marcados.length} onClick={crear}>
+      <button type="button" className="dx-boton principal" disabled={ocupado || !marcados.length} onClick={crear}>
         {ocupado ? "Creando…" : `Crear ${contar(marcados.length, "presentación", "presentaciones")}`}
       </button>
     </div>
@@ -126,7 +126,7 @@ export default function EnvasarDialog({ granelId, orden = null, onClose, onListo
   const [destino, setDestino] = useState(orden?.warehouse_id ?? "");
   const [lote, setLote] = useState(orden?.output_lot ?? "");
   const [nota, setNota] = useState(orden ? `Envasado de la orden ${orden.number}` : "Envasado");
-  const [revisando, setRevisando] = useState(false);
+  const [paso, setPaso] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [mensaje, setMensaje] = useState("");
   const solicitud = useRef(null);
@@ -170,7 +170,9 @@ export default function EnvasarDialog({ granelId, orden = null, onClose, onListo
   const envasado = redondear(lineas.reduce((suma, l) => suma + Number(l.unidades) * Number(l.p.contenido), 0));
   const disponible = Number(granel?.saldos?.[origen] ?? 0);
   const queda = redondear(disponible - envasado - (mermaValida ? Number(merma) : 0));
-  const listo = lineas.length > 0 && !invalidas && mermaValida && queda >= 0 && origen && destino
+  const unidadesListas = lineas.length > 0 && !invalidas
+    && redondear(disponible - envasado) >= 0;
+  const listo = unidadesListas && mermaValida && queda >= 0 && origen && destino
     && nota.trim().length >= 3 && (!granel?.usa_lotes || lote.trim());
   const nombreDeposito = (id) => depositos.data?.find((d) => d.id === id)?.name ?? "Depósito";
 
@@ -204,20 +206,20 @@ export default function EnvasarDialog({ granelId, orden = null, onClose, onListo
   }
 
   return (
-    <ActionDialog
-      open
-      title={revisando ? "Confirmá el envasado" : `Envasar ${granel?.nombre ?? ""}`}
-      description={revisando
-        ? "Al confirmar se mueve el stock. Si te equivocaste, el envasado se puede anular mientras no se hayan usado las unidades."
-        : "Indicá cuántas unidades salen de cada presentación."}
-      busy={ocupado}
-      onClose={onClose}
+    <Dialogo
+      abierto
+      ancho
+      titulo={`Envasar ${granel?.nombre ?? ""}`}
+      pasos={["Unidades", "Merma y destino", "Revisar"]}
+      paso={paso}
+      ocupado={ocupado}
+      onCerrar={onClose}
     >
       {datos.isPending && <p className="envasado-ayuda">Cargando…</p>}
-      {datos.error && <p role="alert" className="error">{friendlyError(datos.error)}</p>}
+      {datos.error && <p role="alert" className="orden-error">{friendlyError(datos.error)}</p>}
 
-      {granel && !revisando && (
-        <form className="envasado-form" onSubmit={(event) => { event.preventDefault(); if (listo) setRevisando(true); }}>
+      {granel && paso === 0 && (
+        <form className="envasado-form" onSubmit={(event) => { event.preventDefault(); if (unidadesListas) setPaso(1); }}>
           <div className="envasado-resumen" role="status">
             <span>A granel<strong>{cantidad(disponible)} {unidad}</strong></span>
             <span>A envasar<strong>{cantidad(envasado)} {unidad}</strong></span>
@@ -240,7 +242,7 @@ export default function EnvasarDialog({ granelId, orden = null, onClose, onListo
               </span>
             </div>
           ))}
-          {invalidas && <p role="alert" className="error">Usá unidades enteras.</p>}
+          {invalidas && <p role="alert" className="orden-error">Usá unidades enteras.</p>}
 
           <details open={!presentaciones.length}>
             <summary>{presentaciones.length ? "Agregar otra presentación" : "Crear las presentaciones de este producto"}</summary>
@@ -248,8 +250,21 @@ export default function EnvasarDialog({ granelId, orden = null, onClose, onListo
               existentes={presentaciones} onCreadas={datos.refetch} />
           </details>
 
-          {presentaciones.length > 0 && (
-            <>
+          <div className="dx-dialogo-pie">
+            <Boton onClick={onClose}>Volver</Boton>
+            <Boton type="submit" variante="principal" disabled={!unidadesListas}>Seguir</Boton>
+          </div>
+        </form>
+      )}
+
+      {granel && paso === 1 && (
+        <form className="envasado-form" onSubmit={(event) => { event.preventDefault(); if (listo) setPaso(2); }}>
+          <div className="envasado-resumen" role="status">
+            <span>A granel<strong>{cantidad(disponible)} {unidad}</strong></span>
+            <span>A envasar<strong>{cantidad(envasado)} {unidad}</strong></span>
+            <span className={queda < 0 ? "is-falta" : ""}>{queda < 0 ? "Falta" : "Queda"}<strong>{cantidad(Math.abs(queda))} {unidad}</strong></span>
+          </div>
+
               <div className="envasado-campos">
                 <label>
                   Sale de
@@ -278,19 +293,15 @@ export default function EnvasarDialog({ granelId, orden = null, onClose, onListo
                 Nota
                 <input maxLength={300} value={nota} onChange={(event) => setNota(event.target.value)} />
               </label>
-            </>
-          )}
-
-          <div className="erp-action-dialog-actions">
-            <button type="button" className="button outline" onClick={onClose}>Cerrar</button>
-            <button className="button primary" disabled={!listo || !can("produccion_envasado", "crear")}>
-              Revisar y confirmar
-            </button>
+          <p className="envasado-ayuda">Al confirmar se mueve el stock. El envasado se puede anular mientras no se hayan usado las unidades.</p>
+          <div className="dx-dialogo-pie">
+            <Boton onClick={() => setPaso(0)}>Atrás</Boton>
+            <Boton type="submit" variante="principal" disabled={!listo || !can("produccion_envasado", "crear")}>Revisar</Boton>
           </div>
         </form>
       )}
 
-      {granel && revisando && (
+      {granel && paso === 2 && (
         <div className="envasado-form">
           <ul className="envasado-efectos">
             <li>Sale de {nombreDeposito(origen)}: <strong>{cantidad(envasado + Number(merma))} {unidad}</strong> a granel
@@ -299,16 +310,13 @@ export default function EnvasarDialog({ granelId, orden = null, onClose, onListo
               <li key={l.presentacion_id}>Entra en {nombreDeposito(destino)}: <strong>{l.unidades} × {l.p.envase}</strong></li>
             ))}
           </ul>
-          {mensaje && <p role="alert" className="error">{mensaje}</p>}
-          <div className="erp-action-dialog-actions">
-            <button type="button" className="button outline" disabled={ocupado}
-              onClick={() => { setMensaje(""); setRevisando(false); }}>Volver a editar</button>
-            <button type="button" className="button primary" disabled={ocupado} onClick={confirmar}>
-              {ocupado ? "Procesando…" : "Confirmar y mover stock"}
-            </button>
+          {mensaje && <p role="alert" className="orden-error">{mensaje}</p>}
+          <div className="dx-dialogo-pie">
+            <Boton disabled={ocupado} onClick={() => { setMensaje(""); setPaso(1); }}>Volver a editar</Boton>
+            <Boton variante="principal" cargando={ocupado} onClick={confirmar}>Confirmar y mover stock</Boton>
           </div>
         </div>
       )}
-    </ActionDialog>
+    </Dialogo>
   );
 }

@@ -12,7 +12,7 @@ function unwrap({ data, error }) {
 const columns = `id, number:numero, status:estado, priority:prioridad, needed_by:fecha_necesaria, note:nota,
   resolution_note:nota_resolucion, requester_label:solicitante_nombre, requested_by:solicitado_por,
   purchase_order_id:orden_compra_id, created_at:creado_en, resolved_at:resuelto_en,
-  order:compras_ordenes(number:numero),
+  order:compras_ordenes(number:numero, status:estado),
   lines:compras_pedidos_lineas(line_no:linea, item_id, item_code:item_codigo, item_name:item_nombre,
     unit_symbol:unidad_simbolo, quantity:cantidad, note:nota)`;
 

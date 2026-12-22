@@ -1,13 +1,10 @@
-import './cargaPantalla.css';
+import Esqueleto from './Esqueleto';
 
-/* Hueco con la forma de una pantalla mientras se descarga. */
+/* Silueta de lo que viene mientras se descarga una pantalla. */
 export default function CargaPantalla() {
   return (
-    <div className="carga-pantalla" role="status">
-      <span className="sr-only">Cargando la pantalla…</span>
-      <span aria-hidden="true" />
-      <span aria-hidden="true" />
-      <span aria-hidden="true" />
+    <div className="dx">
+      <Esqueleto />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Lock, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
+import Boton from '../../../compartido/componentes/Boton';
 import { ACCION_ETIQUETA, GRUPO_PERMISOS_ETIQUETA } from '../../../compartido/valores';
 
 /*
@@ -19,12 +20,12 @@ const GESTIONAR_AYUDA = {
 };
 const SCREEN_ACTIONS = [...ACTIONS, ["gestionar", ACCION_ETIQUETA.gestionar]];
 
-// Pantallas que necesitan ver el stock para mostrar datos correctos (el servidor las exige junto con Stock por depósito).
+// Pantallas que necesitan ver el stock para mostrar datos correctos (el servidor las exige junto con Stock actual).
 const DEPENDENCIES = [
   { screen: 'produccion_disponibilidad', needs: 'stock_saldos', why: 'para calcular si alcanza el stock' },
   { screen: 'produccion_reposicion', needs: 'stock_saldos', why: 'para proyectar qué reponer' },
   { screen: 'produccion_ordenes', needs: 'stock_saldos', why: 'para elegir depósito y lote al entregar, devolver y terminar' },
-  { screen: 'produccion_ordenes', needs: 'items', why: 'para mostrar insumos y productos' },
+  { screen: 'produccion_ordenes', needs: 'items', why: 'para mostrar materiales y productos' },
 ];
 
 export default function PermissionsGrid({ permissions, onChange, disabled = false, catalog = [] }) {
@@ -46,7 +47,7 @@ export default function PermissionsGrid({ permissions, onChange, disabled = fals
   const isOpen = (module, rows) => openState[module]
     ?? rows.some((screen) => permissions.some((p) => p.resource === screen.resource));
 
-  if (!catalog.length) return <p role="status">Cargando la lista de pantallas…</p>;
+  if (!catalog.length) return <p role="status" className="dx-nota">Cargando la lista de pantallas…</p>;
 
   const userActions = (screen) => SCREEN_ACTIONS.map(([a]) => a).filter((a) => screen.actions.includes(a));
   const without = (resources) => permissions.filter((p) => !resources.includes(p.resource));
@@ -75,8 +76,6 @@ export default function PermissionsGrid({ permissions, onChange, disabled = fals
       setScreen(screen, current.includes(action) ? current.filter((a) => a !== action) : [...new Set([...current, 'ver', action])]);
     }
   };
-  const columnsOf = (rows) => SCREEN_ACTIONS.slice(1)
-    .filter(([action]) => action !== "gestionar" || rows.some((screen) => screen.actions.includes("gestionar")));
   const setModule = (rows, mode) => onChange([
     ...without(rows.map((screen) => screen.resource)),
     ...(mode === 'none' ? [] : rows.flatMap((screen) => (mode === 'all' ? userActions(screen) : ['ver'])
@@ -92,56 +91,54 @@ export default function PermissionsGrid({ permissions, onChange, disabled = fals
   ]);
 
   return (
-    <>
-    {missing.length > 0 && (
-      <div className="perm-dependency" role="alert">
-        <ShieldAlert size={16} aria-hidden="true" />
-        <div>
-          <strong>Falta un acceso que va de la mano</strong>
-          <ul>
-            {missing.map((dep) => (
-              <li key={`${dep.screen}-${dep.needs}`}>
-                «{labelOf(dep.screen)}» necesita poder ver «{labelOf(dep.needs)}» {dep.why}.
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="button outline" disabled={disabled} onClick={addMissing}>
-            Agregar «Ver» en las pantallas que faltan
-          </button>
+    <div className="dx-bloque">
+      {missing.length > 0 && (
+        <div className="aj-aviso" role="alert">
+          <ShieldAlert size={18} aria-hidden="true" />
+          <div>
+            <strong>Falta un acceso que va de la mano</strong>
+            <ul>
+              {missing.map((dep) => (
+                <li key={`${dep.screen}-${dep.needs}`}>
+                  «{labelOf(dep.screen)}» necesita poder ver «{labelOf(dep.needs)}» {dep.why}.
+                </li>
+              ))}
+            </ul>
+            <Boton disabled={disabled} onClick={addMissing}>Agregar «Ver» en las pantallas que faltan</Boton>
+          </div>
         </div>
-      </div>
-    )}
-    <div className="perm-modules">
+      )}
       {modules.map(([module, rows]) => {
         const open = isOpen(module, rows);
         const withAccess = rows.filter((screen) => has(screen.resource, 'ver'));
         const sensitive = module === 'sensible';
+        const moduleName = GRUPO_PERMISOS_ETIQUETA[module] ?? module;
         return (
-          <section className={`perm-module ${open ? 'is-open' : ''}`} key={module} aria-label={GRUPO_PERMISOS_ETIQUETA[module] ?? module}>
+          <section className="aj-modulo" key={module} aria-label={moduleName}>
             <header>
               <div>
-                <h3>{GRUPO_PERMISOS_ETIQUETA[module] ?? module}</h3>
-                <small>
+                <h4>{moduleName}</h4>
+                <span className="dx-sub">
                   {open
                     ? `${withAccess.length} de ${rows.length} ${sensitive ? 'permisos' : 'pantallas'} con acceso`
                     : sensitive ? 'Sin acceso a datos sensibles' : 'No puede entrar a este módulo'}
-                </small>
+                </span>
               </div>
-              <label className="perm-switch">
+              <label className="dx-casilla">
                 <input type="checkbox" role="switch" checked={open} disabled={disabled}
-                  aria-label={sensitive ? 'Permitir ver datos sensibles' : `¿Puede entrar al módulo ${GRUPO_PERMISOS_ETIQUETA[module] ?? module}?`}
+                  aria-label={sensitive ? 'Permitir ver datos sensibles' : `¿Puede entrar al módulo ${moduleName}?`}
                   onChange={(event) => {
                     if (event.target.checked) setOpenState({ ...openState, [module]: true });
                     else { setOpenState({ ...openState, [module]: false }); setModule(rows, 'none'); }
                   }} />
-                <span>{open ? 'Sí puede entrar' : 'No puede entrar'}</span>
+                <span>{open ? 'Puede entrar' : 'No puede entrar'}</span>
               </label>
             </header>
             {sensitive && open && (
-              <p className="perm-warning"><ShieldAlert size={15} aria-hidden="true" /> Estos datos son sensibles: tildá solo lo que este rol realmente necesita.</p>
+              <p className="aj-nota">Estos datos son sensibles: tildá solo lo que este rol realmente necesita.</p>
             )}
             {open && rows.some((screen) => !screen.enforced && (screen.parent || sensitive)) && (
-              <p className={`perm-note-line ${!sensitive && withAccess.length > 0 && withAccess.length < rows.length ? "is-warn" : ""}`}>
+              <p className="aj-nota">
                 {sensitive
                   ? "El servidor exigirá estos permisos desde la próxima actualización; hasta entonces se mantiene el comportamiento actual."
                   : withAccess.length > 0 && withAccess.length < rows.length
@@ -150,7 +147,7 @@ export default function PermissionsGrid({ permissions, onChange, disabled = fals
               </p>
             )}
             {open && module === 'stock' && (
-              <p className="perm-note-line">
+              <p className="aj-nota">
                 Cómo funciona Stock: <strong>Ver</strong> se da pantalla por pantalla. Si marcás <strong>Crear, Editar o Eliminar</strong> en
                 cualquiera, la persona recibe acceso completo a todo Stock (movimientos, remitos e ingresos), porque todos esos movimientos
                 comparten el mismo control. Cada movimiento queda registrado con quién lo hizo.
@@ -159,77 +156,70 @@ export default function PermissionsGrid({ permissions, onChange, disabled = fals
             {open && (
               <>
                 {rows.length > 1 && !sensitive && (
-                  <div className="perm-bulk">
-                    <button type="button" className="button outline" disabled={disabled} onClick={() => setModule(rows, 'all')}>Acceso total al módulo</button>
-                    <button type="button" className="button outline" disabled={disabled} onClick={() => setModule(rows, 'ver')}>Solo ver todo</button>
-                    <button type="button" className="button outline" disabled={disabled} onClick={() => setModule(rows, 'none')}>Quitar todo</button>
+                  <div className="dx-grupo">
+                    <Boton variante="texto" disabled={disabled} onClick={() => setModule(rows, 'all')}>Acceso total al módulo</Boton>
+                    <Boton variante="texto" disabled={disabled} onClick={() => setModule(rows, 'ver')}>Solo ver todo</Boton>
+                    <Boton variante="texto" disabled={disabled} onClick={() => setModule(rows, 'none')}>Quitar todo</Boton>
                   </div>
                 )}
-                <div className="permissions-scroll">
-                  <table className="permissions-table perm-screens">
-                    <thead>
-                      <tr>
-                        <th>{sensitive ? 'Dato' : 'Pantalla'}</th>
-                        <th>Acceso</th>
-                        {!sensitive && columnsOf(rows).map(([key, label]) => <th key={key}>{label}</th>)}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((screen) => {
-                        const access = has(screen.resource, 'ver');
-                        return (
-                          <tr key={screen.resource} className={access ? '' : 'is-denied'}>
-                            <td>
-                              <strong>{screen.label}</strong>
-                              <small>{screen.help}</small>
-                            </td>
-                            <td>
-                              <label className="perm-access">
-                                <input type="checkbox" role="switch" checked={access} disabled={disabled}
-                                  aria-label={`${screen.label}: acceso`} onChange={() => toggleAction(screen, 'ver')} />
-                                <span>{access ? 'Acceso' : <><Lock size={12} aria-hidden="true" /> Sin acceso</>}</span>
-                              </label>
-                            </td>
-                            {!sensitive && columnsOf(rows).map(([action, label]) => (
-                              <td key={action}>
+                <ul className="dx-renglones holgados">
+                  {rows.map((screen) => {
+                    const access = has(screen.resource, 'ver');
+                    return (
+                      <li key={screen.resource} className="aj-permiso">
+                        <div>
+                          <strong>{screen.label}</strong>
+                          <span className="dx-sub">{screen.help}</span>
+                        </div>
+                        <div className="aj-acciones">
+                          <label className="dx-casilla">
+                            <input type="checkbox" checked={access} disabled={disabled}
+                              aria-label={`${screen.label}: ver`} onChange={() => toggleAction(screen, 'ver')} />
+                            Ver
+                          </label>
+                          {!sensitive && SCREEN_ACTIONS.slice(1)
+                            .filter(([action]) => screen.actions.includes(action))
+                            .map(([action, label]) => (
+                              <label key={action} className="dx-casilla"
+                                title={action === 'gestionar' ? GESTIONAR_AYUDA[screen.resource] : undefined}>
                                 <input type="checkbox" aria-label={`${screen.label}: ${label}`}
-                                  title={action === "gestionar" ? GESTIONAR_AYUDA[screen.resource] : undefined}
-                                  checked={has(screen.resource, action)} disabled={disabled || !access || !screen.actions.includes(action)}
+                                  checked={has(screen.resource, action)} disabled={disabled || !access}
                                   onChange={() => toggleAction(screen, action)} />
-                              </td>
+                                {label}
+                              </label>
                             ))}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               </>
             )}
           </section>
         );
       })}
 
-      <section className="perm-summary" aria-label="Resumen de accesos">
-        <h3>Resumen: qué puede y qué no puede este rol</h3>
-        {modules.map(([module, rows]) => {
-          const yes = rows.filter((screen) => has(screen.resource, 'ver'));
-          const no = rows.filter((screen) => !has(screen.resource, 'ver'));
-          return (
-            <p key={module}>
-              <strong>{GRUPO_PERMISOS_ETIQUETA[module] ?? module}:</strong>{' '}
-              {yes.length === 0 ? 'sin acceso.' : (
-                <>
-                  <span className="perm-yes">Puede: {yes.map((s) => s.label).join(', ')}.</span>
-                  {no.length > 0 && <span className="perm-no"> No puede: {no.map((s) => s.label).join(', ')}.</span>}
-                </>
-              )}
-            </p>
-          );
-        })}
-        <small>Usuarios y roles solo los gestiona el administrador.</small>
-      </section>
+      <details className="dx-plegable">
+        <summary>Resumen: qué puede y qué no puede este rol</summary>
+        <div className="dx-bloque" aria-label="Resumen de accesos">
+          {modules.map(([module, rows]) => {
+            const yes = rows.filter((screen) => has(screen.resource, 'ver'));
+            const no = rows.filter((screen) => !has(screen.resource, 'ver'));
+            return (
+              <p key={module}>
+                <strong>{GRUPO_PERMISOS_ETIQUETA[module] ?? module}:</strong>{' '}
+                {yes.length === 0 ? 'sin acceso.' : (
+                  <>
+                    Puede: {yes.map((s) => s.label).join(', ')}.
+                    {no.length > 0 && <span className="dx-nota"> No puede: {no.map((s) => s.label).join(', ')}.</span>}
+                  </>
+                )}
+              </p>
+            );
+          })}
+          <p className="dx-nota">Usuarios y roles solo los gestiona el administrador.</p>
+        </div>
+      </details>
     </div>
-    </>
   );
 }

@@ -1,13 +1,17 @@
 import { useState } from "react";
 import ListPager, { usePagedList } from "../../../compartido/componentes/ListPager";
-import { formatQuantity } from "../../stock/compartido/stockNumber";
-import { ESTADOS_ORDEN, ordenActiva, pedidoPorMadre } from "./etapas";
-import "./stages.css";
+import Avance from "../../../compartido/componentes/Avance";
+import Boton from "../../../compartido/componentes/Boton";
+import Insignia from "../../../compartido/componentes/Insignia";
+import { cantidad } from "../../../compartido/utilidades/formato";
+import { ordenActiva, pedidoPorMadre } from "./etapas";
+import { nombrePaso } from "./situacionOrden";
 
 const PRIORIDAD = { en_proceso: 0, pendiente: 1, terminada: 2, cancelada: 3 };
+const TONO = { en_proceso: "atencion", terminada: "bien", cancelada: "urgente" };
 
-/* Avance por etapas de una orden: resumen arriba y filas compactas, lo pendiente primero. */
-export default function JobStages({ stages, jobs, items, opened, onToggle }) {
+/* Etapas de una orden en orden de fabricación: resumen y filas compactas, lo pendiente primero. */
+export default function JobStages({ stages, jobs, items, onVer }) {
   const [search, setSearch] = useState("");
   const [onlyPending, setOnlyPending] = useState(false);
   const itemById = new Map(items.map((item) => [item.id, item]));
@@ -30,29 +34,24 @@ export default function JobStages({ stages, jobs, items, opened, onToggle }) {
   const pager = usePagedList(rows, { pageSize: 10, resetKey: `${search}|${onlyPending}` });
 
   return (
-    <details className="job-stages" open={stages.length <= 6 || undefined}>
-      <summary>
-        <span>
-          Etapas: <strong>{done} de {live.length}</strong> terminadas
-          {cancelled > 0 && ` · ${cancelled} cancelada(s)`}
-        </span>
-        <progress max={live.length || 1} value={done} aria-label="Avance de etapas" />
-      </summary>
+    <section className="orden-bloque" aria-label="Etapas">
+      <h3>Etapas</h3>
+      <Avance hecho={done} total={live.length}
+        texto={`terminadas${cancelled > 0 ? ` · ${cancelled} cancelada(s)` : ""}`} />
       {stages.length > 10 && (
-        <div className="job-stages-tools">
+        <div className="orden-herramientas">
           <label>
-            Buscar etapa
-            <input type="search" value={search} placeholder="Número, nombre o código"
+            <span className="dx-solo-lector">Buscar etapa</span>
+            <input type="search" value={search} placeholder="Buscar etapa"
               onChange={(event) => setSearch(event.target.value)} />
           </label>
-          <label className="job-stages-check">
-            <input type="checkbox" checked={onlyPending}
-              onChange={(event) => setOnlyPending(event.target.checked)} />
+          <label className="dx-casilla">
+            <input type="checkbox" checked={onlyPending} onChange={(event) => setOnlyPending(event.target.checked)} />
             Solo sin terminar
           </label>
         </div>
       )}
-      <ul>
+      <ul className="orden-historial">
         {pager.visible.map((job) => {
           const item = itemById.get(job.product_id);
           const unit = item?.units?.symbol ?? "";
@@ -62,31 +61,26 @@ export default function JobStages({ stages, jobs, items, opened, onToggle }) {
             : 0;
           return (
             <li key={job.id}>
-              <div className="job-stages-name">
+              <div>
                 <strong>OF {job.number} · {item?.name ?? "Semielaborado"}</strong>
                 <small>
                   {job.status === "terminada"
-                    ? `Obtenido ${formatQuantity(job.actual_quantity)} ${unit}`
-                    : `A fabricar ${formatQuantity(job.planned_quantity)} ${unit}`}
+                    ? `Obtenido ${cantidad(job.actual_quantity, { unidad: unit })}`
+                    : `A fabricar ${cantidad(job.planned_quantity, { unidad: unit })}`}
                   {` · para OF ${numberOf.get(job.parent_id) ?? job.parent_number ?? "—"}`}
                   {missing > 0.000001 && (
-                    <span className="job-stages-missing">
-                      {` · faltan ${formatQuantity(missing.toFixed(6))} ${unit}`}
-                    </span>
+                    <span className="orden-error"> · faltan {cantidad(missing.toFixed(6), { unidad: unit })}</span>
                   )}
                 </small>
               </div>
-              <span className={`production-badge ${job.status}`}>{ESTADOS_ORDEN[job.status]}</span>
-              <button type="button" className="button outline" aria-expanded={opened.has(job.id)}
-                onClick={() => onToggle(job.id)}>
-                {opened.has(job.id) ? "Ocultar" : "Ver orden"}
-              </button>
+              <Insignia estado={TONO[job.status]}>{nombrePaso(job)}</Insignia>
+              <Boton variante="texto" onClick={() => onVer(job.id)}>Ver etapa</Boton>
             </li>
           );
         })}
       </ul>
-      {!rows.length && <p className="production-muted">Ninguna etapa coincide.</p>}
+      {!rows.length && <p className="dx-nota">Ninguna etapa coincide.</p>}
       <ListPager pager={pager} noun={["etapa", "etapas"]} sizes={[10, 25, 50]} />
-    </details>
+    </section>
   );
 }

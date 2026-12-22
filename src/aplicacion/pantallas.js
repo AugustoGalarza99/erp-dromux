@@ -20,7 +20,7 @@ export function precargar(direccion) {
 export const ProfilePage = pantalla('/mi-perfil', () => import('../modulos/ajustes/perfil/ProfilePage'));
 export const UsersPage = pantalla('/settings/users', () => import('../modulos/ajustes/usuarios/UsersPage'));
 export const RolesPage = pantalla('/settings/roles', () => import('../modulos/ajustes/roles/RolesPage'));
-export const CatalogPage = pantalla('/settings/units', () => import('../modulos/ajustes/catalogos/CatalogPage'));
+export const CatalogPage = pantalla('/settings/lists', () => import('../modulos/ajustes/catalogos/CatalogPage'));
 export const ArchivesPage = pantalla('/archivados', () => import('../modulos/ajustes/archivados/ArchivesPage'));
 export const ProductionDocumentSettings = pantalla('/settings/production-documents',
   () => import('../modulos/ajustes/documentos-produccion/ProductionDocumentSettings'));
@@ -39,13 +39,13 @@ export const ProductionOrdersPage = pantalla('/production/orders',
 export const FormulasPage = pantalla('/production/formulas', () => import('../modulos/produccion/formulas/FormulasPage'));
 export const ProductionPlanningPage = pantalla('/production/planning',
   () => import('../modulos/produccion/planificacion/ProductionPlanningPage'));
-export const ManufacturingAvailabilityPage = pantalla('/production/availability',
+export const ManufacturingAvailabilityPage = pantalla(null,
   () => import('../modulos/produccion/disponibilidad/ManufacturingAvailabilityPage'));
 export const ReplenishmentPage = pantalla('/production/replenishment',
   () => import('../modulos/produccion/reposicion/ReplenishmentPage'));
-export const PackagingPage = pantalla('/production/packaging', () => import('../modulos/produccion/envases/PackagingPage'));
+export const PackagingPage = pantalla(null, () => import('../modulos/produccion/envases/PackagingPage'));
 export const EnvasadoPage = pantalla('/production/envasado', () => import('../modulos/produccion/envasado/EnvasadoPage'));
-export const ProductionStatsPage = pantalla('/production/stats',
+export const ProductionStatsPage = pantalla('/reports/production',
   () => import('../modulos/produccion/estadistica/ProductionStatsPage'));
 
 export const PurchasesOverview = pantalla('/purchases', () => import('../modulos/compras/resumen/PurchasesOverview'));

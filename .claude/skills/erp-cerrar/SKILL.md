@@ -1,13 +1,17 @@
 ---
 name: erp-cerrar
-description: Guardar un resumen breve verificable y el siguiente paso antes de cerrar o compactar sesión.
-disable-model-invocation: true
+description: Cerrar o pausar una sesión guardando el avance en el plan, la hoja de ruta y el estado, con el mensaje para la próxima.
 ---
 
-Guardar avance de la sesión; contexto adicional: $ARGUMENTS.
-1. Revisar diff y resultados ya obtenidos, sin repetir toda la suite.
-2. Actualizar docs/ai/ESTADO.md (máximo 100 líneas): objetivo, rama/commit si hay, cambios reales/rutas, pruebas ejecutadas/resultados, hallazgos abiertos, bloqueos, entorno autorizado y próximo comando/paso.
-3. Actualizar COBERTURA/HALLAZGOS solo del área tocada. Registrar decisiones duraderas en DECISIONES sin duplicar todo el estado. No escribir razonamiento interno ni transcribir logs.
-4. Separar realizado/verificado/propuesto/pendiente. No incluir credenciales, datos de clientes ni rutas personales innecesarias.
-5. Entregar un prompt para la próxima sesión de hasta seis líneas. No crear commits, pushes, migraciones remotas ni despliegues por cerrar la sesión.
-Si la sesión se interrumpe, la memoria puede quedar atrasada: al retomar contrastar con diff y pruebas, no confiar ciegamente en el resumen.
+1. Revisar el diff y los resultados ya obtenidos, sin repetir pruebas válidas.
+2. En el plan: estado de la sesión en la tabla y sección «Resultado» (hecho, probado, sin probar). «Cerrada» solo si cumple su condición de cierre; si no, «abierta» y qué falta.
+3. En `HOJA_DE_RUTA.md`: progreso del plan. En `ESTADO.md` (máximo 100 líneas): reemplazar, no acumular; dejar dónde quedamos y el próximo paso.
+4. `HALLAZGOS.md` y `DECISIONES.md` solo si hubo novedades. Al cerrar el último lote de un plan, resumirlo en dos o tres líneas en `HISTORIAL.md`.
+5. No crear archivos de evidencia, avances ni prompts sueltos: todo va en el plan. Sin contraseñas, datos de clientes ni registros extensos.
+6. Terminar con este mensaje al dueño, en simple:
+   - **Sesión N cerrada** (o abierta, y qué falta).
+   - Qué cambió y para qué sirve.
+   - Qué tiene que hacer él, paso a paso y numerado.
+   - Qué no se probó.
+   - Cuál sigue, con qué modelo y el mensaje para pegar.
+No crear commits, publicar ni tocar la base real por cerrar.

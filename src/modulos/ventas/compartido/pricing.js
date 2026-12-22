@@ -73,11 +73,6 @@ export const marginOf = (price, cost) => (price > 0 && cost != null ? ((price - 
 export const markupOf = (price, cost) => (cost > 0 && price != null ? ((price - cost) / cost) * 100 : null);
 export const withTax = (net, tax) => (net == null ? null : Math.round(net * (1 + Number(tax) / 100) * 100) / 100);
 
-export const money = (value, currency = "ARS") =>
-  value == null || value === "" ? "—" : Number(value).toLocaleString("es-AR", { style: "currency", currency });
-export const percent = (value) =>
-  value == null ? "—" : `${Number(value).toLocaleString("es-AR", { maximumFractionDigits: 2 })} %`;
-
 export const methodLabels = {
   margen: "Margen sobre precio",
   recargo: "Recargo sobre costo",

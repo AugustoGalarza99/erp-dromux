@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Boxes, ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import AvisoError from '../../../compartido/componentes/AvisoError';
+import Boton from '../../../compartido/componentes/Boton';
+import Campo from '../../../compartido/componentes/Campo';
+import Contenido from '../../../compartido/componentes/Contenido';
+import Dialogo from '../../../compartido/componentes/Dialogo';
+import Esqueleto from '../../../compartido/componentes/Esqueleto';
+import Filtros from '../../../compartido/componentes/Filtros';
+import Insignia from '../../../compartido/componentes/Insignia';
+import Paginas from '../../../compartido/componentes/Paginas';
+import Vacio from '../../../compartido/componentes/Vacio';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { notifyError, notifySuccess, friendlyError } from '../../../compartido/utilidades/notifications';
 import {
@@ -9,14 +19,12 @@ import {
   setCatalogActive,
 } from './catalogs';
 import { MAGNITUD_ETIQUETA } from '../../../compartido/valores';
-import './catalogs.css';
-import { contar } from '../../../compartido/utilidades/plural';
 
 const configurations = {
   unidades: {
     title: 'Unidades de medida',
-    description: 'Definí cómo se mide y registra cada material o producto.',
     singular: 'unidad',
+    plural: ['unidad', 'unidades'],
     fields: [
       { key: 'code', label: 'Código', placeholder: 'ej: kg', required: true },
       { key: 'name', label: 'Nombre', placeholder: 'ej: Kilogramo', required: true },
@@ -30,19 +38,19 @@ const configurations = {
   },
   categorias: {
     title: 'Categorías',
-    description: 'Organizá tus futuros ítems por tipo o familia.',
     singular: 'categoría',
+    plural: ['categoría', 'categorías'],
     fields: [
-      { key: 'code', label: 'Código', placeholder: 'ej: insumos', required: true },
-      { key: 'name', label: 'Nombre', placeholder: 'ej: Insumos generales', required: true },
+      { key: 'code', label: 'Código', placeholder: 'ej: generales', required: true },
+      { key: 'name', label: 'Nombre', placeholder: 'ej: Materiales generales', required: true },
       { key: 'description', label: 'Descripción', placeholder: 'Opcional' },
     ],
     detail: (item) => item.description || item.code,
   },
   depositos: {
     title: 'Depósitos',
-    description: 'Prepará las ubicaciones que usarán tus movimientos de stock.',
     singular: 'depósito',
+    plural: ['depósito', 'depósitos'],
     newLabel: 'Nuevo depósito',
     fields: [
       { key: 'code', label: 'Código', placeholder: 'ej: central', required: true },
@@ -63,21 +71,19 @@ export default function CatalogPage({ resource }) {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
-  const [inputSearch, setInputSearch] = useState('');
   const [editing, setEditing] = useState(null);
+  const [open, setOpen] = useState(false);
   const [form, setForm] = useState(() => cleanForm(config));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
 
   useEffect(() => {
     setPage(0);
     setSearch('');
-    setInputSearch('');
     setEditing(null);
+    setOpen(false);
     setForm(cleanForm(config));
     setError('');
-    setMessage('');
   }, [resource, activeCompanyId]);
 
   const query = useQuery({
@@ -88,18 +94,22 @@ export default function CatalogPage({ resource }) {
 
   const rows = query.data?.rows ?? [];
   const count = query.data?.count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(count / 25));
   const canEdit = can(resource, 'editar');
 
   const refresh = () => queryClient.invalidateQueries({
     queryKey: ['catalog', user?.id, activeCompanyId, resource],
   });
 
-  const startNew = () => {
+  const close = () => {
+    setOpen(false);
     setEditing(null);
     setForm(cleanForm(config));
     setError('');
-    setMessage('');
+  };
+
+  const startNew = () => {
+    close();
+    setOpen(true);
   };
 
   const startEditing = (item) => {
@@ -108,21 +118,19 @@ export default function CatalogPage({ resource }) {
       config.fields.map((field) => [field.key, item[field.key] ?? '']),
     ));
     setError('');
-    setMessage('');
+    setOpen(true);
   };
 
   const handleSave = async (event) => {
     event.preventDefault();
     setError('');
-    setMessage('');
     setBusy(true);
 
     try {
       const wasEditing = Boolean(editing);
       await saveCatalog(resource, activeCompanyId, editing?.id, form);
       await refresh();
-      startNew();
-      setMessage('Cambios guardados correctamente.');
+      close();
       notifySuccess(
         wasEditing ? 'Registro actualizado' : 'Registro creado',
         `${config.singular}: ${form.name.trim()}`,
@@ -136,13 +144,12 @@ export default function CatalogPage({ resource }) {
 
   const toggleActive = async (item) => {
     setError('');
-    setMessage('');
     setBusy(true);
 
     try {
       await setCatalogActive(resource, activeCompanyId, item.id, !item.active);
       await refresh();
-      setMessage(item.active ? 'Registro desactivado.' : 'Registro activado.');
+      close();
       notifySuccess(item.active ? 'Registro desactivado' : 'Registro activado', item.name);
     } catch (err) {
       setError(notifyError(err));
@@ -151,161 +158,107 @@ export default function CatalogPage({ resource }) {
     }
   };
 
+  const nuevo = can(resource, 'crear') && (
+    <Boton variante="principal" onClick={startNew}>
+      <Plus size={17} aria-hidden="true" /> {config.newLabel ?? `Nueva ${config.singular}`}
+    </Boton>
+  );
+
   return (
-    <div className="catalog-page">
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">CONFIGURACIÓN / INVENTARIO</span>
-          <h1>{config.title}</h1>
-          <p>{config.description}</p>
-        </div>
-        {can(resource, 'crear') && (
-          <button className="button primary" onClick={startNew}>
-            <Plus size={17} /> {config.newLabel ?? `Nueva ${config.singular}`}
-          </button>
-        )}
-      </div>
-
-      {error && <p role="alert" className="error catalog-feedback">{error}</p>}
-      {message && <p role="status" className="success catalog-feedback">{message}</p>}
-      {query.error && <p role="alert" className="error">{friendlyError(query.error)}</p>}
-
-      <div className="catalog-grid">
-        <section className="catalog-card catalog-list">
-          <div className="catalog-toolbar">
-            <div className="catalog-search">
-              <Search size={17} />
-              <input
-                value={inputSearch}
-                onChange={(event) => setInputSearch(event.target.value)}
-                placeholder="Buscar por nombre"
-                aria-label="Buscar por nombre"
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    setPage(0);
-                    setSearch(inputSearch);
-                  }
-                }}
-              />
-            </div>
-            <button className="button catalog-filter" onClick={() => {
-              setPage(0);
-              setSearch(inputSearch);
-            }}>
-              Buscar
-            </button>
-          </div>
-
-          {query.isPending && <p className="catalog-muted">Cargando registros…</p>}
-          {!query.isPending && rows.length === 0 && (
-            <div className="catalog-empty">
-              <Boxes size={28} />
-              <h2>No hay registros</h2>
-              <p>Agregá el primero para empezar a configurar el inventario.</p>
-            </div>
-          )}
-          {rows.map((item) => (
-            <div className="catalog-row" key={item.id}>
-              <span className="catalog-row-icon"><Boxes size={18} /></span>
-              <div className="catalog-row-copy">
-                <strong>{item.name}</strong>
-                <small>{item.code} · {config.detail(item)}</small>
-              </div>
-              <span className={`catalog-status ${item.active ? '' : 'inactive'}`}>
-                {item.active ? 'Activo' : 'Inactivo'}
-              </span>
-              {canEdit && (
-                <button className="catalog-text-button" onClick={() => startEditing(item)}>
-                  Editar
-                </button>
-              )}
-            </div>
+    <Contenido acciones={nuevo}>
+      {query.error && (
+        <AvisoError titulo={`No se pudo cargar: ${config.title}`} texto={friendlyError(query.error)}
+          onReintentar={() => query.refetch()} />
+      )}
+      {query.isPending && <Esqueleto />}
+      {query.data && (
+        <section className="dx-tarjeta" aria-label={config.title}>
+          <Filtros texto={search} etiqueta="Buscar por nombre"
+            onBuscar={(texto) => { setSearch(texto); setPage(0); }} />
+          {!rows.length && (search.trim() ? (
+            <Vacio titulo="Nada coincide con la búsqueda" />
+          ) : (
+            <Vacio titulo={`Todavía no hay ${config.plural[1]}`}
+              texto="Creá lo básico antes de cargar materiales y productos.">
+              {nuevo}
+            </Vacio>
           ))}
-
-          <div className="catalog-pagination">
-            <span>{contar(count, 'registro', 'registros')} · página {page + 1} de {totalPages}</span>
-            <div>
-              <button
-                aria-label="Página anterior"
-                disabled={page === 0}
-                onClick={() => setPage((value) => value - 1)}
-              >
-                <ChevronLeft size={17} />
-              </button>
-              <button
-                aria-label="Página siguiente"
-                disabled={page + 1 >= totalPages}
-                onClick={() => setPage((value) => value + 1)}
-              >
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {(can(resource, 'crear') || canEdit) && (
-          <section className="catalog-card catalog-editor">
-            <span className="eyebrow">
-              {editing ? `EDITAR ${config.singular.toUpperCase()}` : 'NUEVO REGISTRO'}
-            </span>
-            <h2>{editing ? editing.name : `Agregar ${config.singular}`}</h2>
-            <p>Los campos con * son obligatorios.</p>
-            <form onSubmit={handleSave}>
-              {config.fields.map((field) => (
-                <label key={field.key}>
-                  {field.label}{field.required ? ' *' : ''}
-                  {field.options ? (
-                    <select
-                      required={field.required}
-                      disabled={busy}
-                      value={form[field.key] ?? ''}
-                      onChange={(event) => setForm((current) => ({
-                        ...current, [field.key]: event.target.value,
-                      }))}
-                    >
-                      <option value="">Seleccionar magnitud</option>
-                      {field.options.map(([value, label]) => (
-                        <option value={value} key={value}>{label}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      required={field.required}
-                      maxLength={field.key === 'description' ? 500
-                        : field.key === 'location' ? 250
-                          : field.key === 'symbol' ? 12 : 100}
-                      pattern={field.key === 'code' ? '[a-z][a-z0-9_]*' : undefined}
-                      title={field.key === 'code' ? 'Empezá con una letra minúscula; después solo minúsculas, números y guion bajo (ej.: kg, caja_x6).' : undefined}
-                      disabled={busy}
-                      value={form[field.key] ?? ''}
-                      onChange={(event) => setForm((current) => ({
-                        ...current,
-                        [field.key]: field.key === 'code'
-                          ? event.target.value.toLowerCase().replace(/\s+/g, '_')
-                          : event.target.value,
-                      }))}
-                      placeholder={field.placeholder}
-                    />
+          <ul className="dx-renglones holgados">
+            {rows.map((item) => (
+              <li key={item.id} className="dx-renglon">
+                <div>
+                  <strong>{item.name}</strong>
+                  <span className="dx-sub">{[item.code, config.detail(item) === item.code ? null : config.detail(item)].filter(Boolean).join(' · ')}</span>
+                </div>
+                <div className="dx-grupo">
+                  {!item.active && <Insignia estado="atencion">Inactivo</Insignia>}
+                  {canEdit && (
+                    <Boton aria-label={`Editar ${item.name}`} onClick={() => startEditing(item)}>Editar</Boton>
                   )}
-                  {field.key === 'code' && <small className="field-hint">Minúsculas, números y guion bajo. Se completa solo en minúsculas.</small>}
-                </label>
-              ))}
-              <button className="button primary" disabled={busy}>
-                {busy ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear registro'}
-              </button>
-            </form>
-            {editing && canEdit && (
-              <button
-                className="catalog-toggle"
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Paginas pagina={page} total={count} onCambiar={setPage} nombre={config.plural} />
+        </section>
+      )}
+
+      {open && (
+        <Dialogo
+          abierto
+          ocupado={busy}
+          titulo={editing ? `Editar ${config.singular}` : (config.newLabel ?? `Nueva ${config.singular}`)}
+          onCerrar={close}
+        >
+          <form onSubmit={handleSave}>
+            {config.fields.map((field) => (
+              <Campo
+                key={field.key}
+                etiqueta={`${field.label}${field.required ? '' : ' (opcional)'}`}
+                como={field.options ? 'select' : 'input'}
+                required={field.required}
                 disabled={busy}
-                onClick={() => toggleActive(editing)}
+                value={form[field.key] ?? ''}
+                {...(field.options ? {} : {
+                  maxLength: field.key === 'description' ? 500
+                    : field.key === 'location' ? 250
+                      : field.key === 'symbol' ? 12 : 100,
+                  pattern: field.key === 'code' ? '[a-z][a-z0-9_]*' : undefined,
+                  title: field.key === 'code' ? 'Empezá con una letra minúscula; después solo minúsculas, números y guion bajo (ej.: kg, caja_x6).' : undefined,
+                  placeholder: field.placeholder,
+                })}
+                ayuda={field.key === 'code' ? 'Minúsculas, números y guion bajo.' : undefined}
+                onChange={(event) => setForm((current) => ({
+                  ...current,
+                  [field.key]: field.key === 'code'
+                    ? event.target.value.toLowerCase().replace(/\s+/g, '_')
+                    : event.target.value,
+                }))}
               >
-                {editing.active ? 'Desactivar registro' : 'Volver a activar registro'}
-              </button>
-            )}
-          </section>
-        )}
-      </div>
-    </div>
+                {field.options && (
+                  <>
+                    <option value="">Seleccionar magnitud</option>
+                    {field.options.map(([value, label]) => (
+                      <option value={value} key={value}>{label}</option>
+                    ))}
+                  </>
+                )}
+              </Campo>
+            ))}
+            {error && <p role="alert" className="dx-error">{error}</p>}
+            <div className="dx-dialogo-pie">
+              {editing && canEdit && (
+                <Boton disabled={busy} onClick={() => toggleActive(editing)}>
+                  {editing.active ? 'Desactivar' : 'Volver a activar'}
+                </Boton>
+              )}
+              <Boton type="submit" variante="principal" cargando={busy}>
+                {editing ? 'Guardar cambios' : 'Crear'}
+              </Boton>
+            </div>
+          </form>
+        </Dialogo>
+      )}
+    </Contenido>
   );
 }

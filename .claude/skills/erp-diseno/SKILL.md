@@ -4,6 +4,7 @@ description: Mejorar UX/UI industrial responsive, accesibilidad y ayuda contextu
 ---
 
 Alcance: $ARGUMENTS. Usar Sonnet y revisar el flujo existente antes de CSS.
+0. Leer `docs/ai/diseno/GUIA_VISUAL.md` y cerrar cada pantalla con su control (sección 10). Si el trabajo es una sesión de un plan, seguir su lote en `docs/ai/planes/`. Para órdenes, compras y ventas, leer también `docs/ai/diseno/procesos.md`.
 1. Identificar usuario (admin, operario, compras, vendedor), objetivo frecuente y pasos actuales. Reducir doble carga y clics conservando controles de negocio.
 2. Reutilizar tokens/componentes; fondo blanco, acentos sobrios existentes, texto oscuro legible, escala tipográfica/espaciado consistente. Botones, inputs, selects, buscadores, tablas, badges y modales con estados hover/focus/disabled/loading/error.
 3. Una acción principal clara; acciones destructivas secundarias con confirmación, Sonner y protección contra doble envío. Etiquetas visibles, mensajes españoles accionables y numeración humana; no UUIDs ni infraestructura técnica al cliente.

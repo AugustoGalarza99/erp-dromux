@@ -1,0 +1,58 @@
+/* Animaciones de la guía (sección 7): solo transform, opacity y color. */
+@keyframes dx-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes dx-aparecer {
+  from {
+    opacity: 0;
+    transform: scale(.98);
+  }
+}
+
+@keyframes dx-deslizar {
+  from {
+    transform: translateX(110%);
+  }
+}
+
+@keyframes dx-brillo {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes dx-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dx-entrar > * {
+  animation: dx-entrar var(--pausado) var(--curva) backwards;
+}
+
+.dx-entrar > :nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.dx-entrar > :nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.dx-entrar > :nth-child(n + 4) {
+  animation-delay: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}

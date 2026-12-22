@@ -1,75 +1,36 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import AvisoError from '../../../compartido/componentes/AvisoError';
+import Contenido from '../../../compartido/componentes/Contenido';
+import Datos from '../../../compartido/componentes/Datos';
+import Esqueleto from '../../../compartido/componentes/Esqueleto';
+import Filtros from '../../../compartido/componentes/Filtros';
+import Insignia from '../../../compartido/componentes/Insignia';
+import Tabla from '../../../compartido/componentes/Tabla';
+import Tarjeta from '../../../compartido/componentes/Tarjeta';
+import Vacio from '../../../compartido/componentes/Vacio';
+import Vistas from '../../../compartido/componentes/Vistas';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { useDebouncedValue } from '../../../compartido/hooks/useDebouncedValue';
-import { friendlyError, notifyError, notifySuccess } from '../../../compartido/utilidades/notifications';
 import { getSalesProfitSummary, listProductCosts } from '../../../compartido/servicios/costing';
-import { saveSalePrice } from '../../ventas/compartido/sales';
-import SalesProfitTable from './SalesProfitTable';
-import '../compartido/financeExtra.css';
+import { dinero, porcentaje } from '../../../compartido/utilidades/formato';
+import { friendlyError } from '../../../compartido/utilidades/notifications';
 import { contar } from '../../../compartido/utilidades/plural';
-
-const ars = (value) => value == null ? 'Pendiente' : Number(value).toLocaleString('es-AR', {
-  style: 'currency', currency: 'ARS',
-});
-
-function PriceEditor({ row, companyId, onSaved }) {
-  const [price, setPrice] = useState(row.price == null ? '' : String(row.price));
-  const [saving, setSaving] = useState(false);
-
-  async function save(event) {
-    event.preventDefault();
-    const amount = Number(price);
-    if (!/^\d+(?:\.\d{1,2})?$/.test(price.trim()) ||
-        !Number.isFinite(amount) || amount >= 10000000000000000) {
-      notifyError(new Error('Ingresá un precio válido con hasta dos decimales.'));
-      return;
-    }
-    setSaving(true);
-    try {
-      await saveSalePrice(companyId, row.item_id, amount);
-      await onSaved();
-      notifySuccess('Precio actualizado', 'Ya aparece en la lista de ventas.');
-    } catch (error) {
-      notifyError(error);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <form className="cost-price-editor" onSubmit={save}>
-      <label>
-        <span className="sr-only">Precio de {row.name}</span>
-        <input
-          aria-label={`Precio de ${row.name} en pesos`}
-          type="number"
-          min="0"
-          step="0.01"
-          value={price}
-          onChange={(event) => setPrice(event.target.value)}
-        />
-      </label>
-      <button className="button outline" type="submit" disabled={saving}>
-        {saving ? 'Guardando…' : 'Guardar'}
-      </button>
-    </form>
-  );
-}
+import PrecioProducto from './PrecioProducto';
+import SalesProfitTable from './SalesProfitTable';
 
 export default function CostsPage() {
   const { activeCompanyId, user, can, role } = useAuth();
   const client = useQueryClient();
   const { hash } = useLocation();
-  useEffect(() => {
-    if (hash === '#ventas') {
-      requestAnimationFrame(() => document.getElementById('ventas')?.scrollIntoView());
-    }
-  }, [hash]);
+  const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const term = useDebouncedValue(search);
   const allowed = Boolean(activeCompanyId && role === 'administrador' && can('finanzas', 'ver'));
+  const veVentas = can('ventas', 'ver');
+  // Los enlaces anteriores llegan con #ventas.
+  const vista = veVentas && (params.get('vista') === 'ventas' || hash === '#ventas') ? 'ventas' : 'productos';
   const query = useQuery({
     queryKey: ['product-costs', user?.id, activeCompanyId, term],
     queryFn: () => listProductCosts(activeCompanyId, term),
@@ -78,7 +39,7 @@ export default function CostsPage() {
   const profitQuery = useQuery({
     queryKey: ['sales-profit', user?.id, activeCompanyId],
     queryFn: () => getSalesProfitSummary(activeCompanyId),
-    enabled: allowed && can('ventas', 'ver'),
+    enabled: allowed && veVentas,
   });
 
   async function refreshPrices() {
@@ -89,91 +50,69 @@ export default function CostsPage() {
     ]);
   }
 
-  if (!allowed) return <p role="alert">Necesitás el rol administrador para ver costos.</p>;
+  if (!allowed) return <Contenido><p role="alert">Necesitás el rol administrador para ver costos.</p></Contenido>;
+
+  const columnas = [
+    { clave: 'name', titulo: 'Producto', render: (row) => (
+      <span>{row.name}<small className="dx-sub">{row.code} · {row.unit_symbol}</small></span>
+    ) },
+    { clave: 'cost', titulo: 'Costo', numero: true, render: (row) => dinero(row.cost, { vacio: 'Pendiente' }) },
+    { clave: 'price', titulo: 'Precio final', numero: true, render: (row) => (
+      row.item_type === 'producto_terminado' && can('ventas', 'editar') ? (
+        <PrecioProducto key={`${row.item_id}:${row.price}`} row={row} companyId={activeCompanyId} onSaved={refreshPrices} />
+      ) : dinero(row.price, { vacio: 'Pendiente' })
+    ) },
+    { clave: 'margin', titulo: 'Margen bruto', numero: true, render: (row) => (
+      <span className={Number(row.margin) < 0 ? 'dx-cifra urgente' : undefined}>{dinero(row.margin, { vacio: 'Pendiente' })}</span>
+    ) },
+    { clave: 'margin_percent', titulo: 'Margen %', numero: true, render: (row) => porcentaje(row.margin_percent) },
+    { clave: 'status', titulo: 'Estado', render: (row) => <Insignia>{row.status}</Insignia> },
+  ];
+  const resumen = profitQuery.data;
 
   return (
-    <section className="finance-extra">
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">FINANZAS / RENTABILIDAD</span>
-          <h1>Rentabilidad y precios</h1>
-          <p>Compará precio, costo y margen de productos y ventas.</p>
-        </div>
-      </div>
-      {profitQuery.error && <p role="alert" className="error">{friendlyError(profitQuery.error)}</p>}
-      {profitQuery.data && (
+    <Contenido>
+      {profitQuery.error && (
+        <AvisoError titulo="Faltan los totales de ventas" texto={friendlyError(profitQuery.error)}
+          onReintentar={() => profitQuery.refetch()} />
+      )}
+      {resumen && (
         <>
-          <h2 className="finance-aggregate-label">Acumulado histórico de ventas</h2>
-          <div className="finance-extra-accounts">
-          <article className="finance-extra-account">
-            <small>VENTAS REGISTRADAS</small>
-            <strong>{ars(profitQuery.data.sales_total)}</strong><span>Ingreso total</span>
-          </article>
-          <article className="finance-extra-account">
-            <small>VENTAS CON COSTO COMPLETO</small>
-            <strong>{ars(profitQuery.data.covered_revenue)}</strong>
-            <span>Costo {ars(profitQuery.data.covered_cost)}</span>
-          </article>
-          <article className="finance-extra-account">
-            <small>GANANCIA BRUTA IDENTIFICADA</small>
-            <strong>{ars(profitQuery.data.estimated_profit)}</strong>
-            <span>{contar(profitQuery.data.missing_lines, 'producto sin costo excluido', 'productos sin costo excluidos')}</span>
-          </article>
-          </div>
+          <Datos datos={[
+            { nombre: 'Ganancia bruta identificada', valor: dinero(resumen.estimated_profit) },
+            { nombre: 'Ventas registradas', valor: dinero(resumen.sales_total) },
+            { nombre: 'Ventas con costo completo', valor: dinero(resumen.covered_revenue) },
+          ]} />
+          <p className="dx-nota">
+            Acumulado histórico. Costo de lo cubierto: {dinero(resumen.covered_cost)} ·{' '}
+            {contar(resumen.missing_lines, 'producto sin costo excluido', 'productos sin costo excluidos')}.
+          </p>
         </>
       )}
-      <div className="finance-extra-card">
-        <div className="finance-extra-toolbar">
-          <input
-            aria-label="Buscar producto"
-            placeholder="Buscar por nombre o código…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          {can('produccion_formulas', 'ver') && <Link to="/production/formulas">Ver fórmulas</Link>}
-        </div>
-        {query.isPending && <p>Calculando costos…</p>}
-        {query.error && <p role="alert" className="error">{friendlyError(query.error)}</p>}
-        {!query.isPending && !query.error && !query.data?.length && (
-          <p>Aún no hay productos para esta búsqueda.</p>
-        )}
-        <div className="finance-extra-table-wrap">
-          <table className="finance-extra-table">
-            <thead>
-              <tr>
-                <th>Producto</th><th>Costo unitario</th><th>Precio final</th>
-                <th>Margen bruto</th><th>Margen %</th><th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(query.data ?? []).map((row) => (
-                <tr key={row.item_id}>
-                  <td><strong>{row.name}</strong><small>{row.code} · {row.unit_symbol}</small></td>
-                  <td>{ars(row.cost)}</td>
-                  <td>{row.item_type === 'producto_terminado' && can('ventas', 'editar') ? (
-                    <PriceEditor
-                      key={`${row.item_id}:${row.price}`}
-                      row={row}
-                      companyId={activeCompanyId}
-                      onSaved={refreshPrices}
-                    />
-                  ) : ars(row.price)}</td>
-                  <td className={Number(row.margin) < 0 ? 'finance-negative' : ''}>
-                    {ars(row.margin)}
-                  </td>
-                  <td>{row.margin_percent == null ? '—' : `${row.margin_percent} %`}</td>
-                  <td><span className="finance-status">{row.status}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {can('ventas', 'ver') && <SalesProfitTable />}
-      <p className="finance-extra-note">
-        Margen bruto = precio de venta menos costo estimado por unidad.
-        No incluye impuestos, comisiones, flete ni gastos indirectos.
-      </p>
-    </section>
+      {veVentas && (
+        <Vistas
+          etiqueta="Vistas de Rentabilidad"
+          opciones={[{ valor: 'productos', nombre: 'Por producto' }, { valor: 'ventas', nombre: 'Por venta' }]}
+          valor={vista}
+          onCambiar={(valor) => setParams(valor === 'ventas' ? { vista: valor } : {}, { replace: true })}
+        />
+      )}
+      {vista === 'ventas' ? <SalesProfitTable /> : (
+        <Tarjeta aria-label="Costo y margen por producto">
+          <Filtros texto={search} onBuscar={setSearch} etiqueta="Nombre o código del producto" />
+          {can('produccion_formulas', 'ver') && <p><Link to="/production/formulas">Ver fórmulas</Link></p>}
+          {query.error && <p role="alert" className="dx-error">{friendlyError(query.error)}</p>}
+          {query.isPending && <Esqueleto bloques={[true]} />}
+          {!query.isPending && !query.error && (
+            <Tabla columnas={columnas} filas={query.data ?? []} clave="item_id" porPagina={50}
+              vacio={<Vacio titulo="No hay productos para esta búsqueda" />} />
+          )}
+          <p className="dx-nota">
+            Margen bruto = precio de venta menos costo estimado por unidad. No incluye impuestos, comisiones,
+            flete ni gastos indirectos.
+          </p>
+        </Tarjeta>
+      )}
+    </Contenido>
   );
 }

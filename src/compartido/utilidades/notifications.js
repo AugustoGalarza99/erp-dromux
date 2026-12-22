@@ -16,7 +16,7 @@ export function friendlyError(error) {
   }
 
   if (error?.code === '57014' || /statement timeout/i.test(message)) {
-    return 'El servidor tardó demasiado y canceló la operación: no se guardó nada. Probá con menos ítems por vez y avisá al administrador.';
+    return 'El servidor tardó demasiado y canceló la operación: no se guardó nada. Probá con menos renglones por vez y avisá al administrador.';
   }
 
   if (/permission denied|row-level security|PGRST|function public\.|relation public\.|JWT/i.test(message)) {

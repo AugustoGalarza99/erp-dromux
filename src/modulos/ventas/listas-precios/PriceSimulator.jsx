@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Calculator } from "lucide-react";
-import { markupOf, marginOf, money, parseAmount, percent, previewPrice, withTax } from "../compartido/pricing";
+import Campo from "../../../compartido/componentes/Campo";
+import { markupOf, marginOf, parseAmount, previewPrice, withTax } from "../compartido/pricing";
+import { dinero, porcentaje } from '../../../compartido/utilidades/formato';
 
 /*
  * Simulador "¿a qué precio vendo?". Solo calcula en pantalla con lo que se escribe: no guarda nada.
@@ -20,24 +21,24 @@ export default function PriceSimulator({ settings, currency = "ARS" }) {
   const afterCosts = (price) => (price != null && costValue != null ? price - costValue - (price * over) / 100 : null);
 
   return (
-    <details className="pl-simulator">
-      <summary><Calculator size={16} aria-hidden="true" /> Simulador de precio</summary>
-      <div className="pl-sim-grid">
-        <label>Costo por unidad<input inputMode="decimal" value={cost} onChange={(event) => setCost(event.target.value)} placeholder="Ej.: 1.485,46" /></label>
-        <label>IVA (%)<input inputMode="decimal" value={tax} onChange={(event) => setTax(event.target.value)} /></label>
-        <label>Margen que quiero (%)<input inputMode="decimal" value={wanted} onChange={(event) => setWanted(event.target.value)} placeholder="Ej.: 30" /></label>
-        <label>Precio de la competencia (sin IVA)<input inputMode="decimal" value={rival} onChange={(event) => setRival(event.target.value)} /></label>
+    <details className="dx-plegable">
+      <summary>Simulador de precio</summary>
+      <div className="dx-pares">
+        <Campo etiqueta="Costo por unidad" inputMode="decimal" value={cost} onChange={(event) => setCost(event.target.value)} />
+        <Campo etiqueta="IVA (%)" inputMode="decimal" value={tax} onChange={(event) => setTax(event.target.value)} />
+        <Campo etiqueta="Margen que quiero (%)" inputMode="decimal" value={wanted} onChange={(event) => setWanted(event.target.value)} />
+        <Campo etiqueta="Precio de la competencia (sin IVA)" inputMode="decimal" value={rival} onChange={(event) => setRival(event.target.value)} />
       </div>
-      <div className="pl-sim-results" aria-live="polite">
+      <div className="vta-calculo" aria-live="polite">
         <div>
           <small>Para ese margen conviene vender a</small>
-          <strong>{money(suggested, currency)}</strong>
-          <span>Con IVA {money(withTax(suggested, taxValue), currency)} · ganancia neta de comisión y gastos {money(afterCosts(suggested), currency)}</span>
+          <strong>{dinero(suggested, { moneda: currency })}</strong>
+          <small>Con IVA {dinero(withTax(suggested, taxValue), { moneda: currency })} · ganancia neta de comisión y gastos {dinero(afterCosts(suggested), { moneda: currency })}</small>
         </div>
         <div>
           <small>Si igualo a la competencia</small>
-          <strong>{percent(marginOf(rivalNet, costValue))} de margen</strong>
-          <span>Recargo sobre costo {percent(markupOf(rivalNet, costValue))} · ganancia neta de comisión y gastos {money(afterCosts(rivalNet), currency)}</span>
+          <strong>{porcentaje(marginOf(rivalNet, costValue))} de margen</strong>
+          <small>Recargo sobre costo {porcentaje(markupOf(rivalNet, costValue))} · ganancia neta de comisión y gastos {dinero(afterCosts(rivalNet), { moneda: currency })}</small>
         </div>
       </div>
     </details>

@@ -1,0 +1,88 @@
+/* Fórmulas: solo lo que no cubren las piezas compartidas. */
+.formula-lista { display: grid; }
+.formula-lista > li + li { border-top: 1px solid var(--linea); }
+.dx a.formula-enlace { display: inline-block; padding: var(--e2) 0; margin-top: var(--e2); color: var(--acento); font-weight: 600; }
+
+.formula-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e4); }
+.formula-cabeza { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e3); }
+.formula-cabeza > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.dx .formula-cabeza h2 { font-size: var(--t-grande); }
+.dx .formula-form .dx-datos { padding-block: var(--e3); box-shadow: none; }
+.formula-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: var(--e3); align-items: start; }
+.formula-error { color: var(--urgente); font-weight: 600; }
+.formula-cuenta { display: inline-block; padding: 2px 10px; border-radius: var(--r-pildora); background: var(--neutro-suave); color: var(--tinta-suave); font: 700 var(--t-chico) var(--letra-texto); }
+
+.formula-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); padding-top: var(--e3); border-top: 1px solid var(--linea); }
+.formula-lines-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2) var(--e3); }
+.dx .formula-lines-head h3 { display: flex; align-items: center; gap: var(--e2); font-size: var(--t-medio); }
+.formula-changes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); color: var(--tinta-suave); font-size: var(--t-chico); }
+.formula-changes b { padding: 2px 10px; border-radius: var(--r-pildora); }
+.formula-changes .is-new { background: var(--bien-suave); color: var(--bien); }
+.formula-changes .is-changed { background: var(--atencion-suave); color: var(--atencion); }
+.formula-changes .is-removed { background: var(--urgente-suave); color: var(--urgente); }
+
+.formula-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e3); padding: var(--e3); border: 1px dashed var(--acento); border-radius: var(--r-tarjeta); background: var(--acento-suave); }
+.dx .formula-add label, .dx .formula-process-body label { display: grid; gap: var(--e1); min-width: 0; margin: 0; font-weight: 600; }
+.dx .formula-add input, .dx .formula-filter input, .dx .formula-qty input, .dx .formula-process-body :is(input[type="text"], textarea) { width: 100%; min-height: 44px; margin: 0; padding: var(--e2) var(--e3); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); background: var(--superficie); }
+.formula-add-search { position: relative; flex: 1 1 260px; min-width: 0; }
+.formula-add > label { flex: 0 1 150px; }
+.formula-search-field { position: relative; display: block; }
+.formula-search-field svg { position: absolute; top: 50%; left: var(--e3); transform: translateY(-50%); color: var(--tinta-suave); }
+.dx .formula-add .formula-search-field input { padding-left: 36px; }
+.formula-matches { position: absolute; z-index: 5; top: calc(100% + var(--e1)); right: 0; left: 0; display: grid; padding: var(--e1); border: 1px solid var(--linea); border-radius: var(--r-control); background: var(--superficie); box-shadow: var(--sombra-2); }
+.dx .formula-matches button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--e2); width: 100%; min-height: 44px; padding: var(--e2) var(--e3); border: 0; border-radius: var(--r-control); background: none; text-align: left; }
+.dx .formula-matches button:hover { background: var(--acento-suave); }
+.formula-matches strong { overflow-wrap: anywhere; }
+.formula-matches small { grid-column: 1; color: var(--tinta-suave); font-size: var(--t-chico); }
+.formula-matches .formula-type { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+.formula-type { display: inline-block; padding: 1px 8px; border-radius: var(--r-pildora); background: var(--neutro-suave); color: var(--tinta-suave); font-size: var(--t-chico); font-weight: 700; white-space: nowrap; }
+
+.formula-table td { vertical-align: middle; }
+.formula-table td strong { display: block; overflow-wrap: anywhere; }
+.formula-table td small { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); color: var(--tinta-suave); font-size: var(--t-chico); font-weight: 400; }
+.formula-qty { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--e2); }
+.dx .formula-qty input { width: 130px; text-align: right; }
+.dx .formula-table tr.is-new td:first-child { padding-left: var(--e3); box-shadow: inset 4px 0 0 var(--bien); }
+.dx .formula-table tr.is-changed td:first-child { padding-left: var(--e3); box-shadow: inset 4px 0 0 var(--atencion); }
+.dx .formula-icono { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--linea); border-radius: var(--r-control); background: var(--superficie); color: var(--tinta-suave); }
+.dx .formula-icono:hover:not(:disabled) { border-color: var(--urgente); color: var(--urgente); }
+.dx .formula-icono:disabled { opacity: .5; }
+.formula-quitar { width: 1%; text-align: right; }
+
+.formula-removed { padding: var(--e2) var(--e3); border-radius: var(--r-control); background: var(--urgente-suave); }
+.formula-removed summary { min-height: 40px; padding: var(--e2) 0; color: var(--urgente); font-weight: 700; cursor: pointer; }
+.formula-removed ul { display: grid; gap: var(--e2); }
+.formula-removed li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2); }
+
+.formula-processes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); padding-top: var(--e3); border-top: 1px solid var(--linea); }
+.formula-process { border: 1px solid var(--linea); border-radius: var(--r-tarjeta); }
+.formula-process > summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3); min-height: 52px; padding: var(--e2) var(--e3); list-style: none; cursor: pointer; }
+.formula-process-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); padding: 0 var(--e3) var(--e3); }
+.formula-process-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e3); }
+.formula-process-head > label { flex: 1 1 220px; }
+.formula-process-actions { display: flex; gap: var(--e2); }
+
+.formula-savebar { position: sticky; z-index: 3; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e3); padding: var(--e3); border: 1px solid var(--linea); border-radius: var(--r-control); background: var(--superficie); box-shadow: var(--sombra-2); }
+.formula-dirty { margin-right: auto; color: var(--tinta-suave); font-weight: 600; }
+.formula-dirty.is-dirty { color: var(--atencion); }
+
+/* El detalle es angosto: la tabla pasa a tarjetas según su ancho, no el de la ventana. */
+@container (max-width: 560px) {
+  .formula-table thead { position: absolute; clip-path: inset(50%); }
+  .formula-table, .formula-table tbody { display: block; }
+  .dx .formula-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e1) var(--e3); padding: var(--e2) 0; border-bottom: 1px solid var(--linea); }
+  .dx .formula-table td, .dx .formula-table td.num { display: block; padding-block: 0; border: 0; text-align: left; }
+  .dx .formula-table td:first-child { grid-column: 1 / -1; }
+  .dx .formula-table td::before { content: none; }
+  .dx .formula-table td.formula-sin-cambio { display: none; }
+  .dx .formula-table td.num { grid-column: 1; }
+  .dx .formula-table td.formula-quitar { grid-column: 2; }
+  .dx .formula-form .dx-datos { grid-template-columns: 1fr 1fr; row-gap: var(--e3); }
+  .dx .formula-form .dx-datos > div:nth-child(odd) { border-left: 0; }
+  .dx .formula-form .dx-datos dd { font-size: var(--t-grande); }
+}
+@container (max-width: 420px) {
+  .formula-savebar { gap: var(--e2); padding: var(--e2); }
+  .formula-dirty { flex-basis: 100%; }
+  .dx .formula-savebar .dx-boton { flex: 1; padding-inline: var(--e2); }
+}

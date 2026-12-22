@@ -1,0 +1,104 @@
+/*
+ * Única fuente de valores del diseño (docs/ai/diseno/GUIA_VISUAL.md).
+ * Los colores en hexadecimal solo se escriben acá.
+ */
+@property --acento {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4338ca;
+}
+
+:root {
+  /* Texto y superficies */
+  --tinta: #14303d;
+  --tinta-suave: #4b6571;
+  --linea: #dbe6ea;
+  --linea-fuerte: #b9cbd2;
+  --fondo: #f1f5f8;
+  --superficie: #ffffff;
+  --superficie-suave: #f7fafb;
+  --neutro-suave: #edf2f4;
+  --sobre-acento: #ffffff;
+  --blanco: #ffffff;
+  --negro: #000000;
+
+  /* Vidrio: solo capas que flotan (menú, barra superior, diálogos, panel) */
+  --vidrio: rgb(255 255 255 / .66);
+  --vidrio-denso: rgb(255 255 255 / .96);
+  --vidrio-borde: rgb(255 255 255 / .9);
+  --vidrio-filtro: blur(20px) saturate(1.5);
+  --velo: rgb(16 38 53 / .45);
+
+  /* Estados: siempre con texto o ícono, nunca solo color */
+  --bien: #166534;
+  --bien-suave: #e9f7ee;
+  --atencion: #92400e;
+  --atencion-suave: #fff3e0;
+  --urgente: #a61b1b;
+  --urgente-suave: #fdeeee;
+
+  /* Silueta de carga */
+  --silueta: #e6edf0;
+  --silueta-brillo: #f6f9fa;
+
+  /* Letra */
+  --letra-titulo: 'Manrope', system-ui, sans-serif;
+  --letra-texto: 'DM Sans', system-ui, sans-serif;
+  --t-chico: 12px;
+  --t-base: 14px;
+  --t-medio: 16px;
+  --t-grande: 20px;
+  --t-titulo: 28px;
+
+  /* Espacios (múltiplos de 4) */
+  --e1: 4px;
+  --e2: 8px;
+  --e3: 12px;
+  --e4: 16px;
+  --e5: 24px;
+  --e6: 32px;
+  --e7: 48px;
+
+  /* Radios */
+  --r-control: 11px;
+  --r-tarjeta: 18px;
+  --r-panel: 24px;
+  --r-pildora: 999px;
+
+  /* Sombras: tres niveles y ninguna más */
+  --sombra-1: 0 1px 2px rgb(20 48 61 / .05), 0 4px 14px rgb(20 48 61 / .05);
+  --sombra-2: 0 2px 4px rgb(20 48 61 / .05), 0 14px 34px rgb(20 48 61 / .1);
+  --sombra-3: 0 28px 80px rgb(20 48 61 / .26);
+
+  /* Movimiento */
+  --rapido: 140ms;
+  --normal: 220ms;
+  --pausado: 320ms;
+  --curva: cubic-bezier(.22, .8, .3, 1);
+
+  --acento: #4338ca;
+}
+
+/* Color por módulo (D-005) */
+[data-modulo="inicio"] { --acento: #4338ca; }
+[data-modulo="stock"] { --acento: #1d4ed8; }
+[data-modulo="produccion"] { --acento: #b45309; }
+[data-modulo="ventas"] { --acento: #15803d; }
+[data-modulo="compras"] { --acento: #6d28d9; }
+[data-modulo="finanzas"] { --acento: #0f766e; }
+[data-modulo="reportes"] { --acento: #4a6078; }
+[data-modulo="ajustes"] { --acento: #334155; }
+
+/* Tonos derivados: se recalculan donde cambie el acento. */
+:root,
+[data-modulo] {
+  --acento-suave: color-mix(in srgb, var(--acento) 7%, white);
+  --acento-medio: color-mix(in srgb, var(--acento) 26%, white);
+}
+
+@media (max-width: 560px) {
+  :root {
+    --t-titulo: 22px;
+    --e5: 16px;
+  }
+}
