@@ -8,8 +8,8 @@ Estado: APROBADA por el propietario el 22/12/2026 (D-015).
 Un tablero claro sobre una luz suave que toma el color del módulo. El vidrio es el marco; el trabajo se hace sobre blanco. La pantalla siempre contesta tres cosas: dónde estoy, para qué sirve esto y qué hago ahora.
 
 ## 1. Reglas contra la confusión (mandan sobre lo estético)
-1. **Una navegación.** Menú lateral = módulos. Pestañas = pantallas del módulo. Ninguna pantalla aparece en los dos.
-2. **El nombre se dice una vez.** Título = módulo; pestaña activa = pantalla; debajo, una frase que dice para qué sirve. Sin migas, sin etiqueta en mayúsculas arriba del título, sin repetir el nombre en una tarjeta.
+1. **Una navegación.** Menú lateral = módulos, y cada uno despliega sus pantallas (pedido del dueño, 22/12/2026). En computadora no hay pestañas de módulo; hasta 820 px, donde el menú está escondido, sí. Las dos salen de `mapa.js`: nunca una lista aparte.
+2. **El nombre se dice una vez.** En computadora, título = módulo › pantalla. Hasta 820 px, título = módulo y pestaña activa = pantalla. Debajo, una frase que dice para qué sirve. Sin migas, sin etiqueta en mayúsculas arriba del título, sin repetir el nombre en una tarjeta.
 3. **Un dato, un dueño.** Cada dato se ve completo en una sola pantalla (tabla del punto 2). En las demás, como mucho, una línea con enlace.
 4. **Una cifra aparece una vez por pantalla.** Si está en la tira de datos, no se repite como aviso ni como lista.
 5. **Una acción principal por pantalla**, siempre arriba a la derecha. En un detalle, la principal es «lo que sigue». El resto va en «Más acciones».
@@ -96,10 +96,11 @@ Palabras fijas: *material*, *producto*, *orden de fabricación*, *entregar mater
 | Entrada de pantalla | Los bloques suben 10 px y aparecen, con 50 ms entre uno y otro (tres como máximo) | 320 ms |
 | Carga | Silueta con brillo y la forma de lo que viene; nunca pantalla vacía ni «Cargando…» | hasta que llegan los datos |
 | Panel y menú de celular | Se deslizan, siempre opacos | 220 ms |
+| Menú lateral | Las pantallas del módulo se despliegan; angosto, salen en un panel flotante | 220 y 140 ms |
 | Diálogo | Aparece desde escala 0,98 | 220 ms |
 | Botón y fila | Responden al pasar y al presionar | 140 ms |
 
-- Solo `transform`, `opacity` y color. No animar filas de listas largas ni refrescos automáticos: solo la primera entrada.
+- Solo `transform`, `opacity` y color. Única excepción: el alto del submenú lateral (seis filas como máximo). No animar filas de listas largas ni refrescos automáticos: solo la primera entrada.
 - Los datos no esperan a la animación. En la muestra la carga es simulada; en el sistema la silueta aparece solo si los datos tardan más de 150 ms.
 - `prefers-reduced-motion` apaga todo.
 

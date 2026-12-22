@@ -12,6 +12,7 @@ Leer `docs/ai/diseno/GUIA_VISUAL.md` antes de cualquier decisión visual; el CSS
 - Prefiere el diseño actual. Rechazó una propuesta «muy cuadrada, de letras rectas, medio antigua y de colores oscuros».
 - Mantener esquinas redondeadas, letras suaves, fondos claros y acentos amables. Evitar paneles oscuros, cuadrículas y tipografías anchas o rígidas.
 - 22/12/2026: pidió un estilo elegante y premium, con vidrio, color y animaciones, sin perder función ni claridad, y nombres que el cliente entienda.
+- 22/12/2026: el menú lateral nuevo le encantó. Es el acabado de referencia: receta en `erp-diseno`, «Estilo de referencia».
 - Cualquier cambio visual se muestra primero en una sola pantalla y se aplica al resto solo con su visto bueno.
 
 ## Dirección

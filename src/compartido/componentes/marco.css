@@ -6,10 +6,9 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   align-items: start;
   gap: var(--e5);
-  max-width: 1720px;
   min-height: 100vh;
   margin: 0 auto;
   padding: var(--e4);
@@ -70,12 +69,14 @@
 .dx-menu {
   position: sticky;
   top: var(--e4);
+  z-index: 35;
   display: flex;
   flex-direction: column;
   gap: var(--e3);
   height: calc(100dvh - 32px);
   padding: var(--e4) var(--e3);
   border-radius: var(--r-panel);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acento) 9%, var(--vidrio)), var(--vidrio) 45%);
   box-shadow: var(--sombra-2);
 }
 
@@ -152,17 +153,27 @@
   list-style: none;
 }
 
-.dx-menu .dx-menu-boton {
+.dx-menu-fila {
   display: flex;
   align-items: center;
+  border-radius: 13px;
+  color: var(--tinta-suave);
+  transition: background var(--rapido), color var(--rapido);
+}
+
+.dx-menu .dx-menu-boton {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
   gap: var(--e3);
+  min-width: 0;
   min-height: 44px;
   padding: 0 var(--e3);
   border-radius: 13px;
-  color: var(--tinta-suave);
+  color: inherit;
   font-weight: 600;
   text-decoration: none;
-  transition: background var(--rapido), color var(--rapido);
 }
 
 .dx-menu-boton span {
@@ -174,21 +185,251 @@
   color: color-mix(in srgb, var(--acento) 80%, var(--tinta-suave));
 }
 
-.dx-menu .dx-menu-boton:hover {
+.dx-menu-fila:hover {
   background: var(--superficie);
   color: var(--tinta);
 }
 
-.dx-menu .dx-menu-boton.actual {
+.dx-menu-fila.actual {
   background: var(--superficie);
   box-shadow: var(--sombra-1);
   color: var(--acento);
 }
 
-.dx-menu .dx-menu-boton.bloqueado,
-.dx-menu-boton.bloqueado svg {
+.dx-menu-fila.bloqueado,
+.dx-menu-fila.bloqueado svg {
   color: var(--tinta-suave);
+}
+
+.dx-menu .dx-menu-fila.bloqueado .dx-menu-boton {
   font-weight: 400;
+}
+
+.dx-menu-flecha {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dx-menu-flecha svg {
+  transition: transform var(--normal) var(--curva);
+}
+
+.dx-menu-flecha[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* Las listas del menú recortan lo que sobresale: el foco va por dentro. */
+.dx-marco .dx-menu nav :focus-visible {
+  outline-offset: -3px;
+}
+
+/* Pantallas del módulo: se despliegan debajo, unidas por una línea en árbol. */
+.dx-submenu {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--normal) var(--curva),
+    opacity var(--normal),
+    visibility 0s var(--normal);
+}
+
+.dx-submenu.abierto {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.dx-submenu > ul {
+  min-height: 0;
+  padding-left: 21px;
+  overflow: hidden;
+}
+
+.dx-submenu li {
+  position: relative;
+  padding-left: 14px;
+}
+
+.dx-submenu li:first-child {
+  margin-top: var(--e1);
+}
+
+.dx-submenu li:last-child {
+  margin-bottom: var(--e2);
+}
+
+.dx-submenu li::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 10px;
+  height: calc(50% + 4px);
+  border: solid var(--linea-fuerte);
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: 8px;
+}
+
+.dx-submenu li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: -2px;
+  left: 0;
+  border-left: 1px solid var(--linea-fuerte);
+}
+
+.dx-menu li li a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: var(--r-control);
+  color: var(--tinta-suave);
+  font-size: var(--t-base);
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background var(--rapido), color var(--rapido);
+}
+
+.dx-menu li li a:hover {
+  background: var(--superficie);
+  color: var(--tinta);
+}
+
+.dx-menu li li a[aria-current="page"] {
+  background: color-mix(in srgb, var(--acento) 12%, var(--blanco));
+  color: color-mix(in srgb, var(--acento) 88%, var(--negro));
+  font-weight: 700;
+}
+
+@media (pointer: coarse) {
+  .dx-menu li li a {
+    min-height: 44px;
+  }
+}
+
+/* Botón del borde: angosta o ensancha el menú. El área táctil es mayor que el círculo. */
+.dx-ancho-menu {
+  position: absolute;
+  top: 20px;
+  right: -14px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--linea);
+  border-radius: 50%;
+  background: var(--superficie);
+  box-shadow: var(--sombra-1);
+  color: var(--tinta-suave);
+  cursor: pointer;
+  transition: color var(--rapido);
+}
+
+.dx-ancho-menu::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.dx-ancho-menu:hover {
+  color: var(--acento);
+}
+
+.dx-ancho-menu svg {
+  transition: transform var(--normal) var(--curva);
+}
+
+/* Menú angosto: solo íconos; las pantallas salen en un panel al costado. */
+.app-shell.dx-marco.menu-angosto {
+  grid-template-columns: 70px minmax(0, 1fr);
+}
+
+.menu-angosto .dx-ancho-menu svg {
+  transform: rotate(180deg);
+}
+
+.menu-angosto .dx-marca {
+  justify-content: center;
+  padding: 0 0 var(--e2);
+}
+
+.menu-angosto .dx-marca-nombre,
+.menu-angosto .dx-empresa svg:last-child,
+.menu-angosto .dx-menu-candado {
+  display: none;
+}
+
+.menu-angosto .dx-empresa {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+}
+
+/* La lista de empresas sigue ahí, transparente, sobre el ícono. */
+.menu-angosto .dx-empresa select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+
+.menu-angosto .dx-menu nav {
+  scrollbar-width: none;
+}
+
+.menu-angosto .dx-menu .dx-menu-boton {
+  justify-content: center;
+  padding: 0;
+}
+
+/* Empieza sobre el borde del menú para que el mouse llegue sin salirse. */
+.dx-submenu-flotante {
+  position: absolute;
+  left: calc(100% - var(--e3));
+  width: max-content;
+  max-width: 280px;
+  padding-left: var(--e5);
+  animation: dx-aparecer var(--rapido) var(--curva);
+}
+
+.dx-submenu-flotante > div {
+  min-width: 190px;
+  padding: var(--e2);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-tarjeta);
+  background: var(--vidrio-denso);
+  box-shadow: var(--sombra-3);
+}
+
+.dx-submenu-flotante p {
+  display: grid;
+  margin: 0;
+  padding: var(--e1) 10px;
+  color: var(--tinta);
+  font: 700 var(--t-base) var(--letra-titulo);
+}
+
+.dx-submenu-flotante small {
+  color: var(--tinta-suave);
+  font: 400 var(--t-chico) var(--letra-texto);
 }
 
 /* Barra superior */
@@ -220,6 +461,11 @@
   letter-spacing: -.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.dx-titulo h1 > span {
+  color: var(--tinta-suave);
+  font-weight: 600;
 }
 
 .dx-buscador {
@@ -551,6 +797,10 @@
   .dx-marco .dx-redondo.dx-cerrar-menu,
   .dx-marco .dx-redondo.dx-abrir-menu {
     display: grid;
+  }
+
+  .dx-ancho-menu {
+    display: none;
   }
 
   .dx-velo {

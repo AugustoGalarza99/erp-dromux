@@ -1,11 +1,11 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { precargar } from "../../aplicacion/pantallas";
 import { permitida, ubicar } from "../../aplicacion/mapa";
 import { guideSections } from "../../modulos/ayuda/guideContent";
 import CargaPantalla from "./CargaPantalla";
 import LimitePantalla from "./LimitePantalla";
-import { Building2, ChevronDown, CircleHelp, Menu, Search, X } from "lucide-react";
+import { Building2, ChevronDown, ChevronLeft, CircleHelp, Menu, Search, X } from "lucide-react";
 import { useAuth } from "../contextos/AuthContext";
 import { notifyError, notifySuccess } from "../utilidades/notifications";
 import NotificationCenter from "../../modulos/inicio/avisos/NotificationCenter";
@@ -17,6 +17,14 @@ import MenuPrincipal from "./MenuPrincipal";
 import MenuCuenta from "./MenuCuenta";
 import PestanasModulo from "./PestanasModulo";
 import PanelAyuda from "./PanelAyuda";
+
+// Desde este ancho el menú queda fijo; por debajo es un panel que se abre (mismo corte que marco.css).
+const menuFijo = window.matchMedia("(min-width: 821px)");
+const seguirMenuFijo = (avisar) => {
+  menuFijo.addEventListener("change", avisar);
+  return () => menuFijo.removeEventListener("change", avisar);
+};
+const CLAVE_MENU = "dromux:menu-angosto";
 
 export default function AdminLayout() {
   const {
@@ -40,6 +48,11 @@ export default function AdminLayout() {
     .filter((entrada) => !entrada.bloqueada || entrada.ruta === pantalla.ruta);
   const guia = guideSections.find((seccion) => seccion.title.toLowerCase() === modulo?.guia);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [prefiereAngosto, setPrefiereAngosto] = useState(() => localStorage.getItem(CLAVE_MENU) === "si");
+  const fijo = useSyncExternalStore(seguirMenuFijo, () => menuFijo.matches);
+  const angosto = fijo && prefiereAngosto;
+  // Con el menú a la vista, las pantallas están ahí y el título dice cuál es; si no, lo dicen las pestañas.
+  const nombrarPantalla = fijo && modulo?.pantallas.length > 1;
   const [searchOpen, setSearchOpen] = useState(false);
   const [ayuda, setAyuda] = useState(false);
   const [hueco, setHueco] = useState(null);
@@ -79,6 +92,11 @@ export default function AdminLayout() {
     if (enlace) precargar(enlace.getAttribute("href"));
   };
 
+  const cambiarAncho = () => {
+    localStorage.setItem(CLAVE_MENU, prefiereAngosto ? "no" : "si");
+    setPrefiereAngosto(!prefiereAngosto);
+  };
+
   async function switchSupportCompany(event) {
     event.preventDefault();
     if (!supportTarget || supportReason.trim().length < 8 || supportBusy)
@@ -99,7 +117,7 @@ export default function AdminLayout() {
 
   return (
     <div
-      className={`app-shell dx-marco ${viewingAs ? "has-view-as" : ""}`}
+      className={`app-shell dx-marco ${viewingAs ? "has-view-as" : ""} ${angosto ? "menu-angosto" : ""}`}
       data-modulo={modulo?.id ?? "ajustes"}
     >
       {/* Con teclado: primera parada, para no recorrer el menú en cada pantalla. */}
@@ -112,7 +130,7 @@ export default function AdminLayout() {
       >
         <div className="dx-marca">
           <span className="dx-marca-signo">D</span>
-          DROMUX
+          <span className="dx-marca-nombre">DROMUX</span>
           <button
             ref={cerrarMenu}
             type="button"
@@ -124,7 +142,19 @@ export default function AdminLayout() {
           </button>
         </div>
 
-        <div className="dx-empresa">
+        <button
+          type="button"
+          className="dx-ancho-menu"
+          onClick={cambiarAncho}
+          aria-expanded={!angosto}
+          aria-controls="menu-lateral"
+          aria-label={angosto ? "Ensanchar menú" : "Angostar menú"}
+          title={angosto ? "Ensanchar menú" : "Angostar menú"}
+        >
+          <ChevronLeft size={16} aria-hidden="true" />
+        </button>
+
+        <div className="dx-empresa" title={angosto ? activeCompany?.name : undefined}>
           <Building2 size={18} aria-hidden="true" />
           <select
             aria-label="Empresa activa"
@@ -149,7 +179,7 @@ export default function AdminLayout() {
           <ChevronDown size={16} aria-hidden="true" />
         </div>
 
-        <MenuPrincipal activo={modulo?.id} />
+        <MenuPrincipal activo={modulo?.id} ruta={pantalla?.ruta} angosto={angosto} />
       </aside>
       <ActionDialog
         open={!!supportTarget}
@@ -214,7 +244,12 @@ export default function AdminLayout() {
             <Menu size={21} />
           </button>
           <div className="dx-titulo">
-            {pantalla && !enInicio && <h1>{modulo?.nombre ?? pantalla.nombre}</h1>}
+            {pantalla && !enInicio && (
+              <h1>
+                {nombrarPantalla && <span>{modulo.nombre} <span aria-hidden="true">›</span> </span>}
+                {nombrarPantalla ? pantalla.nombre : modulo?.nombre ?? pantalla.nombre}
+              </h1>
+            )}
           </div>
           {isSupport && (
             <span className="support-readonly">Soporte · acceso completo</span>
@@ -245,7 +280,7 @@ export default function AdminLayout() {
           <MenuCuenta />
         </header>
 
-        {pestanas.length > 1 && (
+        {!fijo && pestanas.length > 1 && (
           <PestanasModulo
             key={modulo.id}
             etiqueta={`Pantallas de ${modulo.nombre}`}

@@ -44,6 +44,7 @@ Cuando toque uno, hacerlo directo si es chico o planificarlo con `erp-planificar
 **Pantallas**
 - Presentaciones sin páginas (H-D05) y tres pantallas sin «Reintentar» (H-D06).
 - «Entregá 3 de 3 materiales» puede sonar a terminado: confirmarlo en la prueba con el cliente.
+- Emparejar con el estilo de referencia (skill `erp-diseno`) lo que conserva tamaños y esquinas sueltos: Envasado, Remitos, campana de avisos, buscador y diálogos. Es terminación, no rediseño; antes, mirar todo con datos reales a 1920 px o más.
 - Regenerar los PDF del manual y la presentación con el diseño nuevo.
 
 **Orden interno**

@@ -1,5 +1,5 @@
 /* Estructura común de módulos (Producción y los siguientes). Acento = --acento. */
-.mod-shell { display: grid; gap: 18px; min-width: 0; max-width: 1380px; color: var(--tinta); }
+.mod-shell { display: grid; gap: 18px; min-width: 0; color: var(--tinta); }
 .mod-shell > * { min-width: 0; }
 
 /* Indicadores, tarjetas, filas y decisiones */
