@@ -86,3 +86,16 @@
   .formula-dirty { flex-basis: 100%; }
   .dx .formula-savebar .dx-boton { flex: 1; padding-inline: var(--e2); }
 }
+
+/* Importar desde Excel */
+.formula-importar-acciones { display: flex; flex-wrap: wrap; gap: var(--e2); }
+.dx .formula-importar-acciones a.dx-boton { text-decoration: none; }
+.formula-importar-ayuda > summary { min-height: 44px; padding-top: var(--e2); color: var(--acento); font-weight: 600; cursor: pointer; }
+.formula-importar-lista { display: grid; min-width: 0; }
+.formula-importar-lista > li { min-width: 0; border-bottom: 1px solid var(--linea); }
+.formula-importar-lista summary { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 52px; padding: var(--e2) 0; list-style: none; cursor: pointer; }
+.formula-importar-lista summary .dx-fila-texto { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.formula-importar-lista summary small { color: var(--tinta-suave); }
+.formula-importar-lista summary .dx-insignia { flex: none; }
+.formula-importar-detalle { display: grid; gap: var(--e3); padding: 0 0 var(--e3) var(--e3); overflow-wrap: anywhere; }
+.formula-importar-texto { white-space: pre-line; color: var(--tinta-suave); }

@@ -187,8 +187,9 @@ await falla(DISPONIBLE, [empresa, muchas, 1], 'más de 50 órdenes', '50');
 const tercios = await item('PT-3', 'producto_terminado');
 await bien('select public.save_production_formula_v2($1,$2,3,$3::jsonb,false,1)',
   [empresa, tercios, J([linea(mp1, 1)])], 'fórmula con base 3');
-await falla(DISPONIBLE, [empresa, tercios, 1], 'cantidad que no entra en seis decimales', 'seis decimales');
-await falla(SIMPLE, argumentos(tercios, 1), 'la orden rechaza lo mismo', 'seis decimales');
+// Desde el cambio 020 un tercio se redondea en vez de rechazarse.
+espera(n(material(await disponible(tercios, 1), mp1)?.requerido) === 0.333333, 'un tercio se redondea a seis decimales');
+await bien(SIMPLE, argumentos(tercios, 1), 'la orden acepta lo mismo');
 espera(n(material(await disponible(tercios, 3), mp1)?.requerido) === 1, 'cantidad exacta aceptada');
 await dueno();
 await db.query('update public.produccion_formulas set archivado=true where empresa_id=$1 and producto_id=$2', [empresa, tercios]);

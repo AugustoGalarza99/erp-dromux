@@ -25,7 +25,8 @@ async function paso(nombre, fn) {
   }
 }
 const espera = (condicion, texto) => { if (!condicion) throw new Error(`esperado: ${texto}`); };
-const hoy = new Date().toISOString().slice(0, 10);
+// La fecha de la fábrica, no la de Greenwich: después de las 21 h ya es otro día allá.
+const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
 const J = JSON.stringify;
 
 await como(admin);

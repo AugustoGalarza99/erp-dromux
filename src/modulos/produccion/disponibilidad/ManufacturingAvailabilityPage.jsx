@@ -20,6 +20,7 @@ import { contar, segunCantidad } from '../../../compartido/utilidades/plural';
 import AvailabilityResultTable from './AvailabilityResultTable';
 import AvailabilityStages from './AvailabilityStages';
 import { part, shortageOf } from './availabilityFormat';
+import { unidadDeCarga, unidadProducto } from '../compartido/unidadCarga';
 
 const validQuantity = (value) => /^\d+(?:\.\d{1,6})?$/.test(String(value))
   && Number(value) > 0 && Number(value) < 1000000000000;
@@ -85,7 +86,9 @@ export default function ManufacturingAvailabilityPage() {
   const reservations = reservationsQuery.data ?? [];
   const formulaProducts = (formulasQuery.data ?? []).map((entry) =>
     items.find((item) => item.id === entry.product_id)).filter(Boolean);
-  const unit = items.find((item) => item.id === productId)?.units?.symbol ?? '';
+  const product = items.find((item) => item.id === productId);
+  const unit = unidadDeCarga(product?.load_unit, product);
+  const otherUnit = unit !== unidadProducto(product);
 
   // El selector solo tiene sentido si hay semielaborados que se puedan fabricar.
   const offersStages = Boolean(answer && (answer.staged?.stages.length || answer.stagedError));
@@ -184,7 +187,7 @@ export default function ManufacturingAvailabilityPage() {
               {item.code} · {item.name}
             </option>)}
           </Campo>
-          <Campo etiqueta={`Cantidad a fabricar${unit ? ` (${unit})` : ''}`} type="number" required
+          <Campo etiqueta={`Cantidad ${otherUnit ? 'a cargar' : 'a fabricar'}${unit ? ` (${unit})` : ''}`} type="number" required
             min="0.000001" step="0.000001" value={quantity}
             onChange={(event) => {
               setQuantity(event.target.value);

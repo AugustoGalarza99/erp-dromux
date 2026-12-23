@@ -5,6 +5,7 @@ import Insignia from "../../../compartido/componentes/Insignia";
 import { cantidad, fecha } from "../../../compartido/utilidades/formato";
 import { etapasDe } from "./etapas";
 import { atrasada, nombrePaso, situacionOrden } from "./situacionOrden";
+import { unidadDeCarga } from "../compartido/unidadCarga";
 
 const TONO = { en_proceso: "atencion", terminada: "bien", cancelada: "urgente" };
 
@@ -41,7 +42,7 @@ export default function JobFamilies({ filas, jobs, items, elegida, hoy, onElegir
         titulo={`OF ${orden.number} · ${item?.name ?? "Producto"}`}
         detalle={(
           <>
-            {cantidad(orden.planned_quantity, { unidad: item?.units?.symbol })}
+            {cantidad(orden.planned_quantity, { unidad: unidadDeCarga(orden.load_unit, item) })}
             {orden.due_on && (
               <span className={tarde ? "orden-error" : undefined}>
                 {" · "}{tarde ? "Atrasada, era el " : "Entrega "}{fecha(orden.due_on)}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImagePlus, Save, Trash2 } from 'lucide-react';
+import { ImagePlus, Plus, Save, Trash2 } from 'lucide-react';
 import AvisoError from '../../../compartido/componentes/AvisoError';
 import Boton from '../../../compartido/componentes/Boton';
 import Campo from '../../../compartido/componentes/Campo';
@@ -8,11 +8,13 @@ import Contenido from '../../../compartido/componentes/Contenido';
 import Esqueleto from '../../../compartido/componentes/Esqueleto';
 import Tarjeta from '../../../compartido/componentes/Tarjeta';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
-import { documentSettings, saveDocumentSettings } from '../../produccion/compartido/productionDocuments';
+import { documentSettings, saveDocumentControls, saveDocumentSettings } from '../../produccion/compartido/productionDocuments';
 import { notifyError, notifySuccess, friendlyError } from '../../../compartido/utilidades/notifications';
 
-const empty = { logo_data: '', document_code: 'OP', revision: '01', labels: '' };
+const empty = { logo_data: '', document_code: 'OP', revision: '01', labels: '', controls: [] };
 const MAX_LABELS = 12;
+const MAX_CONTROLS = 12;
+const newControl = () => ({ nombre: '', unidad: '', referencia: '', activo: true });
 
 async function readLogo(file) {
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2_000_000) {
@@ -48,7 +50,7 @@ export default function ProductionDocumentSettings() {
   });
   useEffect(() => {
     const next = query.data
-      ? { ...query.data, labels: (query.data.observation_labels ?? []).join('\n') }
+      ? { ...query.data, labels: (query.data.observation_labels ?? []).join('\n'), controls: query.data.controls ?? [] }
       : empty;
     setForm(next);
     setSaved(JSON.stringify(next));
@@ -57,6 +59,17 @@ export default function ProductionDocumentSettings() {
   const labels = labelList(form.labels);
   const tooMany = labels.length > MAX_LABELS;
   const dirty = JSON.stringify(form) !== saved;
+
+  const names = form.controls.map((control) => control.nombre.trim().toLowerCase());
+  const controlError = (index) => {
+    if (names[index].length < 2) return 'Escribí un nombre de al menos 2 letras o quitá el control.';
+    return names.indexOf(names[index]) !== index ? 'Ya hay un control con este nombre.' : undefined;
+  };
+  const controlsInvalid = form.controls.some((_, index) => controlError(index));
+  const changeControl = (index, patch) => setForm({
+    ...form,
+    controls: form.controls.map((control, at) => (at === index ? { ...control, ...patch } : control)),
+  });
 
   async function upload(event) {
     const file = event.target.files?.[0];
@@ -75,10 +88,11 @@ export default function ProductionDocumentSettings() {
 
   async function save(event) {
     event.preventDefault();
-    if (busy || tooMany) return;
+    if (busy || tooMany || controlsInvalid || query.error) return;
     setBusy(true);
     try {
       await saveDocumentSettings(company, form);
+      await saveDocumentControls(company, form.controls);
       await client.invalidateQueries({ queryKey: ['production-document-settings'] });
       setSaved(JSON.stringify(form));
       notifySuccess('Formato de producción actualizado');
@@ -137,7 +151,7 @@ export default function ProductionDocumentSettings() {
             </div>
           </Tarjeta>
 
-          <Tarjeta titulo="Campos de observación y control">
+          <Tarjeta titulo="Campos de observación">
             <div className="dx-bloque">
               <p className="dx-nota">Un título por línea. Quien fabrica los completa en cada orden. Las órdenes ya creadas conservan los títulos que tenían.</p>
               <Campo etiqueta="Títulos" como="textarea" rows={7} disabled={!canEdit} value={form.labels}
@@ -148,10 +162,51 @@ export default function ProductionDocumentSettings() {
             </div>
           </Tarjeta>
 
+          <Tarjeta titulo="Controles de la hoja de producción">
+            <div className="dx-bloque">
+              <p className="dx-nota">Lo que se mide al fabricar. La hoja en PDF deja un renglón para anotar cada valor a mano. Las órdenes ya creadas no cambian.</p>
+              {!form.controls.length && <p className="dx-nota">Todavía no hay controles: la hoja sale sin esta tabla.</p>}
+              {form.controls.map((control, index) => (
+                <fieldset className="aj-control" key={index} disabled={!canEdit}>
+                  <legend className="sr-only">Control {index + 1}</legend>
+                  <Campo etiqueta="Nombre" required maxLength={80} value={control.nombre}
+                    placeholder="Ej.: Temperatura, Humedad, Peso de muestra" error={dirty ? controlError(index) : undefined}
+                    onChange={(event) => changeControl(index, { nombre: event.target.value })} />
+                  <Campo etiqueta="Unidad (opcional)" maxLength={20} value={control.unidad}
+                    onChange={(event) => changeControl(index, { unidad: event.target.value })} />
+                  <Campo etiqueta="Referencia (opcional)" maxLength={80} value={control.referencia}
+                    placeholder="Ej.: entre 20 y 25"
+                    onChange={(event) => changeControl(index, { referencia: event.target.value })} />
+                  <div className="aj-control-pie">
+                    <label className="dx-casilla">
+                      <input type="checkbox" checked={control.activo}
+                        onChange={(event) => changeControl(index, { activo: event.target.checked })} />
+                      Aparece en el PDF
+                    </label>
+                    {canEdit && (
+                      <Boton onClick={() => setForm({ ...form, controls: form.controls.filter((_, at) => at !== index) })}>
+                        <Trash2 size={16} aria-hidden="true" /> Quitar
+                      </Boton>
+                    )}
+                  </div>
+                </fieldset>
+              ))}
+              {canEdit && (
+                <div className="dx-grupo">
+                  <Boton disabled={form.controls.length >= MAX_CONTROLS}
+                    onClick={() => setForm({ ...form, controls: [...form.controls, newControl()] })}>
+                    <Plus size={16} aria-hidden="true" /> Agregar control
+                  </Boton>
+                  <span className="dx-nota">{form.controls.length} de {MAX_CONTROLS}</span>
+                </div>
+              )}
+            </div>
+          </Tarjeta>
+
           {canEdit && (
             <div className={`aj-guardar ${dirty ? 'con-cambios' : ''}`}>
               <span>{dirty ? 'Tenés cambios sin guardar.' : 'Sin cambios pendientes.'}</span>
-              <Boton type="submit" variante="principal" cargando={busy} disabled={!dirty || tooMany}>
+              <Boton type="submit" variante="principal" cargando={busy} disabled={!dirty || tooMany || controlsInvalid || Boolean(query.error)}>
                 <Save size={16} aria-hidden="true" /> Guardar formato
               </Boton>
             </div>
@@ -172,6 +227,15 @@ export default function ProductionDocumentSettings() {
               <ul className="aj-hoja-campos">
                 {labels.slice(0, MAX_LABELS).map((label, index) => (
                   <li key={`${label}-${index}`}><span>{label}</span><i /></li>
+                ))}
+              </ul>
+            )}
+            {form.controls.some((control) => control.activo && control.nombre.trim()) && (
+              <ul className="aj-hoja-campos">
+                {form.controls.filter((control) => control.activo && control.nombre.trim()).map((control, index) => (
+                  <li key={index}>
+                    <span>{control.nombre}{control.unidad ? ` (${control.unidad})` : ''}</span><i />
+                  </li>
                 ))}
               </ul>
             )}

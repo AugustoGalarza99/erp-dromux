@@ -1,3 +1,4 @@
+import { todasLasPaginas } from "../../../compartido/utilidades/paginas";
 import { supabase } from "../../../compartido/utilidades/supabase";
 import { LINE_LIMITS } from "../../../compartido/utilidades/limits";
 
@@ -16,15 +17,16 @@ export async function listProductionItems(companyId, includeInactive = false) {
 }
 
 export async function listFormulas(companyId) {
-  return unwrap(
-    await supabase
+  return todasLasPaginas(() =>
+    supabase
       .from("produccion_formulas")
       .select(
-        "product_id:producto_id, batch_quantity:cantidad_base, version, updated_at:actualizado_en, uses_processes:usa_procesos, production_formula_lines:produccion_formulas_lineas(component_id:componente_id, quantity:cantidad), processes:produccion_formulas_procesos(id, position:orden, name:nombre, instructions:instrucciones, lines:produccion_formulas_procesos_lineas(component_id:componente_id, position:orden, quantity:cantidad))",
+        "product_id:producto_id, batch_quantity:cantidad_base, load_unit_id:unidad_carga_id, version, updated_at:actualizado_en, uses_processes:usa_procesos, production_formula_lines:produccion_formulas_lineas(component_id:componente_id, quantity:cantidad), processes:produccion_formulas_procesos(id, position:orden, name:nombre, instructions:instrucciones, lines:produccion_formulas_procesos_lineas(component_id:componente_id, position:orden, quantity:cantidad))",
       )
       .eq("empresa_id", companyId)
       .eq("archivado", false)
-      .order("actualizado_en", { ascending: false }),
+      .order("actualizado_en", { ascending: false })
+      .order("producto_id"),
   );
 }
 
@@ -63,13 +65,17 @@ export async function saveFormulaWithProcesses(
   companyId,
   productId,
   batchQuantity,
-  { lines = [], yieldEnabled = false, yieldFactor = 1, useProcesses = false, processes = [] },
+  { lines = [], loadUnitId = "", yieldEnabled = false, yieldFactor = 1, useProcesses = false, processes = [], expectedVersion = null },
 ) {
+  // Al importar se manda la versión que se revisó: si otra persona la cambió, el servidor la rechaza.
+  const importing = expectedVersion !== null;
   return unwrap(
-    await supabase.rpc("produccion_guardar_formula_procesos", {
+    await supabase.rpc(importing ? "produccion_importar_formula" : "produccion_guardar_formula_con_carga", {
       p_empresa: companyId,
       p_producto: productId,
+      ...(importing ? { p_version_esperada: expectedVersion } : {}),
       p_cantidad_base: batchQuantity,
+      p_unidad_carga: loadUnitId || null,
       p_usa_rendimiento: yieldEnabled,
       p_factor_rendimiento: yieldFactor,
       p_usa_procesos: useProcesses,

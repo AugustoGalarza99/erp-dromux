@@ -37,6 +37,8 @@ export default function RemitoProduccion({
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   useEffect(() => {
     onBusyChange?.(busy);
+    // Al emitir, el formulario se cierra: sin esto la pantalla quedaría ocupada.
+    return () => onBusyChange?.(false);
   }, [busy, onBusyChange]);
 
   const initializedJob = useRef(null);

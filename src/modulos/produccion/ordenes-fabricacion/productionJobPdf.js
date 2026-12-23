@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { dibujarLogo } from '../../../compartido/utilidades/pdfLogo.js';
+import { unidadDeCarga } from '../compartido/unidadCarga.js';
 
 const quantity = (value) =>
   Number(value ?? 0).toLocaleString('es-AR', { maximumFractionDigits: 6 });
@@ -26,6 +27,8 @@ export function buildProductionJobPdf(
     return item ? [item.code, item.name].filter(Boolean).join(' · ') : 'Insumo';
   };
   const unitOf = (id) => itemById[id]?.units?.symbol ?? '';
+  // Lo que se carga puede ir en otra unidad que lo que sale (ej.: litros y kilos).
+  const loadUnitOf = (order) => unidadDeCarga(order.load_unit, itemById[order.product_id]);
   const net = new Map();
   for (const event of job.production_job_events ?? []) {
     net.set(
@@ -88,8 +91,8 @@ export function buildProductionJobPdf(
         job.due_on ? shortDate(`${job.due_on}T12:00:00`) : '—',
       ],
       [
-        'Cantidad a fabricar',
-        `${quantity(job.planned_quantity)} ${unitOf(job.product_id)}`,
+        loadUnitOf(job) === unitOf(job.product_id) ? 'Cantidad a fabricar' : 'Cantidad a cargar',
+        `${quantity(job.planned_quantity)} ${loadUnitOf(job)}`,
         'Factor de rendimiento',
         quantity(job.yield_factor ?? 1),
       ],
@@ -148,7 +151,7 @@ export function buildProductionJobPdf(
           `Nº ${stage.number}`,
           nameOf(stage.product_id),
           `Nº ${numberOf.get(stage.parent_id) ?? stage.parent_number ?? ''}`,
-          `${quantity(stage.planned_quantity)} ${unitOf(stage.product_id)}`,
+          `${quantity(stage.planned_quantity)} ${loadUnitOf(stage)}`,
           stage.status === 'cancelada'
             ? 'Cancelada'
             : stage.actual_quantity == null
@@ -270,6 +273,24 @@ export function buildProductionJobPdf(
         quantity(entry.count),
         entry.actual_count == null ? '' : quantity(entry.actual_count),
       ]),
+    });
+  }
+  // Controles que la empresa eligió, copiados en la orden al crearla: se anotan a mano.
+  const checks = snapshot.controles ?? [];
+  if (checks.length) {
+    autoTable(pdf, {
+      ...style,
+      startY: pdf.lastAutoTable.finalY + 5,
+      pageBreak: 'avoid',
+      head: [['CONTROL', 'UNIDAD', 'REFERENCIA', 'VALOR MEDIDO']],
+      body: checks.map((check) => [check.nombre, check.unidad || '', check.referencia || '', '']),
+      columnStyles: {
+        0: { cellWidth: 70 },
+        1: { cellWidth: 22 },
+        2: { cellWidth: 44 },
+        3: { cellWidth: 50 },
+      },
+      styles: { ...style.styles, minCellHeight: 9, valign: 'middle' },
     });
   }
   const labels = snapshot.labels ?? settings?.observation_labels ?? [];

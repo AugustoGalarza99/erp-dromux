@@ -14,6 +14,7 @@ import ConsumoReal, { freshInput, validQuantity } from "./ConsumoReal";
 import MaterialesNecesarios from "./MaterialesNecesarios";
 import StagesPreview from "./StagesPreview";
 import WorkOrderOptions from "./WorkOrderOptions";
+import { unidadDeCarga, unidadProducto } from "../compartido/unidadCarga";
 
 /*
  * Alta de una orden en tres pasos: producto, materiales (y etapas) y revisar. «Ya está
@@ -305,7 +306,9 @@ export default function NuevaOrden({ abierto, planId, params, consultas, onCerra
   const planMal = planId && (!plan || plan.status !== "planificado" || planTaken
     || (formula && formula.version !== plan.formula_version));
   const paso1Listo = Boolean(formula) && validQuantity(quantity) && Boolean(warehouseId) && !planMal;
-  const unidad = product?.units?.symbol ?? "";
+  const unidad = unidadProducto(product);
+  const unidadCarga = unidadDeCarga(product?.load_unit, product);
+  const otraUnidad = unidadCarga !== unidad;
   const deposito = warehouses.find((entry) => entry.id === warehouseId)?.name ?? "";
 
   return (
@@ -363,7 +366,7 @@ export default function NuevaOrden({ abierto, planId, params, consultas, onCerra
           )}
           <div className="orden-columnas">
             <label>
-              Cantidad a fabricar {unidad && `(${unidad})`}
+              Cantidad {otraUnidad ? "a cargar" : "a fabricar"} {unidadCarga && `(${unidadCarga})`}
               <input
                 required
                 type="number"
@@ -393,7 +396,7 @@ export default function NuevaOrden({ abierto, planId, params, consultas, onCerra
               </select>
             </label>
           </div>
-          {yieldFactor !== 1 && (
+          {(yieldFactor !== 1 || otraUnidad) && (
             <p className="dx-nota">
               Salida esperada: <strong>{cantidad(expectedOutput, { unidad })}</strong> · factor {yieldFactor.toLocaleString("es-AR")}
             </p>
@@ -420,7 +423,8 @@ export default function NuevaOrden({ abierto, planId, params, consultas, onCerra
       {paso === 2 && (
         <form onSubmit={submit}>
           <p>
-            <strong>{product?.name}</strong> · {cantidad(quantity, { unidad })} · entra en {deposito}
+            <strong>{product?.name}</strong> · {cantidad(quantity, { unidad: unidadCarga })}
+            {otraUnidad && ` → salen ${cantidad(expectedOutput, { unidad })}`} · entra en {deposito}
             {useStages && ` · se crean ${stagesQuery.data.length + 1} órdenes`}
           </p>
           <div className="dx-vistas" role="group" aria-label="Cómo se registra">

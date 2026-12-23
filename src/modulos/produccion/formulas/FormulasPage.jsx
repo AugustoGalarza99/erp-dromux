@@ -4,7 +4,7 @@ import ListPager, { usePagedList } from "../../../compartido/componentes/ListPag
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Plus, Save } from "lucide-react";
+import { Plus, Save, Upload } from "lucide-react";
 import AvisoError from "../../../compartido/componentes/AvisoError";
 import Boton from "../../../compartido/componentes/Boton";
 import Campo from "../../../compartido/componentes/Campo";
@@ -29,9 +29,12 @@ import {
 } from "../compartido/production";
 import { formatQuantity } from "../../stock/compartido/stockNumber";
 import FormulaLinesEditor from "./FormulaLinesEditor";
+import FormulaImport from "./importacion/FormulaImport";
 import ProcesosFormula from "./ProcesosFormula";
 import ProductionShell from "../compartido/ProductionShell";
 import { contar } from '../../../compartido/utilidades/plural';
+import { esDensidad, unidadDeCarga, unidadProducto } from "../compartido/unidadCarga";
+import { searchItemOptions } from "../../stock/items/items";
 
 const normalize = (text) =>
   String(text ?? "")
@@ -44,9 +47,10 @@ const sortedLines = (lines) =>
     .map((line) => [line.componentId, Number(line.quantity)])
     .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
 
-const snapshot = (batch, yieldEnabled, yieldFactor, lines, useProcesses = false, processes = []) =>
+const snapshot = (batch, loadUnitId, yieldEnabled, yieldFactor, lines, useProcesses = false, processes = []) =>
   JSON.stringify({
     batch: Number(batch),
+    loadUnitId,
     yieldEnabled,
     yieldFactor: yieldEnabled ? Number(yieldFactor) : 1,
     lines: useProcesses ? [] : sortedLines(lines),
@@ -86,16 +90,18 @@ export default function FormulasPage() {
   const [batch, setBatch] = useState("1");
   const [productSearch, setProductSearch] = useState("");
   const [formulaSearch, setFormulaSearch] = useState("");
+  const [loadUnitId, setLoadUnitId] = useState("");
   const [yieldEnabled, setYieldEnabled] = useState(false);
   const [yieldFactor, setYieldFactor] = useState("1");
   const [lines, setLines] = useState([]);
   const [useProcesses, setUseProcesses] = useState(false);
   const [processes, setProcesses] = useState([]);
   const [pendingUntick, setPendingUntick] = useState(false);
-  const [baseline, setBaseline] = useState({ lines: [], key: snapshot("1", false, "1", []) });
+  const [baseline, setBaseline] = useState({ lines: [], key: snapshot("1", "", false, "1", []) });
   // { id, nueva } de lo que se quiso abrir teniendo cambios sin guardar.
   const [pendingProduct, setPendingProduct] = useState(null);
   const [creando, setCreando] = useState(false);
+  const [importando, setImportando] = useState(false);
   const [busy, setBusy] = useState(false);
   const [cost, setCost] = useState(null);
   const [formError, setFormError] = useState("");
@@ -112,6 +118,11 @@ export default function FormulasPage() {
     queryFn: () => listFormulas(activeCompanyId),
     enabled: !!activeCompanyId,
   });
+  const unitsQuery = useQuery({
+    queryKey: ["item-options", user?.id, activeCompanyId, "unit", ""],
+    queryFn: () => searchItemOptions(activeCompanyId, "unit", ""),
+    enabled: !!activeCompanyId && canEdit,
+  });
   const items = itemsQuery.data ?? [];
   const formulas = formulasQuery.data ?? [];
   const products = items.filter((item) =>
@@ -124,7 +135,7 @@ export default function FormulasPage() {
     [items, productId],
   );
   const byId = Object.fromEntries(items.map((item) => [item.id, item]));
-  const currentKey = snapshot(batch, yieldEnabled, yieldFactor, lines, useProcesses, processes);
+  const currentKey = snapshot(batch, loadUnitId, yieldEnabled, yieldFactor, lines, useProcesses, processes);
   const allLines = useProcesses ? processes.flatMap((process) => process.lines) : lines;
   const distinctComponents = new Set(allLines.map((line) => line.componentId)).size;
   const dirty = Boolean(productId) && currentKey !== baseline.key;
@@ -157,6 +168,7 @@ export default function FormulasPage() {
     const product = items.find((item) => item.id === id);
     const formula = formulas.find((entry) => entry.product_id === id);
     const nextBatch = formula ? String(formula.batch_quantity) : "1";
+    const nextLoadUnit = formula?.load_unit_id ?? "";
     const nextYieldOn = Boolean(product?.yield_enabled);
     const nextYield = String(product?.yield_factor ?? 1);
     const nextLines = (formula?.production_formula_lines ?? []).map((line) => ({
@@ -182,6 +194,7 @@ export default function FormulasPage() {
     setProductId(id);
     setCreando(false);
     setBatch(nextBatch);
+    setLoadUnitId(nextLoadUnit);
     setYieldEnabled(nextYieldOn);
     setYieldFactor(nextYield);
     setLines(nextLines);
@@ -189,7 +202,7 @@ export default function FormulasPage() {
     setProcesses(nextProcesses);
     setBaseline({
       lines: nextLines.map(({ componentId, quantity }) => ({ componentId, quantity })),
-      key: snapshot(nextBatch, nextYieldOn, nextYield, nextLines, nextUseProcesses, nextProcesses),
+      key: snapshot(nextBatch, nextLoadUnit, nextYieldOn, nextYield, nextLines, nextUseProcesses, nextProcesses),
     });
     setCost(null);
     setFormError("");
@@ -261,6 +274,7 @@ export default function FormulasPage() {
     try {
       await saveFormulaWithProcesses(activeCompanyId, productId, batch, {
         lines,
+        loadUnitId,
         yieldEnabled,
         yieldFactor,
         useProcesses,
@@ -302,13 +316,29 @@ export default function FormulasPage() {
 
   const expectedOutput = Number(batch) * (yieldEnabled ? Number(yieldFactor) : 1);
   const product = byId[productId];
-  const unit = product?.units?.symbol ?? "";
+  const unit = unidadProducto(product);
   const savedFormula = formulas.find((entry) => entry.product_id === productId);
+  // La unidad guardada puede estar desactivada: igual se muestra con su símbolo.
+  const unitOptions = (unitsQuery.data ?? []).filter((entry) => entry.symbol !== unit);
+  if (loadUnitId && !unitOptions.some((entry) => entry.id === loadUnitId)) {
+    unitOptions.unshift({ id: loadUnitId, symbol: product?.load_unit ?? "", name: "Unidad actual" });
+  }
+  const loadUnit = unitOptions.find((entry) => entry.id === loadUnitId)?.symbol || unit;
+  const otherUnit = Boolean(loadUnitId);
+  const number = (value) => Number(value).toLocaleString("es-AR", { maximumFractionDigits: 6 });
   const abierto = Boolean(productId) || creando;
 
   const nueva = canEdit && (
     <Boton variante="principal" onClick={() => chooseProduct("", true)}>
       <Plus size={17} aria-hidden="true" /> Nueva fórmula
+    </Boton>
+  );
+
+  // La importación reemplaza fórmulas: no se abre encima de una a medio editar.
+  const importar = canEdit && (
+    <Boton onClick={() => setImportando(true)} disabled={dirty}
+      title={dirty ? "Guardá o descartá los cambios antes de importar" : undefined}>
+      <Upload size={17} aria-hidden="true" /> Importar desde Excel
     </Boton>
   );
 
@@ -345,7 +375,8 @@ export default function FormulasPage() {
                   {contar(formula.production_formula_lines.length, "componente", "componentes")}
                   {formula.uses_processes && formula.processes?.length > 0
                     ? ` · ${contar(formula.processes.length, "proceso", "procesos")}` : ""}
-                  {" · "}Base {formatQuantity(formula.batch_quantity)}
+                  {" · "}Base {formatQuantity(formula.batch_quantity)}{" "}
+                  {unidadDeCarga(byId[formula.product_id]?.load_unit, byId[formula.product_id])}
                 </small>
               </span>
             </button>
@@ -406,9 +437,10 @@ export default function FormulasPage() {
           <Datos datos={[
             // Con una sola lista, la cuenta ya está en el título de la lista.
             ...(useProcesses ? [{ nombre: "Componentes", valor: distinctComponents }] : []),
-            { nombre: "Salida esperada", valor: `${expectedOutput.toLocaleString("es-AR", { maximumFractionDigits: 6 })} ${unit}` },
+            ...(otherUnit ? [{ nombre: "Se carga", valor: `${number(batch)} ${loadUnit}` }] : []),
+            { nombre: "Salida esperada", valor: `${number(expectedOutput)} ${unit}` },
             ...(canSeeCost ? [{
-              nombre: "Costo estimado por unidad",
+              nombre: `Costo estimado por ${unit || "unidad"}`,
               valor: cost === null || dirty
                 ? "Al guardar"
                 : `$ ${Number(cost).toLocaleString("es-AR", { minimumFractionDigits: 2 })}`,
@@ -416,13 +448,31 @@ export default function FormulasPage() {
           ]} />
 
           <div className="formula-campos">
-            <Campo etiqueta={`Cantidad base de la fórmula${unit ? ` (${unit})` : ""}`} required type="number"
+            <Campo etiqueta="Se carga en" como="select" value={loadUnitId} disabled={!canEdit}
+              ayuda="Elegí otra solo si cargás en una unidad distinta de la que sale."
+              onChange={(event) => {
+                setFormError("");
+                setLoadUnitId(event.target.value);
+                // Con dos unidades distintas hace falta el factor que las relaciona.
+                if (event.target.value) setYieldEnabled(true);
+              }}>
+              <option value="">La misma en que sale ({unit})</option>
+              {unitOptions.map((entry) => (
+                <option key={entry.id} value={entry.id}>{entry.symbol} · {entry.name}</option>
+              ))}
+            </Campo>
+            <Campo etiqueta="Sale en" value={unit} disabled readOnly
+              ayuda="Es la unidad del producto: así entra al stock." />
+            <Campo etiqueta={`Cantidad base de la fórmula${loadUnit ? ` (${loadUnit})` : ""}`} required type="number"
               min="0.000001" max="999999999999" step="0.000001" value={batch}
               onChange={(event) => setBatch(event.target.value)} />
             {yieldEnabled && (
-              <Campo etiqueta="Factor de rendimiento" type="number" required min="0.000001" max="1000"
-                step="0.000001" value={yieldFactor}
-                ayuda="Un factor 0,98 convierte 100 en 98 y uno 1,2 convierte 100 en 120. Es un rendimiento, no una conversión entre unidades."
+              <Campo
+                etiqueta={otherUnit ? `Factor: ${unit} que salen por cada 1 ${loadUnit}` : "Factor de rendimiento"}
+                type="number" required min="0.000001" max="1000" step="0.000001" value={yieldFactor}
+                ayuda={otherUnit
+                  ? `${esDensidad(loadUnit, unit) ? "Es la densidad: cuántos kilos pesa 1 litro. " : ""}Cargás ${number(batch)} ${loadUnit} → salen ${number(expectedOutput)} ${unit}.`
+                  : "Un factor 0,98 convierte 100 en 98 y uno 1,2 convierte 100 en 120."}
                 onChange={(event) => setYieldFactor(event.target.value)} />
             )}
           </div>
@@ -431,12 +481,13 @@ export default function FormulasPage() {
               <input
                 type="checkbox"
                 checked={yieldEnabled}
+                disabled={otherUnit}
                 onChange={(event) => {
                   setYieldEnabled(event.target.checked);
                   if (!event.target.checked) setYieldFactor("1");
                 }}
               />
-              Aplica factor de rendimiento
+              Aplica factor de rendimiento{otherUnit ? " (necesario porque se carga en otra unidad)" : ""}
             </label>
             <label className="dx-casilla">
               <input
@@ -518,7 +569,7 @@ export default function FormulasPage() {
 
   return (
     <ProductionShell
-      actions={nueva && <div className="dx dx-pantalla-acciones">{nueva}</div>}
+      actions={nueva && <div className="dx dx-pantalla-acciones">{importar}{nueva}</div>}
     >
     <section className="dx dx-resumen formula-pantalla">
       {formulasQuery.isSuccess && !formulas.length && !abierto ? (
@@ -539,6 +590,13 @@ export default function FormulasPage() {
               texto="Abrí una de la lista para ver o cambiar sus componentes, o creá una nueva." />
           )}
         />
+      )}
+      {importando && (
+        <FormulaImport onClose={() => {
+          setImportando(false);
+          // La fórmula abierta pudo cambiar con la importación.
+          load("");
+        }} />
       )}
       <ConfirmDeleteDialog
         open={pendingUntick}

@@ -28,6 +28,7 @@ import WorkDetailsDialog from "./WorkDetailsDialog";
 import { accionesOrden } from "./accionesOrden";
 import { etapasDe, ordenActiva } from "./etapas";
 import { EPS, PASOS, atrasada, loQueSigue, nombrePaso, situacionOrden } from "./situacionOrden";
+import { unidadDeCarga, unidadProducto } from "../compartido/unidadCarga";
 
 const TONO = { en_proceso: "atencion", terminada: "bien", cancelada: "urgente" };
 
@@ -88,7 +89,9 @@ export default function DetalleOrden({
 
   const puede = accionesOrden(can, role);
   const producto = items.find((item) => item.id === orden.product_id);
-  const unidad = producto?.units?.symbol ?? "";
+  const unidad = unidadProducto(producto);
+  const unidadCarga = unidadDeCarga(orden.load_unit, producto);
+  const otraUnidad = unidadCarga !== unidad;
   const nombreDe = (id) => items.find((item) => item.id === id)?.name ?? "material";
   const situacion = situacionOrden(orden);
   const activa = ordenActiva(orden);
@@ -190,8 +193,9 @@ export default function DetalleOrden({
 
   const tarde = atrasada(orden, hoy());
   const datos = [
-    { nombre: "A fabricar", valor: cantidad(orden.planned_quantity, { unidad }) },
-    orden.expected_output != null && Number(orden.expected_output) !== Number(orden.planned_quantity)
+    { nombre: otraUnidad ? "A cargar" : "A fabricar", valor: cantidad(orden.planned_quantity, { unidad: unidadCarga }) },
+    orden.expected_output != null
+      && (otraUnidad || Number(orden.expected_output) !== Number(orden.planned_quantity))
       && { nombre: "Salida esperada", valor: cantidad(orden.expected_output, { unidad }) },
     orden.actual_quantity != null && { nombre: "Obtenido", valor: cantidad(orden.actual_quantity, { unidad }) },
     { nombre: "Entrega", valor: fecha(orden.due_on, { vacio: "Sin fecha" }), urgente: tarde },

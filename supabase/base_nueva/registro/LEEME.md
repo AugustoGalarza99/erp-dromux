@@ -2,7 +2,7 @@
 
 _Generado por `documentar.mjs`; no editar a mano._
 
-81 tablas, 221 funciones, 83 reglas de acceso por fila, 61 automatismos.
+81 tablas, 224 funciones, 83 reglas de acceso por fila, 61 automatismos.
 
 Detalle por módulo en cada archivo; funciones en [funciones.md](funciones.md); historial en [BITACORA.md](BITACORA.md).
 Solo describe la estructura: los datos de las empresas no se guardan en el proyecto.

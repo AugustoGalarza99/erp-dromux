@@ -19,7 +19,7 @@ export default function AvailabilityStages({ stages }) {
             <div>
               <strong>{stage.nombre}</strong>
               <small>
-                A fabricar {part(stage.a_fabricar)} {stage.unidad}
+                A fabricar {part(stage.a_fabricar)} {stage.unidad_carga || stage.unidad}
                 {' · para '}
                 {stage.madre ? byIndex.get(stage.madre)?.nombre ?? 'otra etapa' : 'el producto elegido'}
                 {Number(stage.libre) > 0

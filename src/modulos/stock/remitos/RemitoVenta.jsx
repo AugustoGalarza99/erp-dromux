@@ -30,6 +30,8 @@ export default function RemitoVenta({
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   useEffect(() => {
     onBusyChange?.(busy);
+    // Al emitir, el formulario se cierra: sin esto la pantalla quedaría ocupada.
+    return () => onBusyChange?.(false);
   }, [busy, onBusyChange]);
 
   const initializedSale = useRef(null);

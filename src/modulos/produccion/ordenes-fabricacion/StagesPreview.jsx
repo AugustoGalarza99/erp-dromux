@@ -1,6 +1,7 @@
 import ListPager, { usePagedList } from "../../../compartido/componentes/ListPager";
 import { friendlyError } from "../../../compartido/utilidades/notifications";
 import { cantidad } from "../../../compartido/utilidades/formato";
+import { unidadDeCarga } from "../compartido/unidadCarga";
 
 /*
  * Al crear una orden: casilla para crear también las órdenes de semielaborados y vista previa
@@ -39,7 +40,7 @@ export default function StagesPreview({ query, items, checked, onChange }) {
                   <div>
                     <strong>{item?.name ?? "Semielaborado"}</strong>
                     <small>
-                      A fabricar {cantidad(stage.planned, { unidad: item?.units?.symbol })}
+                      A fabricar {cantidad(stage.planned, { unidad: unidadDeCarga(stage.load_unit, item) })}
                       {parent ? ` · para ${itemById.get(parent.product_id)?.name ?? "otra etapa"}` : " · para la orden principal"}
                     </small>
                   </div>

@@ -17,6 +17,9 @@ Problemas conocidos de la base nueva y la aplicación. P0: fuga entre empresas, 
 | H-D04 | P2 | Finanzas | Un rol con Finanzas y sin Ventas no ve Cobros. Falta decidir | Ventas |
 | H-D05 | P3 | Producción | Presentaciones muestra la lista completa, sin páginas | Suelto |
 | H-D06 | P3 | Pantallas | Sin red, ¿Alcanza el stock? y Deudas y pagos no ofrecen «Reintentar»; el alta de ítem no da aviso general | Suelto |
+| H-P01 | P2 | Producción | `create_production_plan`: el costo previsto del plan multiplica el costo por unidad de salida por la cantidad a cargar, sin el factor. Con factor 1,24 da 19 % de menos. No afecta órdenes, stock ni costo real | Fórmulas del cliente, sesión 4 |
+| H-P02 | P2 | Producción | `post_production_run` y `complete_production_plan` ingresan la cantidad cargada sin aplicar el factor. Ninguna pantalla las usa, pero se pueden llamar con sesión: corregir o cerrar | Fórmulas del cliente, sesión 4 |
+| H-P03 | P3 | Producción | El menú de la orden «Envasado y controles» edita los campos de observación, no los «Controles de la hoja» de Ajustes (se anotan a mano): el nombre confunde | Fórmulas del cliente, sesión 4 |
 | H-S01 | P3 | Stock | `ItemEditor.jsx:258`: la limpieza del texto «Fila N» no funciona (expresión mal escrita) | Suelto |
 | H-010 | P2 | Permisos | Precios y márgenes de Ventas miran el rol administrador, no un permiso; tampoco consultan si el módulo está contratado | Ventas |
 | H-012 | P2 | Accesos | Si se habilitan invitaciones, exigir administrador y registrar el alta. En la base nueva no existen | Alta comercial |
@@ -36,6 +39,12 @@ Problemas conocidos de la base nueva y la aplicación. P0: fuga entre empresas, 
 - «Ver como rol»: el servidor responde con los permisos del administrador; no sirve como prueba de seguridad.
 - Soporte: la empresa no ve el historial de ingresos. Un material sin mínimo ni consumo puede salir como urgente.
 - Fórmula sin cantidad 0; el PDF de la orden no muestra porcentaje ni densidad.
+
+- Producción: la lista de fichas (`list_production_items`) trae como máximo 500; con más, en Fórmulas y Órdenes faltarían productos o materiales. La importación de fórmulas lee todas, pero solo avisa «sin costo» en esas 500 (el resto lo rechaza el servidor).
+- Fórmulas: al guardar desde la pantalla, si dos personas editan la misma a la vez queda la última sin aviso (la importación sí avisa desde el cambio 020).
+- Órdenes en ventana angosta (834 px con menú abierto): se pisan los nombres de los pasos y el costo se sale de su recuadro.
+- Fórmula sin procesos: no guarda el orden de carga de los materiales. Con un proceso, sí.
+- Orden «ya terminada»: en un empate del séptimo decimal la pantalla puede redondear distinto que el servidor (0,000001) y pedir un motivo. Leído en el código, sin reproducir.
 
 ## Sin revisar a fondo
 Funciones de dinero de Ventas, Compras y Finanzas; importación con nombres repetidos; disparadores. La aplicación no usa Storage ni Realtime.

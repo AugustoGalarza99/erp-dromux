@@ -6,6 +6,7 @@ import Insignia from "../../../compartido/componentes/Insignia";
 import { cantidad } from "../../../compartido/utilidades/formato";
 import { ordenActiva, pedidoPorMadre } from "./etapas";
 import { nombrePaso } from "./situacionOrden";
+import { unidadDeCarga } from "../compartido/unidadCarga";
 
 const PRIORIDAD = { en_proceso: 0, pendiente: 1, terminada: 2, cancelada: 3 };
 const TONO = { en_proceso: "atencion", terminada: "bien", cancelada: "urgente" };
@@ -66,7 +67,7 @@ export default function JobStages({ stages, jobs, items, onVer }) {
                 <small>
                   {job.status === "terminada"
                     ? `Obtenido ${cantidad(job.actual_quantity, { unidad: unit })}`
-                    : `A fabricar ${cantidad(job.planned_quantity, { unidad: unit })}`}
+                    : `A fabricar ${cantidad(job.planned_quantity, { unidad: unidadDeCarga(job.load_unit, item) })}`}
                   {` · para OF ${numberOf.get(job.parent_id) ?? job.parent_number ?? "—"}`}
                   {missing > 0.000001 && (
                     <span className="orden-error"> · faltan {cantidad(missing.toFixed(6), { unidad: unit })}</span>

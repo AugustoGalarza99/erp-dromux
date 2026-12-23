@@ -9,7 +9,7 @@ export async function documentSettings(company) {
   return unwrap(
     await supabase
       .from('produccion_documentos_config')
-      .select('logo_data:logo, document_code:documento_codigo, revision, observation_labels:observaciones_etiquetas, updated_at:actualizado_en')
+      .select('logo_data:logo, document_code:documento_codigo, revision, observation_labels:observaciones_etiquetas, controls:controles, updated_at:actualizado_en')
       .eq('empresa_id', company)
       .maybeSingle(),
   );
@@ -26,6 +26,16 @@ export async function saveDocumentSettings(company, form) {
         .split('\n')
         .map((label) => label.trim())
         .filter(Boolean),
+    }),
+  );
+}
+
+/* Controles que la hoja de producción deja para anotar: [{ nombre, unidad, referencia, activo }]. */
+export async function saveDocumentControls(company, controls) {
+  return unwrap(
+    await supabase.rpc('produccion_guardar_controles_documento', {
+      p_empresa: company,
+      p_controles: controls.map(({ nombre, unidad, referencia, activo }) => ({ nombre, unidad, referencia, activo })),
     }),
   );
 }

@@ -34,6 +34,7 @@ import {
 } from "../compartido/production";
 import ProductionShell from "../compartido/ProductionShell";
 import ListPager, { usePagedList } from "../../../compartido/componentes/ListPager";
+import { unidadDeCarga, unidadProducto } from "../compartido/unidadCarga";
 
 const money = (value) =>
   Number(value).toLocaleString("es-AR", { minimumFractionDigits: 2 });
@@ -91,6 +92,8 @@ export default function ProductionPlanningPage() {
   const warehouses = warehousesQuery.data ?? [];
   const byId = Object.fromEntries(items.map((item) => [item.id, item]));
   const formula = formulas.find((entry) => entry.product_id === productId);
+  const loadUnit = unidadDeCarga(byId[productId]?.load_unit, byId[productId]);
+  const otherUnit = loadUnit !== unidadProducto(byId[productId]);
   const required =
     formula?.production_formula_lines.map((line) => ({
       componentId: line.component_id,
@@ -251,7 +254,7 @@ export default function ProductionPlanningPage() {
                     <Insignia estado={estado.color}>{estado.nombre}</Insignia>
                     <small>
                       {formatQuantity(plan.quantity)}{" "}
-                      {byId[plan.product_id]?.units?.symbol} ·{" "}
+                      {unidadDeCarga(plan.load_unit, byId[plan.product_id])} ·{" "}
                       {plan.due_on
                         ? `Previsto: ${new Date(`${plan.due_on}T12:00:00`).toLocaleDateString("es-AR")}`
                         : "Sin fecha"}
@@ -314,7 +317,7 @@ export default function ProductionPlanningPage() {
             ))}
           </Campo>
           <div className="plan-campos">
-            <Campo etiqueta="Cantidad a fabricar" required type="number" min="0.000001" step="0.000001"
+            <Campo etiqueta={`Cantidad ${otherUnit ? "a cargar" : "a fabricar"}${loadUnit ? ` (${loadUnit})` : ""}`} required type="number" min="0.000001" step="0.000001"
               value={quantity} onChange={cambiar(setQuantity)} />
             <Campo etiqueta="Fecha prevista (opcional)" type="date" value={dueOn}
               onChange={cambiar(setDueOn)} />

@@ -14,6 +14,10 @@ Logo y datos de los documentos de producción.
 | revision | text | sí | '01'::text |  | ver |
 | observaciones_etiquetas | jsonb | sí | '[]'::jsonb |  | ver |
 | actualizado_en | timestamp with time zone | sí | clock_timestamp() |  | ver |
+| controles | jsonb | sí | '[]'::jsonb |  | ver |
+
+Reglas:
+- `CHECK ((jsonb_typeof(controles) = 'array'::text))`
 
 Seguridad por filas: produccion_documentos_config_document_settings_read (SELECT).
 
@@ -152,6 +156,7 @@ Fórmula o receta de cada producto.
 | actualizado_en | timestamp with time zone | sí | now() |  | ver |
 | archivado | boolean | sí | false |  | ver |
 | usa_procesos | boolean | sí | false |  | ver |
+| unidad_carga_id | uuid | no |  | → stock_unidades | ver |
 
 Reglas:
 - `CHECK ((cantidad_base > (0)::numeric))`
@@ -259,6 +264,7 @@ Seguridad por filas: produccion_formulas_procesos_lineas_read (SELECT).
 | orden_madre_id | uuid | no |  | → produccion_ordenes | ver |
 | orden_raiz_id | uuid | no |  | → produccion_ordenes | ver |
 | nivel | smallint | sí | 0 |  | ver |
+| unidad_carga | text | no |  |  | ver |
 
 Reglas:
 - `CHECK ((cantidad_planificada > (0)::numeric))`
@@ -356,6 +362,7 @@ Planificación de fabricación.
 | terminado_en | timestamp with time zone | no |  |  | ver |
 | cancelado_en | timestamp with time zone | no |  |  | ver |
 | archivado | boolean | sí | false |  | ver |
+| unidad_carga | text | no |  |  | ver |
 
 Reglas:
 - `CHECK ((cantidad > (0)::numeric))`

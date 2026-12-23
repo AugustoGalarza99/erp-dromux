@@ -32,7 +32,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | create_company | Aplicación | p_name text | ajustes_perfiles, ajustes_permisos_catalogo, ajustes_roles, ajustes_roles_permisos, empresas, empresas_usuarios |
 | create_company_role | Aplicación | p_company uuid, p_name text, p_code text, p_permissions jsonb | ajustes_roles, ajustes_roles_permisos |
 | create_production_job | Aplicación | p_company uuid, p_product uuid, p_quantity numeric, p_warehouse uuid, p_due_on date, p_note text, p_request_id uuid, p_plan uuid | produccion_formulas, produccion_formulas_lineas, produccion_ordenes, produccion_planes, stock_depositos, stock_items |
-| create_production_plan | Aplicación | p_company uuid, p_product uuid, p_quantity numeric, p_warehouse uuid, p_due_on date, p_note text, p_request_id uuid | produccion_formulas, produccion_formulas_lineas, produccion_planes, stock_depositos, stock_items |
+| create_production_plan | Aplicación | p_company uuid, p_product uuid, p_quantity numeric, p_warehouse uuid, p_due_on date, p_note text, p_request_id uuid | produccion_formulas, produccion_formulas_lineas, produccion_planes, stock_depositos, stock_items, stock_unidades |
 | create_production_work_order | Aplicación | p_company uuid, p_product uuid, p_quantity numeric, p_warehouse uuid, p_due date, p_note text, p_request uuid, p_plan uuid, p_options jsonb, p_finish jsonb | empresas, produccion_ordenes |
 | create_purchase_order | Interna | p_company uuid, p_supplier uuid, p_note text, p_lines jsonb | compras_ordenes, compras_ordenes_lineas, compras_proveedores, empresas, empresas_numeradores, stock_items, stock_unidades |
 | create_purchase_order_once | Aplicación | p_company uuid, p_supplier uuid, p_note text, p_lines jsonb, p_request_id uuid | compras_ordenes_antiduplicado |
@@ -76,7 +76,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | issue_production_material | Aplicación | p_company uuid, p_job uuid, p_component uuid, p_warehouse uuid, p_lot text, p_quantity numeric, p_note text, p_request_id uuid | produccion_fabricaciones, produccion_ordenes, produccion_ordenes_eventos, stock_items |
 | issue_sale_delivery_note | Aplicación | p_company uuid, p_sale uuid, p_recipient text, p_note text, p_lines jsonb, p_request uuid | empresas, empresas_numeradores, stock_remitos, stock_remitos_lineas, ventas, ventas_ajustes, ventas_ajustes_lineas, ventas_lineas |
 | item_cost_context | Aplicación | p_company uuid, p_item uuid | compras_proveedores, compras_proveedores_items |
-| list_production_items | Aplicación | p_company uuid, p_include_inactive boolean | stock_items, stock_unidades |
+| list_production_items | Aplicación | p_company uuid, p_include_inactive boolean | produccion_formulas, stock_items, stock_unidades |
 | list_production_jobs | Aplicación | p_company uuid | produccion_ordenes, produccion_ordenes_eventos |
 | list_production_plans | Aplicación | p_company uuid | produccion_planes |
 | list_production_runs | Aplicación | p_company uuid | produccion_fabricaciones, produccion_fabricaciones_lineas |
@@ -97,7 +97,10 @@ _Generado por `documentar.mjs`; no editar a mano._
 | produccion_disponibilidad_por_etapas | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad numeric | produccion_formulas, produccion_formulas_lineas, produccion_ordenes, produccion_reservas_ubicaciones, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_saldos, stock_unidades |
 | produccion_envasados_pagina | Aplicación | p_empresa uuid, p_granel uuid, p_pagina integer | produccion_envasados, produccion_envasados_lineas, produccion_ordenes, stock_items, stock_unidades |
 | produccion_envasar | Aplicación | p_empresa uuid, p_granel uuid, p_orden uuid, p_deposito_origen uuid, p_deposito_destino uuid, p_lote text, p_lineas jsonb, p_merma numeric, p_nota text, p_solicitud uuid | empresas, empresas_numeradores, produccion_envasados, produccion_envasados_lineas, produccion_fabricaciones, produccion_formulas, produccion_formulas_lineas, produccion_ordenes, produccion_presentaciones, stock_items, stock_lotes |
+| produccion_guardar_controles_documento | Aplicación | p_empresa uuid, p_controles jsonb | empresas, produccion_documentos_config |
+| produccion_guardar_formula_con_carga | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad_base numeric, p_unidad_carga uuid, p_usa_rendimiento boolean, p_factor_rendimiento numeric, p_usa_procesos boolean, p_lineas jsonb, p_procesos jsonb | produccion_formulas, stock_items, stock_unidades |
 | produccion_guardar_formula_procesos | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad_base numeric, p_usa_rendimiento boolean, p_factor_rendimiento numeric, p_usa_procesos boolean, p_lineas jsonb, p_procesos jsonb | produccion_formulas, produccion_formulas_procesos, produccion_formulas_procesos_lineas |
+| produccion_importar_formula | Aplicación | p_empresa uuid, p_producto uuid, p_version_esperada integer, p_cantidad_base numeric, p_unidad_carga uuid, p_usa_rendimiento boolean, p_factor_rendimiento numeric, p_usa_procesos boolean, p_lineas jsonb, p_procesos jsonb | produccion_formulas |
 | produccion_presentaciones_de | Aplicación | p_empresa uuid, p_granel uuid | produccion_presentaciones, produccion_tipos_envase, stock_items, stock_saldos, stock_unidades |
 | produccion_previsualizar_etapas | Aplicación | p_empresa uuid, p_producto uuid, p_cantidad numeric | produccion_formulas, produccion_formulas_lineas |
 | production_formula_cost | Aplicación | p_company uuid, p_product uuid |  |
@@ -183,7 +186,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | private.module_enabled | Interna | p_company uuid, p_resource text | ajustes_permisos_catalogo, empresas |
 | private.post_stock_operation | Interna | p_company uuid, p_item uuid, p_warehouse uuid, p_to_warehouse uuid, p_kind text, p_quantity numeric, p_note text, p_request_id uuid, p_lot_code text, p_expires_on date | empresas, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_movimientos, stock_operaciones, stock_saldos, stock_unidades |
 | private.prepare_item_import | Interna | p_company uuid, p_rows jsonb, p_existing uuid | compras_proveedores, compras_proveedores_items, empresas, finanzas_tipos_cambio, stock_categorias, stock_items, stock_unidades |
-| private.prepare_production_document | Interna |  | empresas_numeradores, produccion_documentos_config, stock_items |
+| private.prepare_production_document | Interna |  | empresas_numeradores, produccion_documentos_config, produccion_formulas, stock_items, stock_unidades |
 | private.prevent_infinite_physical_movement | Interna |  | stock_items |
 | private.prevent_late_lot_tracking | Interna |  | stock_lotes, stock_lotes_saldos, stock_saldos |
 | private.prevent_preferred_quote_deletion | Interna |  |  |
@@ -199,7 +202,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | private.price_require_cost_view | Interna | p_company uuid |  |
 | private.price_round | Interna | p numeric, p_step numeric |  |
 | private.price_write | Interna | p_company uuid, p_list uuid, p_item uuid, p_new numeric, p_method text, p_value numeric, p_cost numeric, p_keep_cost boolean, p_source text, p_reason text | ventas_listas_items, ventas_listas_items_historial, ventas_listas_items_metodo |
-| private.produccion_expandir_etapas | Interna | p_company uuid, p_lineas jsonb, p_ruta uuid[], p_nivel integer, p_madre integer, p_nodos jsonb | produccion_formulas, produccion_formulas_lineas, stock_items |
+| private.produccion_expandir_etapas | Interna | p_company uuid, p_lineas jsonb, p_ruta uuid[], p_nivel integer, p_madre integer, p_nodos jsonb | produccion_formulas, produccion_formulas_lineas, stock_items, stock_unidades |
 | private.produccion_proteger_tipo_envase | Interna |  | produccion_presentaciones |
 | private.production_unit_cost | Interna | p_company uuid, p_item uuid, p_path uuid[] | produccion_formulas, produccion_formulas_lineas, stock_items |
 | private.protect_archived_activity | Interna |  |  |
