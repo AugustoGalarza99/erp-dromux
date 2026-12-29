@@ -9,6 +9,7 @@ import { notifyError, notifySuccess } from '../../../compartido/utilidades/notif
 import { contar } from '../../../compartido/utilidades/plural';
 import RemitoVenta from '../../stock/remitos/RemitoVenta';
 import { voidDeliveryNote } from '../../stock/remitos/deliveryNotes';
+import { MARCAS } from '../pedidos/estadoPedido';
 
 const A_LA_VISTA = 5;
 
@@ -17,7 +18,8 @@ const A_LA_VISTA = 5;
  * Sirve también a quien no entra a Stock.
  */
 export default function RemitosDeVenta({ sale, notes, remitiendo, onCerrar, onActualizar }) {
-  const { activeCompanyId, activeCompany, can } = useAuth();
+  const { activeCompanyId, activeCompany, can, planIncluye } = useAuth();
+  const marca = (note) => (planIncluye('facturacion') ? MARCAS[note.sale?.sales_order?.mark] : '');
   const [ocupado, setOcupado] = useState(false);
   const [todos, setTodos] = useState(false);
   const [anulando, setAnulando] = useState(null);
@@ -28,7 +30,7 @@ export default function RemitosDeVenta({ sale, notes, remitiendo, onCerrar, onAc
   async function descargar(note) {
     try {
       const { downloadDeliveryNotePdf } = await import('../../stock/remitos/deliveryNotePdf');
-      downloadDeliveryNotePdf(note, activeCompany?.name, '', await logoDocumentos(activeCompanyId));
+      downloadDeliveryNotePdf({ ...note, mark: marca(note) }, activeCompany?.name, '', await logoDocumentos(activeCompanyId));
     } catch (error) {
       notifyError(error);
     }
@@ -69,7 +71,7 @@ export default function RemitosDeVenta({ sale, notes, remitiendo, onCerrar, onAc
                   <Boton onClick={() => descargar(note)} aria-label={`Descargar el remito Nº ${note.number}`}>
                     <FileDown size={16} aria-hidden="true" /> PDF
                   </Boton>
-                  {note.status === 'emitido' && can('ventas_entregas', 'gestionar') && (
+                  {note.status === 'emitido' && !sale.pedido_id && can('ventas_entregas', 'gestionar') && (
                     <Boton variante="destructivo" onClick={() => { setMotivo(''); setAnulando(note); }}
                       aria-label={`Anular el remito Nº ${note.number}`}>
                       <Ban size={16} aria-hidden="true" /> Anular

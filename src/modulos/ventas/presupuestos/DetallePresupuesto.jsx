@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { Ban, FileDown, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
+import { useNavigate, Link } from "react-router-dom";
+import { Ban, Copy, FileDown, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
 import Boton from "../../../compartido/componentes/Boton";
 import Datos from "../../../compartido/componentes/Datos";
 import Insignia from "../../../compartido/componentes/Insignia";
@@ -13,6 +13,8 @@ import { hasInternalId } from "../../../compartido/utilidades/display";
 import { cantidad, dinero, fecha } from "../../../compartido/utilidades/formato";
 import { friendlyError } from "../../../compartido/utilidades/notifications";
 import { contar } from "../../../compartido/utilidades/plural";
+import { numeroPedido } from "../pedidos/estadoPedido";
+import { getQuoteSource } from "../pedidos/pedidos";
 import { getQuote } from "./quotes";
 import { ESTADOS_PRESUPUESTO, numeroPresupuesto } from "./estadosPresupuesto";
 
@@ -28,36 +30,50 @@ const COLUMNAS = [
   { clave: "line_total", titulo: "Importe", numero: true, render: (line) => dinero(line.line_total) },
 ];
 
-export default function DetallePresupuesto({ row, ocupado, onPdf, onEstado }) {
+export default function DetallePresupuesto({ row, ocupado, onPdf, onEstado, onPedido }) {
   const { activeCompanyId, user, can, role } = useAuth();
+  const navigate = useNavigate();
   const detail = useQuery({
     queryKey: ["quote", user?.id, activeCompanyId, row.id],
     queryFn: () => getQuote(activeCompanyId, row.id),
     enabled: Boolean(activeCompanyId),
     retry: false,
   });
+  const origen = useQuery({
+    queryKey: ["quote-source", user?.id, activeCompanyId, row.id],
+    queryFn: () => getQuoteSource(activeCompanyId, row.id),
+    enabled: Boolean(activeCompanyId),
+    retry: false,
+  });
+  const pedido = origen.data?.pedido;
   const estado = ESTADOS_PRESUPUESTO[row.effective_status] ?? { nombre: row.effective_status };
   const puedeEditar = can("ventas_pedidos", "editar");
+  const puedeCrear = can("ventas_pedidos", "crear");
   const esAdmin = role === "administrador" && puedeEditar;
   const abierto = row.status === "abierto";
   const vencido = row.effective_status === "vencido";
+  const cerrada = row.status === "rechazado" || row.status === "cancelado";
+  // Sin saber si ya tiene pedido no se ofrece crear otro.
+  const puedePasar = puedeCrear && !cerrada && origen.isSuccess && !pedido;
 
   let sigue;
-  if (vencido) {
-    sigue = { titulo: `Venció el ${fecha(row.valid_until)}`, texto: "Armá uno nuevo si el cliente sigue interesado." };
+  if (pedido) {
+    sigue = { titulo: `Ya es el pedido Nº ${numeroPedido(pedido.numero)}`, texto: "Lo que falta entregar se sigue desde el pedido." };
+  } else if (cerrada) {
+    sigue = { titulo: `Cotización ${estado.nombre.toLowerCase()}`, texto: "No tiene nada pendiente." };
+  } else if (vencido) {
+    sigue = { titulo: `Venció el ${fecha(row.valid_until)}`, texto: "Si el cliente la acepta, el pedido sale con los precios de hoy: vas a ver qué cambió antes de confirmar." };
   } else if (abierto) {
-    sigue = { titulo: "Esperando respuesta", texto: `Válido hasta el ${fecha(row.valid_until)}.` };
-  } else if (row.status === "aceptado") {
-    sigue = { titulo: "Cargá la venta en Ventas", texto: "El presupuesto no descuenta stock ni genera deuda." };
+    sigue = { titulo: "Esperando respuesta del cliente", texto: `Válida hasta el ${fecha(row.valid_until)}. Si acepta, pasa a pedido sin volver a cargar nada.` };
   } else {
-    sigue = { titulo: `Presupuesto ${estado.nombre.toLowerCase()}`, texto: "No tiene nada pendiente." };
+    sigue = { titulo: "Aceptada, sin pedido", texto: "Pasala a pedido para apartar la mercadería." };
   }
 
   return (
     <div className="dx-ficha">
       <header className="dx-ficha-cabeza">
         <div>
-          <h2>Presupuesto Nº {numeroPresupuesto(row.number)}</h2>
+          <h2>Cotización Nº {numeroPresupuesto(row.number)}</h2>
           <p>{row.customer_name}</p>
         </div>
         <div className="dx-grupo">
@@ -65,39 +81,44 @@ export default function DetallePresupuesto({ row, ocupado, onPdf, onEstado }) {
           <MasAcciones grupos={[
             [
               { nombre: "Descargar PDF", icono: <FileDown size={16} />, onClick: onPdf, apagada: ocupado ? "Preparando…" : undefined },
-              vencido && esAdmin && abierto && { nombre: "Aceptar igual", icono: <ThumbsUp size={16} />, onClick: () => onEstado("aceptado") },
-              !abierto && esAdmin && { nombre: "Reabrir", icono: <RotateCcw size={16} />, onClick: () => onEstado("abierto") },
+              puedeCrear && { nombre: "Duplicar", icono: <Copy size={16} />,
+                onClick: () => navigate(`/sales/pedidos?vista=cotizaciones&new=1&copiar=cotizacion:${row.id}`) },
+              abierto && !vencido && puedeEditar && { nombre: "Marcar aceptada sin pedido", icono: <ThumbsUp size={16} />, onClick: () => onEstado("aceptado") },
+              vencido && esAdmin && abierto && { nombre: "Aceptar con el precio anterior", icono: <ThumbsUp size={16} />, onClick: () => onEstado("aceptado") },
+              !abierto && !pedido && esAdmin && { nombre: "Reabrir", icono: <RotateCcw size={16} />, onClick: () => onEstado("abierto") },
             ],
             [
-              abierto && puedeEditar && { nombre: "Rechazado", icono: <ThumbsDown size={16} />, onClick: () => onEstado("rechazado") },
-              abierto && puedeEditar && { nombre: "Cancelar presupuesto", icono: <Ban size={16} />, onClick: () => onEstado("cancelado"), destructiva: true },
+              abierto && puedeEditar && { nombre: "Rechazada", icono: <ThumbsDown size={16} />, onClick: () => onEstado("rechazado") },
+              abierto && puedeEditar && { nombre: "Cancelar cotización", icono: <Ban size={16} />, onClick: () => onEstado("cancelado"), destructiva: true },
             ],
           ]} />
         </div>
       </header>
 
       <Pasos
-        pasos={["Abierto", "Respondido"]}
-        actual={0}
-        terminado={row.status === "aceptado" || row.status === "rechazado"}
-        cortado={row.status === "cancelado" ? 1 : undefined}
+        pasos={["Cotización", "Pedido", "Entrega"]}
+        actual={pedido ? { por_autorizar: 1, confirmado: 2 }[pedido.estado] ?? 3 : 0}
+        cortado={cerrada ? 0 : undefined}
       />
 
       <LoQueSigue titulo={sigue.titulo} texto={sigue.texto}>
-        {abierto && !vencido && puedeEditar && (
-          <Boton variante="principal" disabled={ocupado} onClick={() => onEstado("aceptado")}>El cliente aceptó</Boton>
+        {puedePasar && (
+          <Boton variante="principal" disabled={ocupado} onClick={onPedido}>
+            {vencido ? "Ver precios y pasar a pedido" : abierto ? "El cliente aceptó: pasar a pedido" : "Pasar a pedido"}
+          </Boton>
         )}
-        {row.status === "aceptado" && can("ventas_pedidos", "crear") && (
-          <Link className="dx-boton" to="/sales/orders">Ir a Ventas</Link>
-        )}
+        {pedido && <Link className="dx-boton" to={`/sales/pedidos?vista=pedidos&id=${pedido.id}`}>Ver el pedido</Link>}
       </LoQueSigue>
 
-      <Datos datos={[
-        { nombre: "Total con IVA", valor: dinero(row.gross_total) },
-        { nombre: "Neto", valor: dinero(row.net_total) },
-        { nombre: "Fecha", valor: fecha(row.created_at) },
-      ]} />
-      <p className="dx-nota">{contar(Number(row.line_count), "producto", "productos")} · armado por {authorOf(row.created_by_label)}</p>
+      <div className="vta-datos">
+        <Datos datos={[
+          { nombre: "Total con IVA", valor: dinero(row.gross_total) },
+          { nombre: "Neto", valor: dinero(row.net_total) },
+          { nombre: "Fecha", valor: fecha(row.created_at) },
+          { nombre: "Válida hasta", valor: fecha(row.valid_until) },
+        ]} />
+      </div>
+      <p className="dx-nota">{contar(Number(row.line_count), "producto", "productos")} · armada por {authorOf(row.created_by_label)}</p>
 
       <section className="dx-bloque">
         <h3>Productos</h3>

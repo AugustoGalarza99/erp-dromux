@@ -57,7 +57,7 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
     && can('finanzas', 'crear') && can('finanzas', 'ver');
   const puedeAjustar = !anulada && quedanProductos && can('ventas_pedidos', 'gestionar');
 
-  const cobrar = `/finance/receivables?buscar=${sale.number}&venta=${sale.id}`;
+  const cobrar = `/sales/cobranzas?cliente=${sale.customer_id}&venta=${sale.id}&cobrar=1`;
   const primera = puedeCobrar ? 'cobro' : puedeRemito ? 'remito' : puedeDevolver ? 'devolver' : '';
 
   let sigue;
@@ -120,10 +120,16 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
         )}
       </LoQueSigue>
 
+      {sale.pedido_id && (
+        <p className="dx-nota">
+          Es una entrega de un pedido. <Link to={`/sales/pedidos?vista=pedidos&id=${sale.pedido_id}`}>Ver el pedido</Link>
+        </p>
+      )}
       {creditQuery.error && <p role="alert" className="dx-error">{friendlyError(creditQuery.error)}</p>}
       <Datos datos={[
         { nombre: 'Fecha', valor: fecha(sale.created_at) },
         { nombre: vigente === Number(sale.total) ? 'Total' : 'Importe vigente', valor: dinero(vigente) },
+        ...(Number(sale.impuesto) > 0 ? [{ nombre: 'IVA incluido en la venta', valor: dinero(sale.impuesto) }] : []),
       ]} />
       {!anulada && saldo && vigente > 0 && (
         <Avance hecho={Math.min(cobrado, vigente)} total={vigente} resumen={dinero(cobrado)} texto="cobrados" />

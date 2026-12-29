@@ -41,7 +41,7 @@ export default function ProductosPresupuesto({
           ))}
         </ul>
       )}
-      {term && !matches.length && <p className="dx-nota">No se encontró ese producto (o ya está en el presupuesto).</p>}
+      {term && !matches.length && <p className="dx-nota">No se encontró ese producto (o ya está agregado).</p>}
       {!lines.length && <p className="dx-nota">Todavía no agregaste productos.</p>}
 
       <ul className="dx-renglones holgados">

@@ -281,7 +281,7 @@ Reglas:
 
 Seguridad por filas: produccion_ordenes_read (SELECT).
 
-Automatismos: guard_archived_job_recipe → guard_archived_recipe, production_job_document → prepare_production_document, release_production_job_after_update → release_closed_production_job, reserve_production_job_after_insert → reserve_new_production_job.
+Automatismos: guard_archived_job_recipe → guard_archived_recipe, production_job_document → prepare_production_document, release_production_job_after_update → release_closed_production_job, reserve_production_job_after_insert → reserve_new_production_job, ventas_asignar_fabricado → ventas_asignar_fabricado.
 
 ## produccion_ordenes_eventos
 

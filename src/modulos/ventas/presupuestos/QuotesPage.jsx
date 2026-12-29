@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
-import { Building2, Plus } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Building2, Plus, ShoppingCart } from "lucide-react";
 import AvisoError from "../../../compartido/componentes/AvisoError";
 import Boton from "../../../compartido/componentes/Boton";
 import Contenido from "../../../compartido/componentes/Contenido";
@@ -19,44 +19,38 @@ import { useDebouncedValue } from "../../../compartido/hooks/useDebouncedValue";
 import { dinero, fecha } from "../../../compartido/utilidades/formato";
 import { friendlyError, notifyError, notifySuccess } from "../../../compartido/utilidades/notifications";
 import { isMissingFunction } from "../compartido/pricing";
-import { getCompanyProfile, getQuote, listQuotes, setQuoteStatus } from "./quotes";
+import { getCompanyProfile, listQuotes, printQuote, setQuoteStatus } from "./quotes";
+import { getSalesOptions } from "../clientes/clientes";
+import EditorPedido from "../pedidos/EditorPedido";
 import CompanyProfileDialog from "./CompanyProfileDialog";
 import DetallePresupuesto from "./DetallePresupuesto";
 import { ESTADOS_PRESUPUESTO, numeroPresupuesto } from "./estadosPresupuesto";
 import QuoteEditor from "./QuoteEditor";
 
 const FILTROS = [
-  { valor: "all", nombre: "Todos" },
-  { valor: "abierto", nombre: "Abiertos" },
-  { valor: "vencido", nombre: "Vencidos" },
-  { valor: "aceptado", nombre: "Aceptados" },
-  { valor: "rechazado", nombre: "Rechazados" },
-  { valor: "cancelado", nombre: "Cancelados" },
+  { valor: "all", nombre: "Todas" },
+  { valor: "abierto", nombre: "Abiertas" },
+  { valor: "vencido", nombre: "Vencidas" },
+  { valor: "aceptado", nombre: "Aceptadas" },
+  { valor: "rechazado", nombre: "Rechazadas" },
+  { valor: "cancelado", nombre: "Canceladas" },
 ];
 const CAMBIOS = {
-  aceptado: { verbo: "Marcar como aceptado", boton: "Marcar aceptado", variante: "principal" },
+  aceptado: { verbo: "Marcar como aceptada", boton: "Marcar aceptada", variante: "principal" },
   abierto: { verbo: "Reabrir", boton: "Reabrir", variante: "principal" },
-  rechazado: { verbo: "Marcar como rechazado", boton: "Marcar rechazado", variante: "destructivo" },
-  cancelado: { verbo: "Cancelar", boton: "Cancelar presupuesto", variante: "destructivo" },
+  rechazado: { verbo: "Marcar como rechazada", boton: "Marcar rechazada", variante: "destructivo" },
+  cancelado: { verbo: "Cancelar", boton: "Cancelar cotización", variante: "destructivo" },
 };
 const SIZE = 25;
 
-async function printQuote(companyId, quoteId, profile) {
-  const [detail, company, pdf] = await Promise.all([
-    getQuote(companyId, quoteId),
-    profile ?? getCompanyProfile(companyId),
-    import("./quotePdf"), // se carga recién al imprimir: no pesa en el resto de la aplicación
-  ]);
-  pdf.downloadQuotePdf(detail, company);
-}
-
 /*
- * Presupuestos: lista paginada a la izquierda y uno a la derecha. La dirección recuerda el abierto
- * (?id=) y ?new=1 abre el alta.
+ * Cotizaciones (vista de Pedidos): lista paginada a la izquierda y una a la derecha. La dirección
+ * recuerda la abierta (?id=); ?new=1 abre el alta y ?copiar= la llena con otra.
  */
 export default function QuotesPage() {
   const { activeCompanyId, user, can, role } = useAuth();
   const client = useQueryClient();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const scope = [user?.id, activeCompanyId];
   const isAdmin = role === "administrador" && can("ventas_pedidos", "editar");
@@ -67,7 +61,13 @@ export default function QuotesPage() {
   const [busyId, setBusyId] = useState("");
   const [confirm, setConfirm] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [pasando, setPasando] = useState(null); // cotización a pasar a pedido, o "" para uno sin cotización
   const editing = params.get("new") === "1" && can("ventas_pedidos", "crear");
+  const opciones = useQuery({
+    queryKey: ["sales-options", ...scope],
+    queryFn: () => getSalesOptions(activeCompanyId),
+    enabled: Boolean(activeCompanyId), retry: false,
+  });
 
   useEffect(() => { setPage(0); }, [term, status, activeCompanyId]);
   const query = useQuery({
@@ -117,7 +117,7 @@ export default function QuotesPage() {
     setBusyId(row.id);
     try {
       await setQuoteStatus(activeCompanyId, row.id, next);
-      notifySuccess(`Presupuesto ${ESTADOS_PRESUPUESTO[next].nombre.toLowerCase()}`, `Nº ${numeroPresupuesto(row.number)} · ${row.customer_name}`);
+      notifySuccess(`Cotización ${ESTADOS_PRESUPUESTO[next].nombre.toLowerCase()}`, `Nº ${numeroPresupuesto(row.number)} · ${row.customer_name}`);
       await refresh();
     } catch (error) {
       notifyError(error);
@@ -131,7 +131,7 @@ export default function QuotesPage() {
     await refresh();
     setStatus("all");
     setSearch("");
-    cambiar({ new: null, id: null });
+    cambiar({ new: null, copiar: null, id: null });
     try {
       const pdf = await import("./quotePdf");
       pdf.downloadQuotePdf(detail, company);
@@ -143,14 +143,14 @@ export default function QuotesPage() {
   if (isMissingFunction(query.error)) {
     return (
       <Contenido>
-        <p className="dx-nota" role="note">Los presupuestos todavía no están activos en este entorno.</p>
+        <p className="dx-nota" role="note">Las cotizaciones todavía no están activas en este entorno.</p>
       </Contenido>
     );
   }
 
   const nuevo = can("ventas_pedidos", "crear") && (
     <Boton variante="principal" onClick={() => cambiar({ new: "1" })}>
-      <Plus size={17} aria-hidden="true" /> Nuevo presupuesto
+      <Plus size={17} aria-hidden="true" /> Nueva cotización
     </Boton>
   );
 
@@ -165,7 +165,7 @@ export default function QuotesPage() {
         onFiltrar={(valor) => { setStatus(valor); cambiar({ id: null }); }}
       />
       {!rows.length && !query.isPending && (
-        <Vacio titulo="No hay presupuestos con esos filtros">
+        <Vacio titulo="No hay cotizaciones con esos filtros">
           <Boton onClick={() => { setSearch(""); setStatus("all"); }}>Limpiar filtros</Boton>
         </Vacio>
       )}
@@ -185,7 +185,7 @@ export default function QuotesPage() {
           );
         })}
       </ul>
-      <Paginas pagina={page} total={total} onCambiar={setPage} nombre={["presupuesto", "presupuestos"]} />
+      <Paginas pagina={page} total={total} onCambiar={setPage} nombre={["cotización", "cotizaciones"]} />
     </>
   );
 
@@ -193,9 +193,10 @@ export default function QuotesPage() {
     <Contenido
       acciones={(
         <>
-          {isAdmin && (
-            <MasAcciones grupos={[[{ nombre: "Datos de la empresa", icono: <Building2 size={16} />, onClick: () => setProfileOpen(true) }]]} />
-          )}
+          <MasAcciones grupos={[[
+            can("ventas_pedidos", "crear") && { nombre: "Pedido sin cotización", icono: <ShoppingCart size={16} />, onClick: () => setPasando("") },
+            isAdmin && { nombre: "Datos de la empresa", icono: <Building2 size={16} />, onClick: () => setProfileOpen(true) },
+          ]]} />
           {nuevo}
         </>
       )}
@@ -206,18 +207,18 @@ export default function QuotesPage() {
           {!isAdmin && " Pedíselo a la administración."}
         </p>
       )}
-      {query.error && <AvisoError titulo="No se pudieron cargar los presupuestos" texto={friendlyError(query.error)} onReintentar={() => query.refetch()} />}
+      {query.error && <AvisoError titulo="No se pudieron cargar las cotizaciones" texto={friendlyError(query.error)} onReintentar={() => query.refetch()} />}
       {query.isPending && <Esqueleto />}
       {query.data && !rows.length && !hasFilters && (
         <div className="dx-tarjeta">
-          <Vacio titulo="Todavía no hay presupuestos" texto="Un presupuesto es una cotización en PDF: no descuenta stock ni genera deuda.">
+          <Vacio titulo="Todavía no hay cotizaciones" texto="Una cotización es lo que le ofrecés al cliente, en PDF: no aparta mercadería ni genera deuda.">
             {nuevo}
           </Vacio>
         </div>
       )}
       {query.data && (rows.length > 0 || hasFilters) && (
         <ListaDetalle
-          etiqueta="Presupuestos"
+          etiqueta="Cotizaciones"
           abierto={Boolean(pedido)}
           onVolver={() => cambiar({ id: null })}
           lista={lista}
@@ -227,6 +228,7 @@ export default function QuotesPage() {
               row={elegido}
               ocupado={busyId === elegido.id}
               onPdf={() => print(elegido.id)}
+              onPedido={() => setPasando(elegido.id)}
               onEstado={(next) => setConfirm({ row: elegido, next })}
             />
           ) : (
@@ -236,14 +238,26 @@ export default function QuotesPage() {
       )}
 
       {can("ventas_pedidos", "crear") && (
-        <QuoteEditor key={activeCompanyId} abierto={editing} onCancel={() => cambiar({ new: null })} onCreated={created} />
+        <>
+          <QuoteEditor key={activeCompanyId} abierto={editing} copiar={params.get("copiar")}
+            onCancel={() => cambiar({ new: null, copiar: null })} onCreated={created} />
+          {pasando !== null && (
+            <EditorPedido abierto cotizacionId={pasando || undefined} opciones={opciones.data}
+              onCerrar={() => setPasando(null)}
+              onCreado={async (id) => {
+                setPasando(null);
+                await client.invalidateQueries();
+                navigate(`/sales/pedidos?vista=pedidos&id=${id}`);
+              }} />
+          )}
+        </>
       )}
       <CompanyProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)}
         onSaved={() => client.invalidateQueries({ queryKey: ["company-profile", ...scope] })} />
       <Dialogo
         abierto={Boolean(confirm)}
         ocupado={Boolean(busyId)}
-        titulo={confirm ? `¿${CAMBIOS[confirm.next].verbo} el presupuesto Nº ${numeroPresupuesto(confirm.row.number)}?` : ""}
+        titulo={confirm ? `¿${CAMBIOS[confirm.next].verbo} la cotización Nº ${numeroPresupuesto(confirm.row.number)}?` : ""}
         onCerrar={() => setConfirm(null)}
         pie={confirm && (
           <>
@@ -254,7 +268,7 @@ export default function QuotesPage() {
           </>
         )}
       >
-        <p>{confirm?.row.customer_name}. Un presupuesto no mueve stock ni dinero: solo cambia su estado.</p>
+        <p>{confirm?.row.customer_name}. Una cotización no mueve stock ni dinero: solo cambia su estado.</p>
       </Dialogo>
     </Contenido>
   );

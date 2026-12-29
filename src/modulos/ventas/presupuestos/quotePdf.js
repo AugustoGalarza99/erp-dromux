@@ -2,7 +2,7 @@ import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 
 /*
- * PDF del presupuesto para el cliente. Solo precios finales: no contiene costos, márgenes ni listas internas.
+ * PDF de la cotización para el cliente. Solo precios finales: no contiene costos, márgenes ni listas internas.
  * Todo sale del documento guardado (erp_quote_detail) y de los datos de la empresa: el PDF coincide con lo registrado.
  */
 const GREEN = [21, 128, 61];
@@ -90,7 +90,7 @@ export function buildQuotePdf(quote, profile) {
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(22);
   pdf.setTextColor(...GREEN);
-  pdf.text("PRESUPUESTO", right, 20, { align: "right" });
+  pdf.text("COTIZACIÓN", right, 20, { align: "right" });
   pdf.setFontSize(11);
   pdf.setTextColor(...INK);
   pdf.text(preview ? "Nº (se asigna al crearlo)" : `Nº ${quoteNumber(quote.number)}`, right, 27, { align: "right" });
@@ -116,7 +116,7 @@ export function buildQuotePdf(quote, profile) {
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(7.5);
   pdf.setTextColor(...GREEN);
-  pdf.text("PRESUPUESTO PARA", left + 4, boxY + 5.5);
+  pdf.text("COTIZACIÓN PARA", left + 4, boxY + 5.5);
   pdf.setFontSize(11);
   pdf.setTextColor(...INK);
   pdf.text(pdf.splitTextToSize(quote.customer_name, right - left - 8)[0], left + 4, boxY + 11);
@@ -192,7 +192,7 @@ export function buildQuotePdf(quote, profile) {
 
   const conditions = [
     quote.note && String(quote.note).trim(),
-    `Presupuesto válido hasta el ${dateOnly(quote.valid_until)}. Pasada esa fecha los precios pueden modificarse.`,
+    `Cotización válida hasta el ${dateOnly(quote.valid_until)}. Pasada esa fecha los precios pueden modificarse.`,
     "Importes expresados en pesos argentinos.",
     showTax
       ? "Los precios unitarios no incluyen IVA; se detalla aparte y está sumado en el total."
@@ -226,7 +226,7 @@ export function buildQuotePdf(quote, profile) {
     pdf.setFontSize(7.5);
     pdf.setTextColor(...MUTED);
     pdf.text(
-      [profile?.legal_name, profile?.phone, profile?.email].filter(Boolean).join("  ·  ") || "Presupuesto",
+      [profile?.legal_name, profile?.phone, profile?.email].filter(Boolean).join("  ·  ") || "Cotización",
       left, height - 11,
     );
     pdf.text("Documento no válido como factura", left, height - 7.5);
@@ -246,5 +246,5 @@ export function buildQuotePdf(quote, profile) {
 const safeName = (text) => String(text).normalize("NFD").replace(/[^\w-]+/g, "_").slice(0, 40);
 
 export function downloadQuotePdf(quote, profile) {
-  buildQuotePdf(quote, profile).save(`Presupuesto_${quoteNumber(quote.number)}_${safeName(quote.customer_name)}.pdf`);
+  buildQuotePdf(quote, profile).save(`Cotizacion_${quoteNumber(quote.number)}_${safeName(quote.customer_name)}.pdf`);
 }

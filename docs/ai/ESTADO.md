@@ -4,13 +4,15 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 
 ## Resumen
 - El sitio `erp.dromux.com` tiene la **1.0.9**. El rediseño completo (sesiones 0 a 12) está guardado en GitHub (`04c8bdd`), **sin publicar**. Próxima versión: **1.4.0**.
-- La base real tiene aplicados los cambios 001 a 021 (sin 014 ni 015). Próximo libre: **022**.
-- El código local incluye la sesión 1 de Ventas, **sin commit ni publicar**. La 1.0.9 publicada sigue andando para administradores; no crear usuarios Vendedor para usar en el sitio hasta publicar la 1.4.0.
+- La base real tiene aplicados los cambios 001 a 024 (sin 014 ni 015). Próximo libre: **025**.
+- El código local incluye las sesiones 1 a 8 de Ventas, **sin publicar** (de la 2 a la 8, además, sin commit). La 1.0.9 publicada sigue andando para administradores; no crear usuarios Vendedor para usar en el sitio hasta publicar la 1.4.0.
 - Todavía **no apta para datos reales**: faltan respaldos y revisiones (`LANZAMIENTO.md`). El cliente no la usa hasta el visto bueno del dueño.
 - Desde hoy se trabaja con un plan por pedido: `docs/COMO_TRABAJAMOS.md`.
 
 ## Próximo paso
-0. **Ventas, sesión 2** «Clientes y pedidos: base» (Opus). Decisiones respondidas (`planes/ventas/plan.md`, sección 4). Probada en la base real con un usuario Vendedor.
+0. **Dueño:** imprimir un remito (Ventas › Pedidos, pedido Nº 2, botón PDF) y mirar Entregas por si algo no se entiende.
+0. **Dueño:** hacer el commit de Ventas (sesiones 2 a 8).
+0. **Ventas, sesión 9** (Opus): facturación y puntos de venta, sin ARCA. Mensaje en `planes/ventas/sesiones.md`.
 1. **Dueño:** aprobar `planes/publicar-1.4.0.md` y responder sus 2 decisiones. El commit del rediseño ya lo hizo el dueño el 22/12; falta el del menú lateral.
 2. Sesión 1 de ese plan, con Sonnet: prueba de guardados en «Empresa de prueba».
 3. **Dueño:** responder las 6 decisiones de `planes/compras.md`. Es lo que sigue después de publicar.
@@ -18,6 +20,13 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 5. Finanzas: se espera el Excel del cliente y faltan 5 decisiones del dueño. De Ventas queda la conexión con ARCA (decisión 3, antes de la sesión 10).
 
 ## Último trabajo
+- **29/12, Ventas sesión 8 cerrada.** Pantalla Ventas › Cobranzas (reemplaza Cobros a clientes): vencido primero, recibo con varios medios y PDF, resumen de cuenta, anular, saldo a favor y devolución. Probada en copia local (221 deudores) y en «Empresa de prueba» (recibos 7 y 8, anulados; saldos iguales). Sin cambios en la base.
+- **29/12, Ventas sesión 7 cerrada.** Cambio 024 aplicado y verificado (9 huellas iguales): total a cobrar con IVA según la marca, cuenta corriente, recibos con varios medios, señas, saldo a favor y cheques. `cobranzas.mjs` 168/168, `base:probar` completo y recorrido en navegador contra una copia local. Sin pantalla de cobranzas todavía; cobrar y anular probado en la base real con la 1.0.9; falta con dos personas a la vez.
+- **29/12, Ventas sesión 6 cerrada.** Pantalla de Entregas, remito con quién recibió y devolución desde el pedido. Probada en copia local con datos inventados; sin cambios en la base. Probada también en la base real («Empresa de prueba»: pedido Nº 2, ventas 8 a 10, remitos 13 a 15). Falta imprimir en papel y tablet física.
+- **29/12, Ventas sesión 5 cerrada.** Cambio 023 aplicado y verificado (9 huellas iguales): entregar pedidos por partes, remito unido al pedido, devolver o anular. `entregas.mjs` 175/175 y `base:probar` completo. Sin pantallas todavía; falta entregar en la base real y con dos personas a la vez.
+- **29/12, Ventas sesión 4 cerrada.** Pantalla Ventas › Pedidos (pedidos y cotizaciones); «Presupuesto» pasa a «Cotización». Probada en copia local y en la base real («Empresa de prueba»; quedan cancelados el pedido Nº 1 y las OF 26 y 27). Sin cambios en la base.
+- **29/12, Ventas sesión 3 cerrada.** Pantalla de Clientes con ficha, tipos, filtros e importación desde Excel. `clientes.mjs` 12/12 y `base:probar` completo. Probada con datos inventados; falta recorrerla con sesión real.
+- **29/12, Ventas sesión 2 cerrada.** Cambio 022 aplicado y verificado (9 huellas iguales): ficha comercial del cliente, pedidos con precio guardado y mercadería apartada, autorizaciones y fabricar lo que falta. `pedidos.mjs` 198/198, `base:probar` completo sin fallas y revisión crítica con 8 correcciones. Sin pantallas todavía; falta crear pedidos en la base real y con dos personas a la vez.
 - **29/12, Ventas sesión 1 cerrada.** Cambio 021 aplicado y verificado (9 huellas iguales). Permisos de Ventas por pantalla, ventas propias o de todos, venta sin Stock, cobros dentro de Ventas y tres plantillas de rol. `ventas.mjs` 93/93, `base:probar` completo sin fallas y circuito completo en navegador contra una copia local. Sin publicar. `base:probar` ahora corre todas las pruebas de a cuatro (cerca de un minuto) y acepta nombres: `npm run base:probar -- ventas`.
 - **23/12, planes de Ventas y Finanzas.** Solo documentos: dos planes (17 y 16 sesiones), dos PDF y dos Excel para el cliente. Se leyeron `Tesoreria/`, la estructura de la base de DromuxCRM (sin datos de clientes), seis sistemas de la competencia y las normas de ARCA. Hallazgo: «Presupuesto» hoy es una cotización sin vender y el dueño lo pide como venta sin factura; el dueño aprobó llamar «Cotización» a lo primero. Pendiente de verificar en ARCA: remito, contingencia y MiPyME.
 - **22/12, fórmulas del cliente, sesión 4 cerrada.** Cambio 020 aplicado y verificado (9 huellas iguales). 7 fallas corregidas; las principales: órdenes rechazadas por decimales y «Terminar» trabado después de entregar. Las 112 fórmulas coinciden con el Excel; 6 cargadas en «Empresa de prueba» y dos órdenes completas (100 L → 99 kg).
@@ -47,7 +56,7 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 ## Usuarios y datos de prueba
 - `demo@dromuxerp.com` (administrador) y `operario@dromuxerp.com`, en «Empresa de prueba». Dos sesiones a la vez: `localhost` y `127.0.0.1`. Las inicia el dueño; nunca pedir contraseñas.
 - «Empresa de prueba B» es la demostración, con la cuenta personal del dueño: **no modificar sus datos**. Guía en `docs/cliente/demo/`.
-- En «Empresa de prueba»: ventas 1 a 6, rol «Vendedor de prueba» sin personas, órdenes 7 a 21, orden de compra Nº 3 recibida en parte, rol «Compras de prueba» sin personas y materiales `VOL-001` a `VOL-220` (generan muchos avisos), y 16 fichas `ENS-*` con 12 fórmulas del ensayo de importación, y 40 fichas `EF-*` con 6 fórmulas reales, stock de prueba y las órdenes 24 y 25 terminadas.
+- En «Empresa de prueba»: ventas 1 a 7, rol «Vendedor de prueba» sin personas, órdenes 7 a 21, orden de compra Nº 3 recibida en parte, rol «Compras de prueba» sin personas y materiales `VOL-001` a `VOL-220` (generan muchos avisos), y 16 fichas `ENS-*` con 12 fórmulas del ensayo de importación, y 40 fichas `EF-*` con 6 fórmulas reales, stock de prueba y las órdenes 24 y 25 terminadas.
 
 ## Cuidados técnicos
 - Toda función nueva de la base necesita `grant execute ... to authenticated`.

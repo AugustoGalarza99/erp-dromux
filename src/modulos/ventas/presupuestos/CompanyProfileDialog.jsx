@@ -9,7 +9,7 @@ import { getCompanyProfile, saveCompanyProfile } from "./quotes";
 
 const empty = { legal_name: "", tax_id: "", tax_condition: "", address: "", phone: "", email: "", website: "", logo_data: "" };
 
-/* Datos que aparecen en el membrete de los presupuestos (y futuros documentos). Solo administración. */
+/* Datos que aparecen en el membrete de las cotizaciones (y futuros documentos). Solo administración. */
 export default function CompanyProfileDialog({ open, onClose, onSaved }) {
   const { activeCompanyId, user } = useAuth();
   const [form, setForm] = useState(empty);
@@ -56,7 +56,7 @@ export default function CompanyProfileDialog({ open, onClose, onSaved }) {
 
   return (
     <Dialogo abierto={open} ocupado={busy} onCerrar={onClose} titulo="Datos de la empresa"
-      descripcion="Aparecen en el encabezado de los presupuestos que le enviás a tus clientes."
+      descripcion="Aparecen en el encabezado de las cotizaciones que le enviás a tus clientes."
       pie={(
         <>
           <Boton onClick={onClose} disabled={busy}>Cancelar</Boton>

@@ -2,7 +2,7 @@
 
 _Generado por `documentar.mjs`; no editar a mano._
 
-81 tablas, 225 funciones, 83 reglas de acceso por fila, 61 automatismos.
+90 tablas, 295 funciones, 90 reglas de acceso por fila, 70 automatismos.
 
 Detalle por módulo en cada archivo; funciones en [funciones.md](funciones.md); historial en [BITACORA.md](BITACORA.md).
 Solo describe la estructura: los datos de las empresas no se guardan en el proyecto.
@@ -27,7 +27,7 @@ Solo describe la estructura: los datos de las empresas no se guardan en el proye
 | [stock_lotes_saldos](stock.md) | Existencia actual por lote y depósito. |
 | [stock_movimientos](stock.md) | Renglones de historial de stock con saldo resultante. |
 | [stock_operaciones](stock.md) | Cada ingreso, egreso o transferencia registrada. |
-| [stock_remitos](stock.md) | Remitos de entrega. |
+| [stock_remitos](stock.md) | Remitos de entrega y quién recibió. |
 | [stock_remitos_lineas](stock.md) | Ítems de cada remito. |
 | [stock_remitos_reversiones](stock.md) | Movimientos que revierten un remito anulado. |
 | [stock_saldos](stock.md) | Existencia actual por ítem y depósito. |
@@ -62,25 +62,34 @@ Solo describe la estructura: los datos de las empresas no se guardan en el proye
 | [compras_proveedores_items](compras.md) | Precio de cada ítem según cada proveedor. |
 | [compras_recepciones](compras.md) | Recepciones de mercadería. |
 | [compras_recepciones_lineas](compras.md) | Ítems recibidos en cada recepción. |
-| [ventas](ventas.md) | Ventas registradas. |
+| [ventas](ventas.md) | Ventas directas y entregas de pedidos (una por cada entrega). |
 | [ventas_ajustes](ventas.md) | Anulaciones y devoluciones de ventas. |
 | [ventas_ajustes_lineas](ventas.md) | Productos de cada anulación o devolución. |
+| [ventas_aplicaciones](ventas.md) | Qué parte de cada recibo paga cada venta, o se devolvió. Solo se agrega. |
 | [ventas_clientes](ventas.md) | Clientes, con su lista de precios. |
-| [ventas_cobros](ventas.md) | Cobros de ventas. |
+| [ventas_clientes_listas](ventas.md) | Otras listas de precios que puede usar cada cliente, además de la principal. |
+| [ventas_clientes_tipos](ventas.md) | Tipos de cliente de cada empresa, con su lista propuesta. |
+| [ventas_cobros](ventas.md) | Cada medio de pago de un recibo. |
 | [ventas_cobros_antiduplicado](ventas.md) | Evita registrar dos veces una venta con cobro. |
 | [ventas_cobros_reversiones](ventas.md) | Cobros anulados. |
 | [ventas_items_config](ventas.md) | Impuesto y contenido de venta por producto. |
-| [ventas_lineas](ventas.md) | Productos de cada venta. |
+| [ventas_lineas](ventas.md) | Productos de cada venta o entrega, con su depósito y lote. |
 | [ventas_listas_items](ventas.md) | Precio de cada producto en cada lista. |
 | [ventas_listas_items_historial](ventas.md) | Historial de cambios de precios. |
 | [ventas_listas_items_metodo](ventas.md) | Cómo se calculó cada precio. |
 | [ventas_listas_precios](ventas.md) | Listas de precios. |
+| [ventas_pedidos](ventas.md) | Pedidos de clientes. |
+| [ventas_pedidos_estados](ventas.md) | Historial de cada pedido y quién lo autorizó. |
+| [ventas_pedidos_fabricaciones](ventas.md) | Órdenes de fabricación creadas desde un pedido. |
+| [ventas_pedidos_lineas](ventas.md) | Productos de cada pedido, con el precio guardado y lo apartado. |
 | [ventas_precios_antiduplicado](ventas.md) | Evita aplicar dos veces un cambio masivo de precios. |
 | [ventas_precios_config](ventas.md) | Impuesto, márgenes y descuentos por defecto. |
-| [ventas_presupuestos](ventas.md) | Presupuestos. |
+| [ventas_presupuestos](ventas.md) | Cotizaciones. |
 | [ventas_presupuestos_estados](ventas.md) | Historial de estados de cada presupuesto. |
 | [ventas_presupuestos_lineas](ventas.md) | Productos de cada presupuesto. |
+| [ventas_recibos](ventas.md) | Recibos: lo que pagó un cliente de una vez, con uno o varios medios. |
 | [ventas_reintegros](ventas.md) | Dinero devuelto a clientes. |
+| [finanzas_cheques](finanzas.md) | Cheques recibidos: datos y si están en cartera, cobrados o anulados. |
 | [finanzas_cobros_cuentas](finanzas.md) | En qué cuenta entró cada cobro. |
 | [finanzas_cotizaciones](finanzas.md) | Valor de cada tipo de dólar por fecha. |
 | [finanzas_cuentas](finanzas.md) | Cajas y cuentas bancarias. |

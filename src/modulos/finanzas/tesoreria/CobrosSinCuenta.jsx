@@ -9,6 +9,11 @@ import { assignSalePayment } from './treasury';
 
 const POR_PAGINA = 10;
 
+/* Un recibo puede cubrir varias ventas: entonces se nombra por el recibo. */
+const nombreDe = ({ sale, receipt }) => (sale
+  ? `Venta Nº ${sale.number} · ${sale.customer_name}`
+  : `Recibo Nº ${receipt?.number} · ${receipt?.customer_name}`);
+
 /* Cobros viejos que todavía no tienen cuenta: se asignan una sola vez. */
 export default function CobrosSinCuenta({ payments, accounts, onAsignado }) {
   const { activeCompanyId, can } = useAuth();
@@ -40,12 +45,12 @@ export default function CobrosSinCuenta({ payments, accounts, onAsignado }) {
         {visibles.map((payment) => (
           <li key={payment.id} className="dx-renglon">
             <div>
-              Venta Nº {payment.sale?.number} · {payment.sale?.customer_name}
+              {nombreDe(payment)}
               <span className="dx-sub">{fecha(payment.paid_on)} · {dinero(payment.amount)}</span>
             </div>
             {can('finanzas', 'editar') && (
               <span className="dx-grupo">
-                <select className="fin-selector" aria-label={`Cuenta para el cobro de la venta ${payment.sale?.number}`}
+                <select className="fin-selector" aria-label={`Cuenta para el cobro: ${nombreDe(payment)}`}
                   value={allocation[payment.id] ?? ''}
                   onChange={(event) => setAllocation({ ...allocation, [payment.id]: event.target.value })}>
                   <option value="">Elegí una cuenta</option>

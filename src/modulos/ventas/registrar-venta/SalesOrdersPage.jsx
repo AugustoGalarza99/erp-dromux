@@ -80,7 +80,7 @@ export default function SalesOrdersPage() {
   const actualizar = () => Promise.all([
     client.invalidateQueries({ queryKey: ['sales-history', user?.id, activeCompanyId] }),
     client.invalidateQueries({ queryKey: ['delivery-notes', user?.id, activeCompanyId] }),
-    client.invalidateQueries({ queryKey: ['receivables'] }),
+    client.invalidateQueries({ queryKey: ['deudores'] }),
     client.invalidateQueries({ queryKey: ['sale-balances'] }),
     client.invalidateQueries({ queryKey: ['sale-lots'] }),
     client.invalidateQueries({ queryKey: ['stock'] }),

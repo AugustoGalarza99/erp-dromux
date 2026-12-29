@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useDeferredValue, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Pencil, Plus } from 'lucide-react';
+import { Plus, Upload } from 'lucide-react';
 import AvisoError from '../../../compartido/componentes/AvisoError';
 import Boton from '../../../compartido/componentes/Boton';
-import Campo from '../../../compartido/componentes/Campo';
+import ConfirmDeleteDialog from '../../../compartido/componentes/ConfirmDeleteDialog';
 import Contenido from '../../../compartido/componentes/Contenido';
 import Esqueleto from '../../../compartido/componentes/Esqueleto';
 import Fila from '../../../compartido/componentes/Fila';
@@ -16,87 +16,121 @@ import Paginas from '../../../compartido/componentes/Paginas';
 import Vacio from '../../../compartido/componentes/Vacio';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { friendlyError, notifyError, notifySuccess } from '../../../compartido/utilidades/notifications';
-import { listCustomers, setCustomerActive } from '../compartido/sales';
-import { assignCustomerPriceList, listCustomerPriceLists, listPriceLists } from '../listas-precios/priceLists';
+import { listCustomers } from '../compartido/sales';
+import { listPriceLists } from '../listas-precios/priceLists';
+import {
+  deleteCustomer, getSalesOptions, listCustomerTypes, listExtraPriceLists, listSellers, saveCustomer,
+} from './clientes';
+import { comparable } from './datosCliente';
 import DialogoCliente from './DialogoCliente';
+import DialogoTipos from './DialogoTipos';
+import FichaCliente, { documentoDe } from './FichaCliente';
+import ImportarClientes from './ImportarClientes';
 
 const POR_PAGINA = 25;
+const SIN_FILTROS = { estado: 'activos', tipo: '', vendedor: '' };
 
 export default function CustomersPage() {
   const { activeCompanyId, user, can } = useAuth();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [filtro, setFiltro] = useState('');
+  const [filtros, setFiltros] = useState(SIN_FILTROS);
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(null); // null: cerrado · {}: nuevo · cliente
+  const [abierto, setAbierto] = useState(''); // 'importar' o 'tipos'
+  const [borrando, setBorrando] = useState(null);
   const [busy, setBusy] = useState(false);
-  const query = useQuery({
-    queryKey: ['sales-customers', user?.id, activeCompanyId],
-    queryFn: () => listCustomers(activeCompanyId),
-    enabled: !!activeCompanyId,
+  const autoriza = can('ventas_autorizaciones', 'gestionar');
+  const verTodos = can('ventas_de_todos', 'ver');
+  const scope = [user?.id, activeCompanyId];
+  const enabled = !!activeCompanyId;
+
+  const query = useQuery({ queryKey: ['sales-customers', ...scope], queryFn: () => listCustomers(activeCompanyId), enabled });
+  const listas = useQuery({
+    queryKey: ['price-lists', ...scope], queryFn: () => listPriceLists(activeCompanyId),
+    enabled, retry: false, staleTime: 60_000,
   });
-  // Listas de precios (migración 039): si no existen todavía, la lista simplemente no se muestra.
-  const listsQuery = useQuery({
-    queryKey: ['price-lists', user?.id, activeCompanyId],
-    queryFn: () => listPriceLists(activeCompanyId),
-    enabled: !!activeCompanyId, retry: false, staleTime: 60_000,
+  const extras = useQuery({
+    queryKey: ['sales-customer-extra-lists', ...scope], queryFn: () => listExtraPriceLists(activeCompanyId), enabled,
   });
-  const assignQuery = useQuery({
-    queryKey: ['customer-price-lists', user?.id, activeCompanyId],
-    queryFn: () => listCustomerPriceLists(activeCompanyId),
-    enabled: !!activeCompanyId && listsQuery.isSuccess, retry: false, staleTime: 60_000,
+  const tipos = useQuery({ queryKey: ['sales-customer-types', ...scope], queryFn: () => listCustomerTypes(activeCompanyId), enabled });
+  // Los nombres de vendedores solo los recibe quien autoriza o ve las ventas de todos.
+  const personas = useQuery({
+    queryKey: ['sales-people', ...scope], queryFn: () => listSellers(activeCompanyId),
+    enabled: enabled && (autoriza || (verTodos && can('ventas_pedidos', 'ver'))), retry: false, staleTime: 60_000,
   });
-  const priceLists = (listsQuery.data ?? []).filter((list) => !list.archived);
-  const assigned = new Map((assignQuery.data ?? []).map((row) => [row.customer_id, row.price_list_id]));
-  const canAssign = can('ventas_precios', 'editar') && listsQuery.isSuccess;
+  const opciones = useQuery({
+    queryKey: ['sales-options', ...scope], queryFn: () => getSalesOptions(activeCompanyId),
+    enabled, retry: false, staleTime: 60_000,
+  });
+
+  const porCliente = new Map();
+  for (const fila of extras.data ?? []) {
+    porCliente.set(fila.cliente_id, [...(porCliente.get(fila.cliente_id) ?? []), fila.lista_id]);
+  }
+  const contexto = {
+    autoriza, listas: listas.data ?? [], extras: porCliente, tipos: tipos.data ?? [],
+    personas: personas.data ?? [], opciones: opciones.data,
+  };
 
   useEffect(() => {
     setEditing(null);
+    setAbierto('');
+    setBorrando(null);
     setSearch('');
+    setFiltros(SIN_FILTROS);
     setPage(0);
   }, [activeCompanyId]);
 
   const todos = query.data ?? [];
-  const filtrados = todos.filter((entry) =>
-    (filtro !== 'inactivos' || !entry.active)
-    && (filtro !== 'activos' || entry.active)
-    && `${entry.name} ${entry.tax_id} ${entry.phone}`.toLocaleLowerCase('es-AR')
-      .includes(search.toLocaleLowerCase('es-AR')));
-  const visibles = filtrados.slice(page * POR_PAGINA, (page + 1) * POR_PAGINA);
+  const buscado = comparable(useDeferredValue(search));
+  const digitos = buscado.replace(/\D/g, '');
+  const filtrados = todos.filter((c) => {
+    if (filtros.estado === 'activos' && !c.active) return false;
+    if (filtros.estado === 'inactivos' && c.active) return false;
+    if (filtros.tipo && c.tipo_id !== filtros.tipo) return false;
+    if (filtros.vendedor && c.vendedor_id !== filtros.vendedor) return false;
+    if (!buscado) return true;
+    const texto = comparable(`${c.name} ${c.tax_id} ${c.phone} ${c.email} ${c.contactos.map((p) => p.nombre).join(' ')}`);
+    // Un CUIT se encuentra con o sin guiones.
+    return texto.includes(buscado) || (digitos.length >= 6 && c.tax_id.replace(/\D/g, '').includes(digitos));
+  });
+  const activos = todos.filter((c) => c.active).length;
+  const paginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
+  const actual = Math.min(page, paginas - 1);
+  const visibles = filtrados.slice(actual * POR_PAGINA, (actual + 1) * POR_PAGINA);
   const pedido = todos.find((entry) => entry.id === params.get('id'));
   const customer = pedido ?? visibles[0];
   const abrir = (id) => setParams(id ? { id } : {}, { replace: true });
-  const refresh = () => client.invalidateQueries({ queryKey: ['sales-customers', user?.id, activeCompanyId] });
 
-  function filtrar(nuevo, texto = search) {
-    setFiltro(nuevo);
+  const refresh = () => Promise.all(
+    ['sales-customers', 'sales-customer-extra-lists', 'sales-customer-types', 'sales-customer-situation']
+      .map((nombre) => client.invalidateQueries({ queryKey: [nombre, ...scope] })),
+  );
+
+  function filtrar(cambio) {
+    setFiltros((previos) => ({ ...previos, ...cambio }));
+    setPage(0);
+    abrir('');
+  }
+
+  function buscar(texto) {
     setSearch(texto);
     setPage(0);
     abrir('');
   }
 
-  async function assignList(target, listId) {
+  async function ejecutar(accion, mensaje, detalle) {
     setBusy(true);
     try {
-      await assignCustomerPriceList(activeCompanyId, target.id, listId);
-      await client.invalidateQueries({ queryKey: ['customer-price-lists', user?.id, activeCompanyId] });
-      notifySuccess(listId ? 'Lista asignada' : 'Vuelve a la lista predeterminada', target.name);
-    } catch (error) {
-      notifyError(error);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function toggle(target) {
-    setBusy(true);
-    try {
-      await setCustomerActive(activeCompanyId, target.id, !target.active);
+      await accion();
       await refresh();
-      notifySuccess(target.active ? 'Cliente desactivado' : 'Cliente activado');
+      notifySuccess(mensaje, detalle);
+      return true;
     } catch (error) {
       notifyError(error);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -107,20 +141,49 @@ export default function CustomersPage() {
       <Plus size={17} aria-hidden="true" /> Nuevo cliente
     </Boton>
   );
+  const importar = can('ventas_clientes', 'crear') && (
+    <Boton onClick={() => setAbierto('importar')}>
+      <Upload size={17} aria-hidden="true" /> Importar desde Excel
+    </Boton>
+  );
+  // Sin los catálogos no se puede revisar ni guardar con seguridad: el diálogo espera.
+  const catalogos = !tipos.isPending && !extras.isPending && !listas.isPending && !(autoriza && personas.isPending);
 
   const lista = (
     <>
       <Filtros
         texto={search}
         etiqueta="Nombre, CUIT o teléfono"
-        onBuscar={(texto) => filtrar(filtro, texto)}
-        opciones={[{ valor: '', nombre: 'Todos' }, { valor: 'activos', nombre: 'Activos' }, { valor: 'inactivos', nombre: 'Inactivos' }]}
-        valor={filtro}
-        onFiltrar={(valor) => filtrar(valor)}
+        onBuscar={buscar}
+        opciones={[
+          { valor: 'activos', nombre: 'Activos', cantidad: activos },
+          { valor: 'inactivos', nombre: 'Inactivos', cantidad: todos.length - activos },
+          { valor: '', nombre: 'Todos', cantidad: todos.length },
+        ]}
+        valor={filtros.estado}
+        onFiltrar={(estado) => filtrar({ estado })}
       />
+      {(contexto.tipos.length > 0 || (verTodos && contexto.personas.length > 1)) && (
+        <div className="vta-mas-filtros">
+          {contexto.tipos.length > 0 && (
+            <select className="vta-selector" aria-label="Tipo de cliente" value={filtros.tipo}
+              onChange={(event) => filtrar({ tipo: event.target.value })}>
+              <option value="">Todos los tipos</option>
+              {contexto.tipos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+            </select>
+          )}
+          {verTodos && contexto.personas.length > 1 && (
+            <select className="vta-selector" aria-label="Vendedor" value={filtros.vendedor}
+              onChange={(event) => filtrar({ vendedor: event.target.value })}>
+              <option value="">Todos los vendedores</option>
+              {contexto.personas.map((p) => <option key={p.usuario_id} value={p.usuario_id}>{p.nombre}</option>)}
+            </select>
+          )}
+        </div>
+      )}
       {!visibles.length && (
         <Vacio titulo="No se encontraron clientes">
-          <Boton onClick={() => filtrar('', '')}>Limpiar filtros</Boton>
+          <Boton onClick={() => { setSearch(''); filtrar({ ...SIN_FILTROS, estado: '' }); }}>Ver todos</Boton>
         </Vacio>
       )}
       <ul className="dx-renglones">
@@ -130,27 +193,37 @@ export default function CustomersPage() {
               seleccionada={entry.id === customer?.id}
               onClick={() => abrir(entry.id)}
               titulo={entry.name}
-              detalle={[entry.tax_id || 'Sin documento', entry.phone || 'Sin teléfono'].join(' · ')}
+              detalle={[documentoDe(entry), entry.phone || 'Sin teléfono'].join(' · ')}
               fin={!entry.active && <Insignia estado="atencion">Inactivo</Insignia>}
             />
           </li>
         ))}
       </ul>
-      <Paginas pagina={page} total={filtrados.length} onCambiar={setPage} nombre={['cliente', 'clientes']} />
+      <Paginas pagina={actual} total={filtrados.length} onCambiar={setPage} nombre={['cliente', 'clientes']} />
     </>
   );
 
   return (
-    <Contenido acciones={nuevo}>
+    <Contenido acciones={(
+      <>
+        {autoriza && <MasAcciones grupos={[[{ nombre: 'Tipos de cliente', onClick: () => setAbierto('tipos') }]]} />}
+        {importar}
+        {nuevo}
+      </>
+    )}>
       {query.error && (
         <AvisoError titulo="No se pudieron cargar los clientes" texto={friendlyError(query.error)}
           onReintentar={() => query.refetch()} />
       )}
+      {(tipos.error || extras.error) && (
+        <AvisoError titulo="No se pudieron cargar las condiciones de los clientes"
+          texto={friendlyError(tipos.error || extras.error)} onReintentar={() => { tipos.refetch(); extras.refetch(); }} />
+      )}
       {query.isPending && <Esqueleto />}
       {query.data && !todos.length && (
         <div className="dx-tarjeta">
-          <Vacio titulo="Todavía no hay clientes" texto="Cargá cada cliente una sola vez y reutilizalo en ventas y presupuestos.">
-            {nuevo}
+          <Vacio titulo="Todavía no hay clientes" texto="Cargalos uno por uno o todos juntos desde Excel.">
+            <div className="dx-grupo">{importar}{nuevo}</div>
           </Vacio>
         </div>
       )}
@@ -161,58 +234,53 @@ export default function CustomersPage() {
           onVolver={() => abrir('')}
           lista={lista}
           detalle={customer ? (
-            <div className="dx-ficha" key={customer.id}>
-              <header className="dx-ficha-cabeza">
-                <div>
-                  <h2>{customer.name}</h2>
-                  <p>{customer.tax_id || 'Sin documento'}</p>
-                </div>
-                <div className="dx-grupo">
-                  {!customer.active && <Insignia estado="atencion">Inactivo</Insignia>}
-                  {can('ventas_clientes', 'editar') && (
-                    <>
-                      <Boton onClick={() => setEditing(customer)}><Pencil size={16} aria-hidden="true" /> Editar</Boton>
-                      <MasAcciones grupos={[[{
-                        nombre: customer.active ? 'Desactivar' : 'Activar',
-                        destructiva: customer.active,
-                        apagada: busy ? 'Guardando…' : undefined,
-                        onClick: () => toggle(customer),
-                      }]]} />
-                    </>
-                  )}
-                </div>
-              </header>
-              <ul className="dx-renglones holgados">
-                {[['Teléfono', customer.phone], ['Correo', customer.email], ['Dirección', customer.address], ['Notas', customer.notes]]
-                  .map(([nombre, valor]) => (
-                    <li key={nombre}><span className="dx-sub">{nombre}</span>{valor || '—'}</li>
-                  ))}
-              </ul>
-              {listsQuery.isSuccess && (canAssign ? (
-                <Campo etiqueta="Lista de precios" como="select" disabled={busy}
-                  value={assigned.get(customer.id) ?? ''} onChange={(event) => assignList(customer, event.target.value)}>
-                  <option value="">Predeterminada</option>
-                  {priceLists.map((list) => <option key={list.id} value={list.id}>{list.name} ({list.currency})</option>)}
-                </Campo>
-              ) : (
-                <p className="dx-nota">
-                  Lista de precios: {priceLists.find((list) => list.id === assigned.get(customer.id))?.name ?? 'predeterminada'}
-                </p>
-              ))}
-            </div>
+            <FichaCliente
+              key={customer.id}
+              cliente={customer}
+              contexto={contexto}
+              ocupado={busy}
+              onEditar={() => setEditing(customer)}
+              onActivar={() => ejecutar(
+                () => saveCustomer(activeCompanyId, customer.id, { activo: !customer.active }),
+                customer.active ? 'Cliente desactivado' : 'Cliente activado',
+                customer.name,
+              )}
+              onEliminar={() => setBorrando(customer)}
+            />
           ) : (
             <Vacio titulo="Nada en este filtro" />
           )}
         />
       )}
-      {editing && (
+      {editing && catalogos && (
         <DialogoCliente
-          customer={editing.id ? editing : null}
+          cliente={editing.id ? editing : null}
+          contexto={contexto}
           onCerrar={() => setEditing(null)}
           onGuardado={async (id) => {
             await refresh();
             setEditing(null);
             if (id) abrir(id);
+          }}
+        />
+      )}
+      {abierto === 'importar' && catalogos && (
+        <ImportarClientes contexto={contexto} onImportado={refresh} onCerrar={() => setAbierto('')} />
+      )}
+      {abierto === 'tipos' && (
+        <DialogoTipos tipos={contexto.tipos} listas={contexto.listas} onCambiado={refresh} onCerrar={() => setAbierto('')} />
+      )}
+      {borrando && (
+        <ConfirmDeleteDialog
+          open
+          busy={busy}
+          title={`¿Eliminar a ${borrando.name}?`}
+          description="Solo se puede si nunca tuvo ventas, cotizaciones ni pedidos. Si tiene historial, desactivalo."
+          onCancel={() => setBorrando(null)}
+          onConfirm={async () => {
+            const ok = await ejecutar(() => deleteCustomer(activeCompanyId, borrando.id), 'Cliente eliminado', borrando.name);
+            setBorrando(null);
+            if (ok) abrir('');
           }}
         />
       )}

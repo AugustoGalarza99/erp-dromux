@@ -44,6 +44,15 @@ export async function createQuote(companyId, q, requestId) {
   );
 }
 
+export async function printQuote(companyId, quoteId, profile) {
+  const [detail, company, pdf] = await Promise.all([
+    getQuote(companyId, quoteId),
+    profile ?? getCompanyProfile(companyId),
+    import("./quotePdf"), // se carga recién al imprimir: no pesa en el resto de la aplicación
+  ]);
+  pdf.downloadQuotePdf(detail, company);
+}
+
 export async function setQuoteStatus(companyId, quoteId, status) {
   return unwrap(
     await supabase.rpc("set_quote_status", { p_company: companyId, p_quote: quoteId, p_status: status }),

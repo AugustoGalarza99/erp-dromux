@@ -62,7 +62,7 @@ Leer en voz alta solo la consigna. El camino es para quien toma notas.
 ### 5. Cobrar una venta
 **Consigna:** «[Cliente] te pagó en efectivo la mitad de lo que debe. Registralo».
 
-- **Camino:** Ventas → Cobros a clientes → la venta → Registrar cobro → monto y cuenta → Registrar cobro. También puede entrar por la venta.
+- **Camino:** Ventas → Cobranzas → el cliente → Registrar cobro → monto y cuenta → Cobrar. También puede entrar por la venta.
 - **Quedó bien si:** la venta dice «En parte» y el saldo es la mitad.
 - **Mirar:** si entra por Ventas o por Finanzas, y si nota que el botón está apagado porque falta elegir la cuenta.
 - **Tiempo de referencia:** 2 minutos.

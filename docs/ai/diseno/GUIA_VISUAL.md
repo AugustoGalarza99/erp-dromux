@@ -27,7 +27,7 @@ Un tablero claro sobre una luz suave que toma el color del módulo. El vidrio es
 | Movimientos | Stock › Movimientos | Resumen de Stock (solo hoy) |
 | Mercadería por recibir | Compras › Órdenes de compra | Resumen de Compras; Inicio |
 | Deuda con proveedores | Compras › Deudas y pagos | Resumen de Compras |
-| Por cobrar | Finanzas › Cobros a clientes | Inicio |
+| Por cobrar | Ventas › Cobranzas | Inicio |
 | Saldo de cuentas | Finanzas › Caja y bancos | Inicio |
 | Ganancia y margen | Finanzas › Rentabilidad (administrador) | ninguna |
 | Avisos | Campana | ninguna |
@@ -50,7 +50,7 @@ Escritos como habla el cliente: sustantivo corto en la pestaña, frase con verbo
 | Movimientos | Stock › Movimientos | El historial de cada entrada y salida. |
 | Remitos de entrega | Stock › Remitos | Entregas de mercadería con su comprobante. |
 | Resumen de ventas | Ventas › Resumen | Cómo vienen las ventas del mes. |
-| Presupuestos | Ventas › Presupuestos | Armá una cotización y enviala en PDF. |
+| Presupuestos | Ventas › Pedidos (vistas Pedidos y Cotizaciones) | De la cotización al pedido: qué pidió cada cliente y qué falta. |
 | Registrar venta | Ventas › Ventas | Registrá una venta y consultá las anteriores. |
 | Clientes | Ventas › Clientes | Los datos de cada cliente. |
 | Listas de precios | Ventas › Precios | Cuánto cobrás cada producto en cada lista. |
@@ -59,7 +59,7 @@ Escritos como habla el cliente: sustantivo corto en la pestaña, frase con verbo
 | Órdenes de compra | Compras › Órdenes de compra | Lo que le pediste a cada proveedor y lo que ya llegó. |
 | Proveedores | Compras › Proveedores | Quién te vende cada material y a qué precio. |
 | Compras y cuentas | Compras › Deudas y pagos | Lo que le debés a cada proveedor y lo que ya pagaste. |
-| Cuentas por cobrar / Cobros de clientes | Finanzas › Cobros a clientes | Quién te debe y cuánto. Registrá sus pagos. |
+| Cuentas por cobrar / Cobros a clientes | Ventas › Cobranzas | Quién te debe, qué está vencido y sus recibos. |
 | Tesorería | Finanzas › Caja y bancos | Cuánta plata hay en cada cuenta y cómo se movió. |
 | Rentabilidad y precios | Finanzas › Rentabilidad | Cuánto ganás con cada producto y cada venta. |
 | Resumen por período | Reportes › Por período | Ventas, compras y producción entre dos fechas. |

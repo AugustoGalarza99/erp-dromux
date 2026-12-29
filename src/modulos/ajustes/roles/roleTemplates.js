@@ -46,7 +46,7 @@ export const ROLE_TEMPLATES = [
   {
     id: 'ventas',
     label: 'Vendedor',
-    help: 'Cotiza, vende y hace el remito de sus ventas. Ve solo lo suyo y lo que le deben sus clientes. No cobra, no anula, no cambia precios ni ve costos o cajas.',
+    help: 'Cotiza, vende, entrega y hace sus remitos. Ve solo lo suyo y lo que le deben sus clientes. No cobra, no anula, no cambia precios ni ve costos o cajas.',
     build: () => [
       { resource: 'inicio', actions: ['ver'] },
       { resource: 'ventas_pedidos', actions: all },
@@ -61,11 +61,12 @@ export const ROLE_TEMPLATES = [
   {
     id: 'gerente_ventas',
     label: 'Gerente de ventas',
-    help: 'Lo mismo que el vendedor, para las ventas de todos. Además anula ventas, recibe devoluciones y cambia precios. No cobra ni ve costos o cajas.',
+    help: 'Lo mismo que el vendedor, para las ventas de todos. Además anula ventas, recibe devoluciones, cambia precios y autoriza descuentos y límites. No cobra ni ve costos o cajas.',
     build: () => [
       { resource: 'inicio', actions: ['ver'] },
       { resource: 'ventas_pedidos', actions: [...all, 'gestionar'] },
       { resource: 'ventas_de_todos', actions: ['ver'] },
+      { resource: 'ventas_autorizaciones', actions: ['ver', 'gestionar'] },
       { resource: 'ventas_entregas', actions: ['ver', 'crear'] },
       { resource: 'ventas_cobranzas', actions: ['ver'] },
       { resource: 'ventas_clientes', actions: all },

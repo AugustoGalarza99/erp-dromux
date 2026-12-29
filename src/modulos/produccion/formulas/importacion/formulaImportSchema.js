@@ -2,7 +2,7 @@
  * Reglas de la importación de fórmulas, sin nada del navegador ni de la base: se prueban solas
  * (supabase/base_nueva/pruebas/importar.mjs).
  */
-import { normalizeImportNumber } from '../../../stock/items/importacion/importNumber.js';
+import { normalizeImportNumber } from '../../../../compartido/utilidades/numeroImportado.js';
 
 export const COLUMNAS = [
   'producto',

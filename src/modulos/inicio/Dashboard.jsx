@@ -92,7 +92,7 @@ export default function Dashboard() {
     {
       nombre: 'Por cobrar',
       valor: dinero(datos.receivables, { vacio: '…' }),
-      a: '/finance/receivables',
+      a: '/sales/cobranzas',
       candado: candado(veCobros, 'ventas_cobranzas'),
     },
     {

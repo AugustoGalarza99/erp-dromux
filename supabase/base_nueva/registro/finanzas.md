@@ -2,6 +2,36 @@
 
 _Generado por `documentar.mjs`; no editar a mano._
 
+## finanzas_cheques
+
+Cheques recibidos: datos y si están en cartera, cobrados o anulados.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| id | uuid | sí | gen_random_uuid() | clave | — |
+| empresa_id | uuid | sí |  |  | — |
+| cobro_id | uuid | sí |  | → ventas_cobros | — |
+| electronico | boolean | sí | false |  | — |
+| banco | text | sí | ''::text |  | — |
+| numero | text | sí | ''::text |  | — |
+| librador | text | sí | ''::text |  | — |
+| librador_identificacion | text | sí | ''::text |  | — |
+| fecha_emision | date | no |  |  | — |
+| fecha_cobro | date | no |  |  | — |
+| importe | numeric(18,2) | sí |  |  | — |
+| estado | text | sí | 'en_cartera'::text |  | — |
+| creado_en | timestamp with time zone | sí | clock_timestamp() |  | — |
+
+Reglas:
+- `UNIQUE (empresa_id, cobro_id)`
+- `UNIQUE (empresa_id, id)`
+- `CHECK ((estado = ANY (ARRAY['en_cartera'::text, 'cobrado'::text, 'anulado'::text])))`
+- `CHECK ((fecha_cobro >= fecha_emision))`
+- `CHECK ((importe > (0)::numeric))`
+- `CHECK (((length(banco) <= 80) AND (length(numero) <= 40) AND (length(librador) <= 160) AND (length(librador_identificacion) <= 30)))`
+
+Automatismos: finanzas_cheques_protegido → ventas_recibo_protegido.
+
 ## finanzas_cobros_cuentas
 
 En qué cuenta entró cada cobro.
@@ -16,7 +46,7 @@ En qué cuenta entró cada cobro.
 
 Seguridad por filas: finanzas_cobros_cuentas_read (SELECT).
 
-Automatismos: treasury_sale_accounts_immutable → reject_stock_history_mutation.
+Automatismos: finanzas_cheque_cobrado → finanzas_cheque_cobrado, treasury_sale_accounts_immutable → reject_stock_history_mutation.
 
 ## finanzas_cotizaciones
 

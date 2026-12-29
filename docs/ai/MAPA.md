@@ -15,8 +15,8 @@ Las carpetas siguen el menú. Si falla una pantalla: carpeta del módulo → car
 | `modulos/stock/` | `resumen`, `items` (con `importacion`), `existencias`, `movimientos`, `remitos` |
 | `modulos/produccion/` | `resumen`, `ordenes-fabricacion`, `formulas`, `planificacion`, `disponibilidad` (¿Alcanza el stock?), `reposicion` (Faltantes), `envasado`, `envases`, `estadistica` |
 | `modulos/compras/` | `resumen`, `pedidos-internos`, `ordenes-compra`, `proveedores`, `cuentas-proveedores` |
-| `modulos/ventas/` | `resumen`, `presupuestos`, `registrar-venta`, `clientes`, `listas-precios` |
-| `modulos/finanzas/` | `cuentas-por-cobrar`, `tesoreria`, `rentabilidad` |
+| `modulos/ventas/` | `resumen`, `presupuestos`, `pedidos`, `entregas`, `registrar-venta`, `cobranzas`, `clientes`, `listas-precios` |
+| `modulos/finanzas/` | `tesoreria`, `rentabilidad` |
 | `modulos/ajustes/` | `usuarios`, `roles`, `catalogos` (depósitos, unidades, categorías), `documentos-produccion`, `archivados`, `perfil` |
 
 Reglas: `compartido/` dentro de un módulo es lo que usan varias de sus pantallas; el servicio vive en el módulo dueño del dato; los archivos nuevos se nombran en español.

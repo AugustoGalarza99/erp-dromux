@@ -128,8 +128,12 @@ export const MEDIO_PAGO_ETIQUETA = {
   transferencia: "Transferencia",
   tarjeta: "Tarjeta",
   cheque: "Cheque",
+  pago_a_tercero: "Pago a un tercero",
   otro: "Otro",
 };
+
+/* Medios que se eligen al cobrar una sola venta. El pago a un tercero necesita proveedor: va por recibo. */
+export const MEDIOS_COBRO_SIMPLE = Object.entries(MEDIO_PAGO_ETIQUETA).filter(([clave]) => clave !== "pago_a_tercero");
 
 export const MODOS_PAGO = ["pendiente", "parcial", "pagado"];
 

@@ -22,6 +22,18 @@ export const lineTotal = (quantity, unit) => {
   return fromCents((micro * toCents(unit) + 500000n) / 1000000n);
 };
 
+/* IVA de la venta: por alícuota, sobre la suma de sus renglones (igual que el servidor). */
+export const taxTotal = (renglones) => {
+  const bases = new Map();
+  renglones.forEach(({ importe, alicuota }) => {
+    const centesimos = Math.round(Number(alicuota ?? 0) * 100);
+    if (centesimos > 0) bases.set(centesimos, (bases.get(centesimos) ?? 0n) + toCents(importe));
+  });
+  let suma = 0n;
+  bases.forEach((base, centesimos) => { suma += (base * BigInt(centesimos) + 5000n) / 10000n; });
+  return fromCents(suma);
+};
+
 export const newLine = () => ({
   key: crypto.randomUUID(), itemId: '', warehouseId: '', lotCode: '', quantity: '1',
   discount: '', discountReason: '',

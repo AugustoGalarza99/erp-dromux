@@ -232,7 +232,7 @@ Automatismos: stock_operations_immutable → reject_stock_operation_mutation.
 
 ## stock_remitos
 
-Remitos de entrega.
+Remitos de entrega y quién recibió.
 
 | Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
 |---|---|---|---|---|---|
@@ -252,18 +252,24 @@ Remitos de entrega.
 | autor_id | uuid | sí |  | → users | ver |
 | creado_en | timestamp with time zone | sí | clock_timestamp() |  | ver |
 | archivado | boolean | sí | false |  | ver |
+| direccion_entrega | text | sí | ''::text |  | ver |
+| recibido_por | text | no |  |  | ver |
+| recibido_en | timestamp with time zone | no |  |  | ver |
 
 Reglas:
 - `CHECK (((tipo = 'produccion'::text) = (orden_id IS NOT NULL)))`
 - `CHECK (((tipo = 'venta'::text) = (venta_id IS NOT NULL)))`
 - `CHECK (((estado = 'anulado'::text) = ((anulado_en IS NOT NULL) AND (motivo_anulacion IS NOT NULL))))`
 - `CHECK (((length(btrim(destinatario)) >= 3) AND (length(btrim(destinatario)) <= 120)))`
+- `CHECK ((length(direccion_entrega) <= 300))`
 - `UNIQUE (empresa_id, id)`
 - `UNIQUE (empresa_id, numero)`
 - `UNIQUE (empresa_id, solicitud_id)`
 - `CHECK ((estado = ANY (ARRAY['emitido'::text, 'anulado'::text])))`
 - `CHECK (((length(btrim(nota)) >= 3) AND (length(btrim(nota)) <= 300)))`
 - `CHECK ((numero > 0))`
+- `CHECK (((length(btrim(recibido_por)) >= 3) AND (length(btrim(recibido_por)) <= 120)))`
+- `CHECK (((recibido_por IS NULL) = (recibido_en IS NULL)))`
 - `CHECK ((tipo = ANY (ARRAY['produccion'::text, 'materiales'::text, 'productos'::text, 'venta'::text])))`
 
 Seguridad por filas: stock_remitos_read (SELECT).

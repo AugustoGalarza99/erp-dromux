@@ -129,22 +129,3 @@ export async function listPriceHistory(companyId, listId, itemId, page = 0) {
     }),
   );
 }
-
-export async function listCustomerPriceLists(companyId) {
-  return unwrap(
-    await supabase
-      .from("ventas_clientes")
-      .select("customer_id:id, price_list_id:lista_precio_id")
-      .eq("empresa_id", companyId)
-      .not("lista_precio_id", "is", null)
-      .limit(2000),
-  );
-}
-
-export async function assignCustomerPriceList(companyId, customerId, listId) {
-  return unwrap(
-    await supabase.rpc("assign_customer_price_list", {
-      p_company: companyId, p_customer: customerId, p_list: listId || null,
-    }),
-  );
-}

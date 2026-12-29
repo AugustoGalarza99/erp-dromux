@@ -39,6 +39,7 @@ import { formatQuantity } from "../compartido/stockNumber";
 import { listSales } from "../../ventas/compartido/sales";
 import ComponerRemito from "./ComponerRemito";
 import StockShell from "../compartido/StockShell";
+import { MARCAS } from "../../ventas/pedidos/estadoPedido";
 import { lotLabel } from "../../../compartido/utilidades/display";
 import { logoDocumentos } from "../../../compartido/servicios/logoDocumentos";
 
@@ -50,7 +51,7 @@ const kinds = {
 };
 
 export default function DeliveryNotesPage() {
-  const { activeCompanyId, activeCompany, user, can } = useAuth();
+  const { activeCompanyId, activeCompany, user, can, planIncluye } = useAuth();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const linkedJobId = params.get("job") ?? "";
@@ -177,7 +178,7 @@ export default function DeliveryNotesPage() {
       const job = jobs.find((entry) => entry.id === note.job_id);
       const product = items.find((item) => item.id === job?.product_id);
       downloadDeliveryNotePdf(
-        note,
+        { ...note, mark: marcaDe(note) },
         activeCompany?.name,
         job && `OF ${job.number} · ${product?.name ?? "Producto"}`,
         await logoDocumentos(activeCompanyId),
@@ -209,6 +210,8 @@ export default function DeliveryNotesPage() {
     }
   }
 
+  // La marca de la venta se ve solo con Facturación y a quien puede ver el pedido.
+  const marcaDe = (note) => (planIncluye("facturacion") ? MARCAS[note.sale?.sales_order?.mark] : "");
   const actual = allNotes.find((entry) => entry.id === ver);
   const puedeCrear = can("stock", "crear") && can("items", "ver");
   const fallo = notesQuery.error || itemsQuery.error || jobsQuery.error;
@@ -253,7 +256,7 @@ export default function DeliveryNotesPage() {
               onClick={() => abrir(note.id)}
               seleccionada={note.id === ver}
               titulo={`Nº ${note.number} · ${note.recipient}`}
-              detalle={`${kinds[note.kind]} · ${fecha(note.created_at)}`}
+              detalle={`${kinds[note.kind]} · ${fecha(note.created_at)}${marcaDe(note) ? ` · ${marcaDe(note)}` : ""}`}
               fin={note.status === "anulado" && <Insignia estado="urgente">Anulado</Insignia>}
             />
           </li>
@@ -299,7 +302,8 @@ export default function DeliveryNotesPage() {
             tipo={kinds[actual.kind]}
             lineas={lineas}
             onPdf={() => printNote(actual)}
-            onAnular={(actual.kind === "venta" ? can("ventas_entregas", "gestionar") : can("stock", "eliminar")) && actual.status === "emitido"
+            marca={marcaDe(actual)}
+            onAnular={(actual.kind === "venta" ? can("ventas_entregas", "gestionar") && !actual.sale?.pedido_id : can("stock", "eliminar")) && actual.status === "emitido"
               ? () => { setVoidTarget(actual); setReason(""); }
               : null}
             onEliminado={() => abrir("")}
@@ -378,7 +382,7 @@ export default function DeliveryNotesPage() {
 }
 
 /* Lo entregado en un remito, con su PDF y lo que se puede hacer con él. */
-function DetalleRemito({ note, tipo, lineas, onPdf, onAnular, onEliminado }) {
+function DetalleRemito({ note, tipo, lineas, marca, onPdf, onAnular, onEliminado }) {
   const { can } = useAuth();
   const limpieza = useLimpieza("remitos", note.id, `Remito ${note.number} · ${note.recipient}`, onEliminado);
   const anulado = note.status === "anulado";
@@ -402,6 +406,17 @@ function DetalleRemito({ note, tipo, lineas, onPdf, onAnular, onEliminado }) {
         {tipo} · {fechaHora(note.created_at)}
         {note.sale_id && ` · Venta Nº ${note.sale?.number ?? "—"} · ${note.sale?.customer_name ?? note.recipient}`}
       </p>
+      {(marca || note.address || note.received_by) && (
+        <p className="dx-nota">
+          {[marca, note.address && `Entregar en ${note.address}`, note.received_by && `Recibió ${note.received_by}`]
+            .filter(Boolean).join(" · ")}
+        </p>
+      )}
+      {note.sale?.pedido_id && note.status === "emitido" && (
+        <p className="dx-nota">
+          Es la entrega de un pedido: se anula desde Ventas › Pedidos, con «Devolver o anular».
+        </p>
+      )}
       {note.note && <p>{note.note}</p>}
       {note.void_reason && <p className="stk-error">Motivo de anulación: {note.void_reason}</p>}
       <div className="stk-acciones">

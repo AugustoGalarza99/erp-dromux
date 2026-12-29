@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
 import Boton from "../../../compartido/componentes/Boton";
@@ -7,6 +7,7 @@ import { useAuth } from "../../../compartido/contextos/AuthContext";
 import { dinero } from "../../../compartido/utilidades/formato";
 import { friendlyError, notifyError, notifySuccess } from "../../../compartido/utilidades/notifications";
 import { createQuote, getCompanyProfile, getQuote } from "./quotes";
+import { getOrder, getQuoteSource } from "../pedidos/pedidos";
 import { getDiscountPolicy, getSalePrices, listCustomers, listSaleProducts } from "../compartido/sales";
 import { addDays, discountOf, lineTotal, totales, unitPrice } from "./calculoPresupuesto";
 import ProductosPresupuesto from "./ProductosPresupuesto";
@@ -20,7 +21,7 @@ const nuevoInteresado = () => ({ name: "", taxId: "", email: "", phone: "", addr
  * Alta de un presupuesto en tres pasos, con vista previa. Queda montado aunque se cierre: lo cargado
  * no se pierde hasta crearlo.
  */
-export default function QuoteEditor({ abierto, onCancel, onCreated }) {
+export default function QuoteEditor({ abierto, copiar, onCancel, onCreated }) {
   const { activeCompanyId, user } = useAuth();
   const scope = [user?.id, activeCompanyId];
   const [paso, setPaso] = useState(0);
@@ -36,6 +37,27 @@ export default function QuoteEditor({ abierto, onCancel, onCreated }) {
   const [busy, setBusy] = useState(false);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const enabled = Boolean(activeCompanyId && abierto);
+
+  // «Duplicar»: copiar es "cotizacion:<id>" o "pedido:<id>". Se toman cliente, productos y descuentos; el precio es el de hoy.
+  const [copiada, setCopiada] = useState("");
+  const [tipo, origenId] = (copiar ?? "").split(":");
+  const copia = useQuery({
+    queryKey: ["quote-copy", ...scope, copiar],
+    queryFn: () => (tipo === "pedido" ? getOrder(activeCompanyId, origenId) : getQuoteSource(activeCompanyId, origenId)),
+    enabled: enabled && Boolean(origenId), retry: false,
+  });
+  useEffect(() => {
+    if (!abierto || !copiar || !copia.data || copiada === copiar) return;
+    setCustomerId(copia.data.cliente_id ?? "");
+    setLines(copia.data.lineas.map((line) => ({
+      key: crypto.randomUUID(), itemId: line.item_id, quantity: String(Number(line.cantidad)),
+      discount: Number(line.descuento_porcentaje) ? String(Number(line.descuento_porcentaje)) : "",
+      discountReason: line.descuento_motivo ?? "",
+    })));
+    setPaso(0);
+    setRequestId(crypto.randomUUID());
+    setCopiada(copiar);
+  }, [abierto, copiar, copia.data, copiada]);
 
   const customers = useQuery({ queryKey: ["sales-customers", ...scope], queryFn: () => listCustomers(activeCompanyId), enabled });
   const products = useQuery({ queryKey: ["sales-products", ...scope], queryFn: () => listSaleProducts(activeCompanyId), enabled });
@@ -98,6 +120,7 @@ export default function QuoteEditor({ abierto, onCancel, onCreated }) {
     setShowTax(true);
     setTaxIncluded(false);
     setLines([]);
+    setCopiada("");
     setRequestId(crypto.randomUUID());
   }
 
@@ -114,7 +137,7 @@ export default function QuoteEditor({ abierto, onCancel, onCreated }) {
         customerId, ...prospect, validUntil, note, showTax, taxIncluded, lines,
       }, requestId);
       const [detail, profile] = await Promise.all([getQuote(activeCompanyId, id), getCompanyProfile(activeCompanyId)]);
-      notifySuccess("Presupuesto creado", `Nº ${String(detail.number).padStart(5, "0")} · ${detail.customer_name}`);
+      notifySuccess("Cotización creada", `Nº ${String(detail.number).padStart(5, "0")} · ${detail.customer_name}`);
       closePreview();
       limpiar();
       await onCreated(detail, profile);
@@ -171,7 +194,7 @@ export default function QuoteEditor({ abierto, onCancel, onCreated }) {
         ocupado={busy}
         pasos={PASOS}
         paso={paso}
-        titulo="Nuevo presupuesto"
+        titulo={copiar ? "Nueva cotización (copia)" : "Nueva cotización"}
         onCerrar={onCancel}
         pie={(
           <>
@@ -230,7 +253,7 @@ export default function QuoteEditor({ abierto, onCancel, onCreated }) {
               <label className="dx-casilla">
                 <input type="checkbox" checked={showTax}
                   onChange={(event) => { setShowTax(event.target.checked); if (event.target.checked) setTaxIncluded(false); }} />
-                Mostrar el IVA discriminado en el presupuesto
+                Mostrar el IVA discriminado en la cotización
               </label>
               <label className="dx-casilla">
                 <input type="checkbox" checked={taxIncluded && !showTax} disabled={showTax}
@@ -255,7 +278,7 @@ export default function QuoteEditor({ abierto, onCancel, onCreated }) {
                   <span className="dx-cifra">{dinero(total)}</span>
                 </li>
               </ul>
-              <p className="dx-nota">El precio final lo confirma el sistema al crear el presupuesto y queda guardado con esos valores.</p>
+              <p className="dx-nota">El precio final lo confirma el sistema al crear la cotización y queda guardado con esos valores.</p>
             </div>
           )}
         </form>
@@ -265,7 +288,7 @@ export default function QuoteEditor({ abierto, onCancel, onCreated }) {
         ancho
         abierto={Boolean(previewUrl)}
         ocupado={busy}
-        titulo="Vista previa del presupuesto"
+        titulo="Vista previa de la cotización"
         descripcion="Así lo va a ver tu cliente. El número y los importes definitivos los confirma el sistema al crearlo."
         onCerrar={closePreview}
         pie={(
@@ -277,7 +300,7 @@ export default function QuoteEditor({ abierto, onCancel, onCreated }) {
           </>
         )}
       >
-        <iframe className="vta-vista-previa" title="Vista previa del presupuesto en PDF" src={`${previewUrl}#navpanes=0&view=FitH`} />
+        <iframe className="vta-vista-previa" title="Vista previa de la cotización en PDF" src={`${previewUrl}#navpanes=0&view=FitH`} />
       </Dialogo>
     </>
   );

@@ -12,7 +12,8 @@ export async function listDeliveryNotes(companyId) {
       .from("stock_remitos")
       .select(
         `id, number:numero, kind:tipo, job_id:orden_id, sale_id:venta_id,
-      sale:ventas(number:numero, customer_name:cliente_nombre), recipient:destinatario,
+      sale:ventas(number:numero, customer_name:cliente_nombre, pedido_id, sales_order:ventas_pedidos!ventas_pedido_fkey(mark:marca)),
+      recipient:destinatario, address:direccion_entrega, received_by:recibido_por,
       note:nota, status:estado, void_reason:motivo_anulacion, created_at:creado_en,
       delivery_note_lines:stock_remitos_lineas(line_no:linea, item_id, sale_line_no:venta_linea,
         item_code:item_codigo, item_name:item_nombre, unit_symbol:unidad_simbolo,

@@ -11,7 +11,7 @@ import { discountOf, finalPrice, lineTotal } from './calculoVenta';
  * Sin el módulo Stock (conStock en falso) no se piden depósito ni lote.
  */
 export default function RenglonVenta({
-  line, numero, products, item, base, listName, tax, policy, warehouses, companyId, conStock, balance,
+  line, numero, products, item, base, listName, tax, sumaIva, policy, warehouses, companyId, conStock, balance,
   onChange, onRemove, disabledRemove,
 }) {
   const lotsQuery = useQuery({
@@ -114,7 +114,7 @@ export default function RenglonVenta({
                   <>
                     {listName ? `Lista ${listName}` : 'Precio del producto'} · {dinero(base)} por {item.units?.symbol ?? 'unidad'}
                     {discount > 0 ? ` − ${discount} % = ${dinero(unit)}` : ''}
-                    {tax != null ? ` · IVA ${tax} % (informativo, no se suma)` : ''}
+                    {tax != null ? ` · IVA ${tax} % (${sumaIva ? 'se suma al total' : 'informativo, no se suma'})` : ''}
                   </>
                 )}
               </span>

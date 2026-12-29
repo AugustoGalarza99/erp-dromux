@@ -1,10 +1,10 @@
-/* Estados de un presupuesto; «vencido» sale de la fecha de validez. */
+/* Estados de una cotización; «vencido» sale de la fecha de validez. */
 export const ESTADOS_PRESUPUESTO = {
-  abierto: { nombre: "Abierto", insignia: "" },
-  vencido: { nombre: "Vencido", insignia: "atencion" },
-  aceptado: { nombre: "Aceptado", insignia: "bien" },
-  rechazado: { nombre: "Rechazado", insignia: "urgente" },
-  cancelado: { nombre: "Cancelado", insignia: "urgente" },
+  abierto: { nombre: "Abierta", insignia: "" },
+  vencido: { nombre: "Vencida", insignia: "atencion" },
+  aceptado: { nombre: "Aceptada", insignia: "bien" },
+  rechazado: { nombre: "Rechazada", insignia: "urgente" },
+  cancelado: { nombre: "Cancelada", insignia: "urgente" },
 };
 
 export const numeroPresupuesto = (numero) => String(numero).padStart(5, "0");

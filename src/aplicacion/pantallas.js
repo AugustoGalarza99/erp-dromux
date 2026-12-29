@@ -58,16 +58,17 @@ export const SupplierAccountsPage = pantalla('/purchases/accounts',
   () => import('../modulos/compras/cuentas-proveedores/SupplierAccountsPage'));
 
 export const SalesOverview = pantalla('/sales', () => import('../modulos/ventas/resumen/SalesOverview'));
-export const QuotesPage = pantalla('/sales/quotes', () => import('../modulos/ventas/presupuestos/QuotesPage'));
+export const PedidosPage = pantalla('/sales/pedidos', () => import('../modulos/ventas/pedidos/PedidosPage'));
+export const QuotesPage = pantalla('/sales/pedidos', () => import('../modulos/ventas/presupuestos/QuotesPage'));
+export const EntregasPage = pantalla('/sales/pedidos', () => import('../modulos/ventas/entregas/EntregasPage'));
 export const CustomersPage = pantalla('/sales/customers', () => import('../modulos/ventas/clientes/CustomersPage'));
 export const PriceListsPage = pantalla('/sales/lista-precios',
   () => import('../modulos/ventas/listas-precios/PriceListsPage'));
+export const CobranzasPage = pantalla('/sales/cobranzas', () => import('../modulos/ventas/cobranzas/CobranzasPage'));
 export const SalesOrdersPage = pantalla('/sales/orders', () => import('../modulos/ventas/registrar-venta/SalesOrdersPage'));
 
 export const TreasuryPage = pantalla('/finance/treasury', () => import('../modulos/finanzas/tesoreria/TreasuryPage'));
 export const CostsPage = pantalla('/finance/costs', () => import('../modulos/finanzas/rentabilidad/CostsPage'));
-export const ReceivablesPage = pantalla('/finance/receivables',
-  () => import('../modulos/finanzas/cuentas-por-cobrar/ReceivablesPage'));
 
 export const ReportsPage = pantalla('/reports', () => import('../modulos/reportes/ReportsPage'));
 export const GuidePage = pantalla('/ayuda', () => import('../modulos/ayuda/GuidePage'));

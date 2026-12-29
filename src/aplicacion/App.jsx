@@ -21,7 +21,7 @@ import {
   ItemEditor, ItemsPage, ManufacturingAvailabilityPage, MovementsPage, PackagingPage, PriceListsPage,
   ProductionDocumentSettings, ProductionOrdersPage, ProductionOverview, ProductionPlanningPage,
   ProductionStatsPage, EnvasadoPage, ProfilePage, PurchaseOrdersPage, PurchaseRequestsPage, PurchasesOverview,
-  QuotesPage, ReceivablesPage, ReplenishmentPage, ReportsPage, RolesPage, SalesOrdersPage,
+  CobranzasPage, EntregasPage, PedidosPage, QuotesPage, ReplenishmentPage, ReportsPage, RolesPage, SalesOrdersPage,
   SalesOverview, StockOverview, StockPage, SupplierAccountsPage, SuppliersPage, TreasuryPage,
   UpdatesPage, UsersPage,
 } from "./pantallas";
@@ -99,8 +99,11 @@ const contenidos = {
     />
   ),
   "/sales": <SalesOverview />,
-  "/sales/quotes": <QuotesPage />,
+  "/sales/pedidos": (
+    <ConVistas ruta="/sales/pedidos" contenidos={{ pedidos: PedidosPage, cotizaciones: QuotesPage, entregas: EntregasPage }} />
+  ),
   "/sales/orders": <SalesOrdersPage />,
+  "/sales/cobranzas": <CobranzasPage />,
   "/sales/customers": <CustomersPage />,
   "/sales/lista-precios": <PriceListsPage />,
   "/purchases": <PurchasesOverview />,
@@ -108,7 +111,6 @@ const contenidos = {
   "/purchases/orders": <PurchaseOrdersPage />,
   "/purchases/suppliers": <SuppliersPage />,
   "/purchases/accounts": <SupplierAccountsPage />,
-  "/finance/receivables": <ReceivablesPage />,
   "/finance/treasury": <TreasuryPage />,
   "/finance/costs": <CostsPage />,
   "/reports": <ReportsPage />,

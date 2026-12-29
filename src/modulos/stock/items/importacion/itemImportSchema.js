@@ -1,5 +1,5 @@
 import { TIPO_ITEM_ETIQUETA } from '../../../../compartido/valores';
-import { normalizeImportNumber } from './importNumber';
+import { normalizeImportNumber } from '../../../../compartido/utilidades/numeroImportado';
 
 function readNumber(value, numericCell, number, header) {
   try {

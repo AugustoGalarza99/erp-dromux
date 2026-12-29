@@ -6,6 +6,13 @@ Problemas conocidos de la base nueva y la aplicación. P0: fuga entre empresas, 
 | ID | Prioridad | Tema | Hallazgo | Dónde se resuelve |
 |---|---|---|---|---|
 | H-V01 | P1 | Ventas | El rol vendedor no puede registrar ventas, remitos ni devoluciones: el servidor exige `stock` crear y su plantilla no lo tiene. **Resuelto: cambio 021 aplicado el 29/12** | `planes/ventas/plan.md` |
+| H-V02 | P2 | Ventas | La venta directa no mira el límite de crédito ni deja elegir lista, y no puede usar lo apartado para ese mismo cliente. **Resuelto en la base, cambio 023 aplicado el 29/12:** la entrega de un pedido resuelve los tres casos; la venta directa sigue igual | `planes/ventas/plan.md`, sesión 5 |
+| H-V03 | P3 | Ventas | Si vence un lote apartado, o se contrata Stock con pedidos ya cargados, el pedido muestra lo apartado viejo hasta el próximo movimiento del producto o hasta fabricar lo que falta. **Resuelto en la base, 023 aplicado el 29/12:** también se corrige al preparar la entrega | Sesión 5 |
+| H-V04 | P3 | Ventas | Algunos mensajes de error del servidor todavía dicen «presupuesto» cuando hablan de una cotización. **Resuelto: 023 aplicado el 29/12** | Próximo cambio de base de Ventas (sesión 5) |
+| H-V05 | P3 | Ventas | Quien solo tiene el permiso de Entregas puede leer el total de una venta (no los precios por producto) si consulta la base directo. Las pantallas de entrega no lo muestran | Sesión 16 |
+| H-V06 | P3 | Ventas | La marca de la venta (Presupuesto o Por facturar) en remitos la ve solo quien puede ver el pedido: quien despacha no la ve en Stock. No afecta hasta tener Facturación | Sesión 9 u 11 |
+| H-V07 | P3 | Ventas | La venta directa no lleva marca (Presupuesto o Por facturar): suma o no IVA según una opción de la empresa | Sesión 9 |
+| H-V08 | P3 | Ventas | Ventas › Ventas muestra solo las últimas 60: el enlace a una venta más vieja (desde Cobranzas) no la abre | Suelto |
 | H-C03 | P2 | Compras | Importes visibles sin permiso de costos en órdenes, recepciones, estadística y PDF («Solo consulta»). Incluye a H-011b | `planes/compras.md`, sesión 1 |
 | H-C04 | P2 | Compras | Compras no puede ver Deudas y pagos: exige Finanzas | Sesión 1 |
 | H-C06 | P2 | Compras | Cancelar una orden ignora borradores y anticipos; varios borradores quedan trabados | Sesión 2 |
@@ -13,7 +20,7 @@ Problemas conocidos de la base nueva y la aplicación. P0: fuga entre empresas, 
 | H-C05 | P2 | Compras | No se pueden anular recepciones ni pagos confirmados | Sesiones 4 y 5 |
 | H-C08 | P3 | Compras | Pago y cancelación a la vez (hipótesis); centavos impagables; 2 decimales; listas grandes; cotizaciones escritas sin pasar por función | Sesiones 1, 2, 5 y 6 |
 | H-D02 | P3 | Compras | El operario crea pedidos y no puede cancelar los propios. Falta decidir | Compras |
-| H-D03 | P2 | Finanzas | Cobros viene por fecha en páginas de 25: una venta vieja sin cobrar puede quedar en otra página | Ventas (servidor) |
+| H-D03 | P2 | Ventas | Cobros venía por fecha y una venta vieja sin cobrar podía quedar oculta. **Resuelto: Ventas › Cobranzas ordena lo vencido primero (sesión 8, 29/12)** | Ventas |
 | H-D04 | P2 | Finanzas | Un rol con Finanzas y sin Ventas no ve Cobros. Decidido: Cobros es de Ventas. **Resuelto: 021 aplicado el 29/12** | Ventas |
 | H-D05 | P3 | Producción | Presentaciones muestra la lista completa, sin páginas | Suelto |
 | H-D06 | P3 | Pantallas | Sin red, ¿Alcanza el stock? y Deudas y pagos no ofrecen «Reintentar»; el alta de ítem no da aviso general | Suelto |

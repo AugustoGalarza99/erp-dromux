@@ -35,11 +35,13 @@ export function buildDeliveryNotePdf(note, companyName, jobLabel, logo = '') {
   pdf.setFontSize(10);
   const lines = [
     `Destino: ${note.recipient}`,
+    ...(note.address ? [`Dirección de entrega: ${note.address}`] : []),
     `Tipo: ${{ produccion: 'Para fabricación', materiales: 'Materiales',
       productos: 'Semielaborados y productos', venta: 'Entrega de venta' }[note.kind]}`,
     ...(note.sale?.number ? [`Venta Nº ${note.sale.number} · ${note.sale.customer_name}`] : []),
     ...(jobLabel ? [`Orden de fabricación: ${jobLabel}`] : []),
     `Observaciones: ${note.note}`,
+    ...(note.mark ? [`${note.mark} · Documento no válido como factura`] : []),
   ];
   let y = 53;
   for (const line of lines) {
@@ -69,6 +71,7 @@ export function buildDeliveryNotePdf(note, companyName, jobLabel, logo = '') {
   pdf.setFontSize(9);
   pdf.text('Entregó: ____________________   Recibió: ____________________', 16, signY);
   pdf.text('Aclaración: __________________   Fecha: _____________________', 16, signY + 9);
+  if (note.received_by) pdf.text(`Recibió: ${note.received_by}`, 16, signY + 16);
   if (note.status === 'anulado') {
     pdf.setTextColor(177, 48, 54);
     pdf.setFont('helvetica', 'bold');

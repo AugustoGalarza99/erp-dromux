@@ -136,19 +136,29 @@ Pasos: **Borrador → Pagado**; `cancelado` aparte. Lo que sigue en borrador: **
 
 ## 4. Ventas y cobros (sesión 9)
 
-### Presupuesto
-Pasos: **Abierto → Respondido**. Guardado: `abierto`, `aceptado`, `rechazado`, `cancelado`; «vencido» sale de la fecha.
+### Cotización (Ventas › Pedidos, vista Cotizaciones)
+Pasos: **Cotización → Pedido → Entrega**. Guardado: `abierto`, `aceptado`, `rechazado`, `cancelado`; «vencida» sale de la fecha.
 
 | Estado | Lo que sigue | Más acciones |
 |---|---|---|
-| Abierto | «Esperando respuesta». **El cliente aceptó** | PDF, Rechazado, Cancelar |
-| Vencido | «Venció el…» | PDF, Rechazado, Cancelar; Aceptar igual, solo administrador |
-| Aceptado | «Cargá la venta en Ventas» con enlace | PDF; Reabrir, solo administrador |
-| Rechazado o cancelado | sin botón | PDF; Reabrir, solo administrador |
+| Abierta | **El cliente aceptó: pasar a pedido** | PDF, Duplicar, Aceptada sin pedido, Rechazada, Cancelar |
+| Vencida | **Ver precios y pasar a pedido** (precios de hoy) | PDF, Duplicar, Rechazada, Cancelar; aceptar con el precio anterior, solo administrador |
+| Aceptada sin pedido | **Pasar a pedido** | PDF, Duplicar; Reabrir, solo administrador |
+| Con pedido | Ver el pedido | PDF, Duplicar |
+| Rechazada o cancelada | sin botón | PDF, Duplicar; Reabrir, solo administrador |
 
-- Crear: `ventas` crear y ver; hasta 200 productos y un año de vigencia. Cambiar estado: `ventas` editar. No se edita ni se borra.
-- **No se convierte en venta:** no poner un botón que lo sugiera. Es función nueva, espera la reunión de Ventas.
-- En celular hoy solo se ven PDF y «Aceptado». Las demás acciones tienen que estar en «Más acciones».
+### Pedido (cambio 022)
+Pasos: **Cotización → Pedido → Entrega** (sin «Cotización» si no hubo). Guardado: `por_autorizar`, `confirmado`, `entregado`, `cerrado`, `rechazado`, `cancelado`; «Entregado en parte» sale de lo entregado.
+
+| Situación | Lo que sigue | Permiso |
+|---|---|---|
+| Espera autorización | **Autorizar** / No autorizar | `ventas_autorizaciones` |
+| Confirmado con faltantes y fórmula | **Fabricar lo que falta** | `produccion_ordenes` crear |
+| Confirmado con algo para salir | **Entregar** (lleva a la vista Entregas) | `ventas_entregas` crear |
+| Entregado o cerrado | sin botón; abajo, las entregas | |
+| Entrega hecha | PDF, Quién recibió, Devolver o anular | `ventas_entregas`; devolver, `ventas_pedidos` gestionar |
+
+Más acciones: duplicar como cotización, PDF de la cotización, ver órdenes, dar de baja lo apartado (quien autoriza) y cancelar con motivo. Un pedido no se edita.
 
 ### Venta
 No guarda estado. En vez de pasos se muestran **dos avances**, que son independientes:

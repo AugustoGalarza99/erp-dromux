@@ -53,11 +53,13 @@ export const guideSections = [
     description: 'Elegí cliente y productos; el stock se descuenta al confirmar.',
     steps: [
       'Verificá los precios en Ventas › Precios y el stock del depósito.',
-      'Armá una cotización en Ventas › Presupuestos: no descuenta stock.',
+      'Armá una cotización en Ventas › Pedidos: no descuenta stock. Si el cliente acepta, pasala a pedido.',
       'Registrá la venta en Ventas › Ventas: pendiente, pagada o con cobro parcial.',
-      'Hacé el remito desde la misma venta y registrá los pagos en Ventas › Cobros a clientes.',
+      'Entregá los pedidos en Ventas › Pedidos › Entregas, todo o por partes: ahí se descuenta el stock y sale el remito.',
+      'Si algo vuelve, abrí el pedido y usá «Devolver o anular»: decidís si vuelve al stock y si se entrega de nuevo.',
+      'En una venta directa, hacé el remito desde la venta. Los pagos se registran en Ventas › Cobranzas.',
     ],
-    routes: ['/sales/', '/finance/receivables'],
+    routes: ['/sales/'],
     hint: 'Un cobro cargado al confirmar la venta queda registrado: no lo cargues dos veces.',
   },
   {
@@ -66,7 +68,7 @@ export const guideSections = [
     resource: 'finanzas',
     description: 'Consultá saldos, movimientos y pagos.',
     steps: [
-      'Los pagos de tus clientes se registran en Ventas › Cobros a clientes y entran en la cuenta que elijas.',
+      'Los pagos de tus clientes se registran en Ventas › Cobranzas y entran en la cuenta que elijas.',
       'En Finanzas › Caja y bancos consultá las cuentas y sus movimientos.',
       'El administrador compara ingreso, costo y ganancia en Finanzas › Rentabilidad.',
     ],

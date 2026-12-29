@@ -1,6 +1,6 @@
 # Plan maestro: Ventas y Facturación
 
-- **Estado:** aprobado por el dueño el 29/12/2026. Sesión 1 cerrada (cambio 021 aplicado). Sigue la 2.
+- **Estado:** aprobado por el dueño el 29/12/2026. Sesión 1 cerrada (cambio 021 aplicado). Sesión 2 cerrada (cambio 022 aplicado). Sesión 3 cerrada (pantalla de Clientes; falta el recorrido del dueño). Sesión 4 cerrada (pantalla de Pedidos, probada también en la base real). Sesión 5 cerrada (cambio 023 aplicado). Sesión 6 cerrada (pantalla de Entregas, probada en la base real). Sesión 7 cerrada (cambio 024 aplicado). Sesión 8 cerrada (pantalla de Cobranzas; falta el recorrido del dueño). Sigue la 9.
 - **Pedido del dueño (23/12/2026):** el proceso de venta completo, al nivel de Fidel o Contabilium: facturación en ARCA, puntos de venta, cuentas, pagos, listas por tipo de cliente, comisiones de vendedores y gerentes, y toda venta marcada «Facturado» o «Presupuesto». Los módulos se conectan, y si falta uno el resto sigue andando.
 - **Versión prevista:** después de la 1.4.0; se publica por bloques.
 - **Archivos:** sesiones y mensajes en [sesiones.md](sesiones.md); cómo cargar las respuestas en [correcciones.md](correcciones.md); PDF y Excel en `para-el-cliente/`. Sigue con [Finanzas](../finanzas/plan.md).
@@ -91,7 +91,9 @@ Como el sistema es multirrubro, lo particular de este cliente se resuelve con op
 
 - **Producto fuera de la lista elegida:** se puede agregar con el precio general y el aviso «Fuera de la lista»; cada empresa puede prohibirlo. Hoy `private.sale_resolve_price` toma ese precio sin avisar: se corrige en la sesión 2.
 
-**Falta responder:** antes de la 7, si el precio de un Presupuesto lleva IVA (17). Antes de la 12, qué gerentes cobran y cuánto (31). Vacías sin urgencia: 10, 11, 21, 24, 25, 26, 33, 37 y las hojas «Listas y comisiones» y «Quiero agregar».
+**Presupuesto sin IVA (17), respondido por el dueño el 29/12/2026:** una venta marcada Presupuesto no lleva IVA; se cobra el neto. Para la sesión 7: el total a cobrar, la cuenta corriente, el límite y el PDF usan el neto en los Presupuesto y el total con IVA en las ventas con factura; hoy el pedido muestra «Total con IVA» también en los Presupuesto y hay que corregirlo. Facturar después un Presupuesto (sesión 9) suma el IVA: definir ahí cómo se avisa.
+
+**Falta responder:** antes de la 12, qué gerentes cobran y cuánto (31). Vacías sin urgencia: 10, 11, 21, 24, 25, 26, 33, 37 y las hojas «Listas y comisiones» y «Quiero agregar».
 
 ## 5. Principios aplicados a este plan
 - **Buenas prácticas:** se amplían `ventas`, `ventas_clientes`, `ventas_presupuestos`, `stock_remitos` y los cobros actuales; no se crean ventas paralelas. Un solo cálculo de precio, IVA y saldo, en el servidor. Prueba nueva `pruebas/ventas.mjs` sumada a `base:probar`. Número de cambio: el próximo libre en `cambios/` al empezar cada sesión.
@@ -115,13 +117,13 @@ Como el sistema es multirrubro, lo particular de este cliente se resuelve con op
 | # | Sesión | Modelo | Resultado que se puede ver | Depende de | Estado |
 |---|---|---|---|---|---|
 | 1 | Permisos y módulos independientes | Opus | El vendedor puede vender; se vende sin Stock | Respuestas | **Cerrada** (29/12/2026) |
-| 2 | Clientes y pedidos: base | Opus | Pruebas de pedido y reserva en verde | 1 | Pendiente |
-| 3 | Clientes: pantalla | Sonnet | Ficha completa e importación | 2 | Pendiente |
-| 4 | Cotizaciones y pedidos: pantalla | Sonnet | Cotización → pedido con un clic | 2 | Pendiente |
-| 5 | Entregas y devoluciones: base | Opus | Entrega parcial sin doble descuento | 2 | Pendiente |
-| 6 | Entregas y devoluciones: pantalla | Sonnet | Entregar, remito y devolver | 5 | Pendiente |
-| 7 | Cuenta corriente y cobranzas: base | Opus | Un cobro cubre varias ventas | 5 | Pendiente |
-| 8 | Cobranzas: pantalla y recibo | Sonnet | Pendientes primero, recibo y resumen | 7 | Pendiente |
+| 2 | Clientes y pedidos: base | Opus | Pruebas de pedido y reserva en verde | 1 | **Cerrada** (29/12/2026) |
+| 3 | Clientes: pantalla | Sonnet | Ficha completa e importación | 2 | **Cerrada** (29/12/2026) |
+| 4 | Cotizaciones y pedidos: pantalla | Sonnet | Cotización → pedido con un clic | 2 | **Cerrada** (29/12/2026) |
+| 5 | Entregas y devoluciones: base | Opus | Entrega parcial sin doble descuento | 2 | **Cerrada** (29/12/2026) |
+| 6 | Entregas y devoluciones: pantalla | Sonnet | Entregar, remito y devolver | 5 | **Cerrada** (29/12/2026) |
+| 7 | Cuenta corriente y cobranzas: base | Opus | Un cobro cubre varias ventas | 5 | **Cerrada** (29/12/2026) |
+| 8 | Cobranzas: pantalla y recibo | Sonnet | Pendientes primero, recibo y resumen | 7 | **Cerrada** (29/12/2026) |
 | 9 | Facturación: base y puntos de venta | Opus | Comprobantes y marcas, sin ARCA | 5 | Pendiente |
 | 10 | Conexión con ARCA, modo de prueba | Opus | Comprobante autorizado en pruebas | 9 | Pendiente |
 | 11 | Facturación: pantallas y PDF | Sonnet | Factura, notas y QR | 10 | Pendiente |
@@ -166,3 +168,84 @@ Las sesiones 1 a 8 sirven aunque el cliente no use Facturación. Antes de la 17 
 - **Probado en la base real, «Empresa de prueba» (29/12, ventas Nº 4 a 6, remito Nº 12):** con un usuario Vendedor: vende, remite y descarga el PDF; no ve ventas ajenas, costos ni cuentas; el servidor le rechaza mover stock, cobrar y anular. Con el administrador: cobro posterior, cobro al vender y anulación con vuelta al stock. Doble clic: una sola venta. Dos personas confirmando a la vez: números distintos y stock exacto.
 - **Sin probar:** corte de internet, tablet física, empresa sin Stock y roles Gerente de ventas y Administración en la base real (sí en la copia local).
 - Comisiones y Facturación ya figuran en Roles, pero todavía no tienen pantalla.
+
+### Sesión 2 (29/12/2026): cerrada
+- **Base real:** cambio 022 aplicado por el dueño, 8 controles correctos y estructura igual a la probada (9 de 9 huellas).
+- **Probado en la base real, «Empresa de prueba» (29/12, administrador, pantallas locales):** editar un cliente; venta Nº 7 de 1 unidad con precio de su lista y stock de 50 a 49; revisar un pedido sin guardarlo (10 unidades: no falta; 60: faltan 11); el límite de crédito no se puede leer directo. Sin crear pedidos: no se pueden borrar y todavía no hay pantalla.
+- **Base (`022_ventas_clientes_y_pedidos.sql`, con deshacer y 8 controles):** ficha comercial del cliente, tipos de cliente, varias listas por cliente, pedidos de hasta 200 renglones con precio guardado, mercadería apartada, autorizaciones y órdenes de fabricación desde lo que falta. 43 funciones nuevas (268 en total), 6 tablas y el permiso «Autorizaciones».
+- **Reglas que quedaron:**
+  - Se aparta por producto, no por depósito ni lote. Ni una salida de stock, ni una venta directa, ni fabricación pueden usar lo apartado. Lo que ingresa completa primero el pedido que se entrega antes; lo fabricado para un pedido va a ese pedido. Lo roto o perdido lo da de baja quien autoriza, con motivo.
+  - Un pedido no se edita: se cancela con motivo y se rehace. El que espera autorización no aparta.
+  - Esperan autorización: descuento sobre el tope, precio más barato que el de las listas del cliente, límite superado, más plazo o menos anticipo que el del cliente y, si la empresa quiere, la marca Presupuesto. El límite se vuelve a mirar al autorizar.
+  - Las condiciones del cliente (listas, tipo, vendedor, plazo, anticipo, límite) las fija quien autoriza. El vendedor no ve el límite ni la deuda. Un cliente con vendedor asignado lo ve solo ese vendedor y quien ve las ventas de todos.
+  - Una cotización aceptada conserva su precio para el primer pedido; si ese se cancela, vuelve a contar el vencimiento.
+  - Límite y deuda se calculan sin IVA hasta la sesión 7. Las listas en dólares siguen sin poder usarse.
+- **Pantallas:** solo el permiso nuevo en Roles y en la plantilla Gerente de ventas. Un rol de gerente ya creado lo recibe a mano.
+- **Probado en copia local:** `pedidos.mjs` 198/198, `base:probar` completo sin fallas, deshacer deja la estructura igual y compila. Una revisión crítica aparte encontró 10 puntos: 8 corregidos con su prueba; de los otros quedan H-V02 y H-V03.
+- **Sin probar:** dos personas a la vez con conexiones reales (la copia local usa una sola; en local se probó una después de la otra) y crear, autorizar y cancelar pedidos en la base real: se hace en la sesión 4, con las pantallas.
+- **Para la sesión 4:** pantallas de pedidos, autorización, baja de lo apartado (`ventas_dar_de_baja_apartado`) y opciones. Hasta entonces no hay botón para crear pedidos, así que no se aparta nada. **Para la 3:** ocultar «asignar lista» a quien no autoriza.
+
+### Sesión 3 (29/12/2026): cerrada
+- **Base real:** sin cambios; usa lo aplicado con el 022.
+- **Pantalla (`ventas/clientes/`):** ficha en tres partes (datos, precios y condiciones, contactos y direcciones), límite y deuda para quien autoriza, tipos de cliente, filtros, desactivar o eliminar. Las condiciones solo las edita quien autoriza.
+- **Importación:** plantilla `public/plantillas/importacion-clientes.xlsx`, hasta 1000 filas, revisión por fila. Crea de a uno y saltea los que ya están (mismo documento, o mismo nombre si a alguno le falta); no modifica existentes. Si se corta, se repite el archivo.
+- **Probado en copia local:** `clientes.mjs` 12/12 (reintento, corte, 220 filas, cada vendedor ve lo suyo), `base:probar` completo, `base:frontend` sin errores y compila. Navegador con datos inventados (no la base): 220 clientes, 375, 768, 1024 y 1920 px, vacío, error, vendedor, eliminar rechazado e importación de 2 y con fila mala.
+- **Sin probar:** la pantalla con sesión real dentro del sistema y guardar en la base real; tablet física; dos personas importando a la vez clientes sin documento (podrían quedar dos).
+- **Para después:** la búsqueda y los filtros trabajan sobre todos los clientes cargados en el equipo; con varios miles conviene buscar en el servidor.
+
+### Sesión 4 (29/12/2026): cerrada
+- **Muestra** aprobada por el dueño y ya borrada.
+- **Base real:** sin cambios; usa lo aplicado con el 022.
+- **Pantalla (`ventas/pedidos/`):** Ventas › Pedidos con las vistas Pedidos y Cotizaciones; cotización → pedido en una ventana con revisión del servidor (precios, faltantes, autorización); autorizar, cancelar, fabricar lo que falta, dar de baja lo apartado, pedido sin cotización, duplicar como cotización y opciones por empresa. «Presupuesto» pasó a «Cotización» en menú, PDF, permisos y ayuda; la dirección vieja redirige.
+- **Probado en copia local, con el navegador:** cotización vencida con 3 precios nuevos → pedido; 200 productos con 40 faltantes; fabricar; autorizar; cancelar; vendedor con descuento que va a autorizar; duplicar; opciones; 375, 768, 1024 y 1440 px sin desborde. Compila y `base:frontend` sin errores.
+- **Probado en la base real («Empresa de prueba», 29/12):** cotización Nº 4 vencida con precio nuevo → pedido Nº 1 con 49 apartadas y 11 faltantes → fabricar (OF 26 y 27) → pedido y órdenes cancelados, cotización reabierta. Se corrigió «Faltan 1» por «Falta 1».
+- **Sin probar:** sin Producción, sin Stock y sin Facturación; guardar la baja de lo apartado y «Pedido» con lista elegida; descargar el PDF; tablet física; dos personas a la vez. El aviso del límite al autorizar se cambió y no se volvió a provocar.
+- **Para después:** algunos mensajes del servidor todavía dicen «presupuesto» (H-V04).
+
+### Sesión 5 (29/12/2026): cerrada
+- **Base real:** cambio 023 aplicado por el dueño; estructura igual a la probada (9 de 9 huellas) y las 7 ventas anteriores sin cambios.
+- **Base (`023_ventas_entregas_y_devoluciones.sql`, con deshacer y 7 controles):** entregar un pedido todo o por partes, remito unido al pedido, devolver o anular, quién recibió, lista de pedidos por entregar y hoja para preparar la entrega sin precios. 8 funciones nuevas (276 en total), sin tablas nuevas.
+- **Reglas que quedaron:**
+  - Cada entrega se guarda como una venta por lo que salió, con el precio del pedido, y su remito. Descuenta el stock y libera lo apartado en el mismo paso. Deuda, cobros y reportes la toman como cualquier venta. La venta es del vendedor del pedido y guarda aparte quién la despachó.
+  - La entrega usa lo apartado de su pedido y lo libre; nunca lo de otro pedido ni lo de fabricación. Un producto puede salir de varios depósitos y lotes.
+  - Al devolver o anular hay que responder dos cosas por producto: si vuelve al stock y si se vuelve a entregar. El remito de una entrega no se anula suelto.
+  - Un pedido termina «entregado»; si se cancela lo que falta, «cerrado». Se reabre si hay algo para volver a entregar.
+  - Entregar pide el permiso de Entregas; devolver y anular, «Gestionar» en Pedidos. Quien despacha lo de todos necesita además «Ver las ventas de todos».
+- **Ventas de prueba:** no hizo falta convertirlas. Las 7 quedan como ventas directas, ya entregadas, sin modificar su historial.
+- **Probado en copia local:** `entregas.mjs` 175/175 (reintento, partes, lotes, centavos, devolver de más, sin Stock, otra empresa, 200 renglones en unos 2 segundos), `base:probar` completo, `base:frontend` sin errores, compila y deshacer deja la estructura igual.
+- **Revisión crítica:** hecha en la misma sesión, sin un segundo revisor. Corregido un cruce posible entre una devolución y otro movimiento del mismo producto.
+- **Sin probar:** dos personas entregando a la vez con conexiones reales (la copia local usa una sola; se probó una después de la otra) y entregar en la base real. Se hace en la sesión 6, con las pantallas.
+- **Para la sesión 6:** nombres «Entregado», «Cerrado» y «Entregado en parte»; las dos preguntas en Anular o devolver (`AjustarVenta.jsx` todavía no manda la segunda); sacar «Anular remito» de las entregas de pedidos; ayuda del permiso Entregas.
+
+### Sesión 6 (29/12/2026): cerrada
+- **Base real:** sin cambios; usa lo aplicado con el 023. Solo se consultó que los datos nuevos se puedan leer.
+- **Pantalla (`ventas/entregas/`):** Ventas › Pedidos › Entregas (lo urgente primero, filtros, sin precios). Entrega por partes que reparte sola por depósito y lote o a mano, revisión y remito en PDF; quién recibió. En el pedido: estados «Entregado en parte», «Entregado» y «Cerrado», lo entregado y lo pendiente, y «Devolver o anular» con las dos preguntas. Quien solo despacha entra con el permiso de Entregas.
+- **Además:** el remito de una entrega ya no se anula suelto; el remito muestra dirección y quién recibió, y la marca si hay Facturación.
+- **Probado en copia local, con el navegador y datos inventados:** entrega parcial con dos depósitos y dos lotes, quién recibió, devolución, anulación de 160 productos, pedido de 200 con 40 sin mercadería, usuario que solo despacha (no ve importes), empresa sin Stock, 375, 768, 1024 y 1440 px, PDF de 220 renglones (10 hojas). El reparto, 9 casos. Compila y `base:frontend` sin errores.
+- **Probado en la base real, «Empresa de prueba» (29/12, administrador):** pedido Nº 2 de 3 unidades; entrega de 2 (remito 13); quién recibió; devolución de 1 (vuelve al stock y al pedido); dos entregas enviadas a la vez por las 2 que quedaban: entró una sola (remito 14) y la otra fue rechazada; anulación de esa entrega; venta directa Nº 10 con su remito 15; Stock › Remitos; ficha de cliente. Stock de PT-001 de 49 a 47, como correspondía. El PDF del remito 13 se armó en memoria, sin descargarlo.
+- **Sin probar:** descargar e imprimir en papel; tablet física; roles Vendedor y Despacho con la base real (sí en copia local); crear o importar clientes en la base real.
+- **Para después:** la marca en el remito la ve solo quien puede ver el pedido (H-V06).
+
+### Sesión 7 (29/12/2026): cerrada
+- **Base real:** 024 aplicado por el dueño; 9 comprobaciones correctas y 9 huellas iguales. Las 10 ventas anteriores siguen sin IVA; los 5 cobros pasaron a recibos y el cheque anulado, al registro.
+- **Archivo:** `cambios/024_ventas_cuenta_corriente_y_cobranzas.sql`, con deshacer y 9 comprobaciones. 3 tablas nuevas (`ventas_recibos`, `ventas_aplicaciones`, `finanzas_cheques`) y 7 funciones para la pantalla de Cobranzas. Si algún saldo anterior no cuadra, no se aplica nada.
+- **Reglas:**
+  - `ventas.total` sigue siendo el neto (reportes y comisiones); lo que se cobra es `total_a_cobrar`. Con factura suma IVA; Presupuesto, no. Sin marca, suma si la cotización mostraba IVA o si la empresa prende «Sumar el IVA» en Opciones de pedidos (apagada: se cobra como hasta hoy). La venta directa todavía no lleva marca y sigue esa opción.
+  - Un recibo tiene hasta 20 medios y cubre hasta 200 ventas. Lo que sobra se confirma como seña de un pedido o saldo a favor. La seña queda reservada y se aplica sola a cada entrega; no frena la entrega si falta.
+  - El cheque entra «en cartera», no se carga dos veces y suma en un banco recién al asignarlo. El pago a un tercero no entra en cajas ni baja todavía la deuda al proveedor (plan de Finanzas).
+  - Con Finanzas, devolver dinero exige elegir la cuenta; sin Finanzas, no.
+  - Ve la cuenta completa quien ve las ventas de todos o es el vendedor del cliente. El resto, solo sus ventas pendientes, sin saldo.
+- **Pantallas tocadas:** totales de pedidos, entregas, ventas y ficha del cliente con el rótulo correcto; venta directa que suma IVA; opción nueva; «Cobros sin cuenta» nombra el recibo. La 1.0.9 publicada sigue usando las mismas funciones de cobro.
+- **Probado en copia local:** `cobranzas.mjs` 168/168 (cobros anteriores, centavos, reintento, anular, señas, cheques, permisos, otra empresa, sin Finanzas, 233 operaciones al azar, 4.400 ventas, deshacer igual), `base:probar` completo, `base:frontend` sin errores y compila. Navegador con datos inventados: pedidos con y sin IVA, entrega con devolución, venta de $ 620,81 con dos alícuotas cobrada completa, Caja y bancos, y opciones a 375 px.
+- **Revisión crítica:** hecha en la misma sesión, sin un segundo revisor. Corregido lo devuelto de una entrega, que se mostraba sin IVA.
+- **Probado en la base real con el sitio publicado (1.0.9), «Empresa de prueba»:** cobro de $ 10 en la venta Nº 10 (deuda de 130 a 120, banco de 95.500 a 95.510) y su anulación (todo vuelve igual; queda el recibo Nº 6 anulado).
+- **Sin probar:** recibos de varias ventas, señas y saldo a favor en la base real; dos personas cobrando a la vez con conexiones reales (la copia usa una sola); 768 y 1024 px.
+- **Para la sesión 8:** el detalle actual de Cobros muestra lo cobrado, pero no lista los recibos que cubren varias ventas: usar `ventas_cuenta_cliente` y `ventas_detalle_recibo`. Faltan nombres para los estados del cheque y el origen de cada aplicación.
+
+### Sesión 8 (29/12/2026): cerrada
+- **Base real:** sin cambios; usa lo aplicado con el 024.
+- **Pantalla (`ventas/cobranzas/`):** Ventas › Cobranzas reemplaza a Cobros a clientes (la dirección vieja redirige). Clientes con saldo, lo vencido primero, con filtros por situación, marca y vendedor. Cuenta del cliente: ventas pendientes, movimientos y cómo viene pagando. Recibo con hasta 20 medios (cheque y pago a un tercero incluidos), reparto automático o a mano, seña o saldo a favor, anulación, devolución de dinero, PDF del recibo y del resumen de cuenta. Se llega desde la venta, el pedido y la ficha del cliente.
+- **Probado en copia local, con el navegador y datos inventados:** 221 deudores; un cobro para 10 ventas y su anulación; efectivo más cheque con seña; saldo a favor y devolución de dinero; vendedor (sin botón de cobrar) y quien cobra sin permiso de Finanzas; 375, 768 y 1024 px y escritorio. PDF de ejemplo revisados. `base:frontend` sin errores, compila y `cobranzas.mjs` 168/168.
+- **Probado en la base real, «Empresa de prueba» (29/12, administrador, pantalla local):** cobro de $ 10 (recibo 7) con su descarga y anulación; cobro de $ 500 con efectivo y cheque, $ 370 a favor (recibo 8), y anulación; PDF del recibo y del resumen de cuenta; accesos desde la venta, la ficha y el pedido. Deuda ($ 460) y saldos de banco y caja quedaron como antes; quedan los recibos 7 y 8 anulados.
+- **Corregido al probar:** después de cobrar desde una venta, el cobro siguiente volvía a apuntar solo a esa venta.
+- **Sin probar:** seña de un pedido abierto, varios clientes, usar saldo a favor y devolver dinero en la base real (sí en copia local); empresa sin el módulo Finanzas o sin Facturación; pago a un tercero guardado desde la pantalla; roles Vendedor y cobrador en la base real; recibo impreso en papel; 1440 px; un cliente con más de 200 ventas pendientes; tablet física.

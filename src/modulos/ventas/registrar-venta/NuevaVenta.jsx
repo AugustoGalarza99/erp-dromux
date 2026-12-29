@@ -8,12 +8,13 @@ import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { dinero } from '../../../compartido/utilidades/formato';
 import { notifyError, notifySuccess } from '../../../compartido/utilidades/notifications';
 import { contar } from '../../../compartido/utilidades/plural';
-import { MEDIO_PAGO_ETIQUETA } from '../../../compartido/valores';
+import { MEDIOS_COBRO_SIMPLE } from '../../../compartido/valores';
 import { getTreasuryBalances } from '../../finanzas/tesoreria/treasury';
 import { listProductionBalances, listProductionWarehouses } from '../../produccion/compartido/production';
+import { getSalesOptions } from '../clientes/clientes';
 import { isMissingFunction } from '../compartido/pricing';
 import { getDiscountPolicy, getSalePrices, listCustomers, listSaleProducts, postSale } from '../compartido/sales';
-import { discountOf, finalPrice, lineTotal, newLine, toCents } from './calculoVenta';
+import { discountOf, finalPrice, lineTotal, newLine, taxTotal, toCents } from './calculoVenta';
 import RenglonVenta from './RenglonVenta';
 
 const PASOS = ['Productos', 'Cobro', 'Revisar'];
@@ -85,6 +86,11 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
     queryFn: () => getDiscountPolicy(activeCompanyId),
     enabled, retry: false, staleTime: 60_000,
   });
+  const optionsQuery = useQuery({
+    queryKey: ['sales-options', user?.id, activeCompanyId],
+    queryFn: () => getSalesOptions(activeCompanyId), enabled,
+  });
+  const sumaIva = Boolean(optionsQuery.data?.iva_sin_marca);
   const policy = policyQuery.data ?? { max_discount_percent: 0, can_exceed: false };
   const legacyPrices = isMissingFunction(pricesQuery.error);
   const pricesById = Object.fromEntries((pricesQuery.data ?? []).map((row) => [row.item_id, row]));
@@ -96,7 +102,10 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
   const discountOk = (line) => discountOf(line) <= Number(policy.max_discount_percent ?? 0)
     || (policy.can_exceed && line.discountReason.trim().length >= 3);
   const totalDe = (line) => lineTotal(line.quantity, finalPrice(baseOf(line.itemId), line));
-  const total = lines.reduce((sum, line) => sum + Number(toCents(totalDe(line))), 0) / 100;
+  const neto = lines.reduce((sum, line) => sum + Number(toCents(totalDe(line))), 0) / 100;
+  const iva = sumaIva
+    ? taxTotal(lines.map((line) => ({ importe: totalDe(line), alicuota: pricesById[line.itemId]?.tax_percent }))) : 0;
+  const total = Math.round((neto + iva) * 100) / 100;
   const totalCents = Math.round(total * 100);
   const enteredCents = /^\d+(?:\.\d{1,2})?$/.test(paymentAmount)
     ? Math.round(Number(paymentAmount) * 100) : 0;
@@ -107,7 +116,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
       (enteredCents > 0 && enteredCents < totalCents))
   );
   const repetidos = new Set(lines.map((line) => line.itemId)).size !== lines.length;
-  const productosListos = !!customerId && !!note.trim() && lines.length > 0 && !repetidos &&
+  const productosListos = !!customerId && !optionsQuery.isPending && !!note.trim() && lines.length > 0 && !repetidos &&
     lines.every((line) => {
       const item = byId[line.itemId];
       const available = Number(balances.find((entry) =>
@@ -180,7 +189,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
         client.invalidateQueries({ queryKey: ['sale-balances', activeCompanyId] }),
         client.invalidateQueries({ queryKey: ['sale-lots', activeCompanyId] }),
         client.invalidateQueries({ queryKey: ['stock'] }),
-        client.invalidateQueries({ queryKey: ['receivables'] }),
+        client.invalidateQueries({ queryKey: ['deudores'] }),
         client.invalidateQueries({ queryKey: ['treasury-balances'] }),
         client.invalidateQueries({ queryKey: ['treasury-entries'] }),
         client.invalidateQueries({ queryKey: ['erp-dashboard'] }),
@@ -214,7 +223,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
       onCerrar={onCerrar}
       pie={(
         <>
-          <p className="dx-total">Total <strong>{dinero(total)}</strong></p>
+          <p className="dx-total">{sumaIva ? 'Total con IVA' : 'Total'} <strong>{dinero(total)}</strong></p>
           <Boton disabled={busy} onClick={() => (paso ? setPaso(paso - 1) : onCerrar())}>
             {paso ? 'Volver' : 'Cerrar'}
           </Boton>
@@ -256,6 +265,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
                 base={baseOf(line.itemId)}
                 listName={pricesById[line.itemId]?.list_name}
                 tax={pricesById[line.itemId]?.tax_percent}
+                sumaIva={sumaIva}
                 warehouses={warehousesQuery.data ?? []}
                 companyId={activeCompanyId}
                 conStock={conStock}
@@ -309,7 +319,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
                       setPaymentMethod(event.target.value);
                       setAccountId('');
                     }}>
-                      {Object.entries(MEDIO_PAGO_ETIQUETA).map(([key, label]) => (
+                      {MEDIOS_COBRO_SIMPLE.map(([key, label]) => (
                         <option key={key} value={key}>{label}</option>
                       ))}
                     </select>
@@ -357,6 +367,12 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
                   <strong className="dx-cifra">{dinero(totalDe(line))}</strong>
                 </li>
               ))}
+              {iva > 0 && (
+                <li className="dx-renglon">
+                  <div>IVA</div>
+                  <strong className="dx-cifra">{dinero(iva)}</strong>
+                </li>
+              )}
             </ul>
             <p>
               {cobradoAhora > 0
