@@ -49,15 +49,15 @@ export const guideSections = [
   {
     title: 'Ventas',
     path: '/sales/orders',
-    resource: 'ventas',
+    resource: 'ventas_pedidos',
     description: 'Elegí cliente y productos; el stock se descuenta al confirmar.',
     steps: [
       'Verificá los precios en Ventas › Precios y el stock del depósito.',
       'Armá una cotización en Ventas › Presupuestos: no descuenta stock.',
       'Registrá la venta en Ventas › Ventas: pendiente, pagada o con cobro parcial.',
-      'Usá Finanzas › Cobros a clientes para los saldos.',
+      'Hacé el remito desde la misma venta y registrá los pagos en Ventas › Cobros a clientes.',
     ],
-    routes: ['/sales/'],
+    routes: ['/sales/', '/finance/receivables'],
     hint: 'Un cobro cargado al confirmar la venta queda registrado: no lo cargues dos veces.',
   },
   {
@@ -66,7 +66,7 @@ export const guideSections = [
     resource: 'finanzas',
     description: 'Consultá saldos, movimientos y pagos.',
     steps: [
-      'En Finanzas › Cobros a clientes registrá los pagos de las ventas pendientes.',
+      'Los pagos de tus clientes se registran en Ventas › Cobros a clientes y entran en la cuenta que elijas.',
       'En Finanzas › Caja y bancos consultá las cuentas y sus movimientos.',
       'El administrador compara ingreso, costo y ganancia en Finanzas › Rentabilidad.',
     ],

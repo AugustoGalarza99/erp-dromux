@@ -1,0 +1,49 @@
+/* Créditos empresa (S9). Usa la base de Tesoreria.css: fin-planSummary (resumen), fin-panel,
+   fin-accordionList / fin-accordionItem / fin-accordionToggle (lista), fin-formGrid y fin-modal.
+   Acá solo van los detalles propios de esta pestaña, con la misma paleta (azul #2563eb, grises slate). */
+
+/* Barra de filtros + botón "Nuevo crédito" */
+.fin-ccToolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.fin-ccToolbar > button{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 16px;border:none;border-radius:12px;
+  background:linear-gradient(135deg,#2563eb,#60a5fa);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.fin-ccFilters{display:inline-flex;flex-wrap:wrap;gap:8px}
+.fin-ccFilters button{min-height:38px;padding:0 14px;border:none;border-radius:12px;background:#e2e8f0;color:#334155;
+  font:inherit;font-weight:700;cursor:pointer;transition:.18s ease}
+.fin-ccFilters button:hover{background:#dbe4ef}
+.fin-ccFilters button.active{background:linear-gradient(135deg,#2563eb,#60a5fa);color:#fff}
+
+/* Alta de crédito */
+.fin-ccPanelHeader{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.fin-ccPanelHeader h3{margin:0;color:#0f172a}
+.fin-ccPanelHeader p{margin:4px 0 0;color:#64748b;font-size:.86rem}
+.fin-ccSchedule{margin-top:16px;max-height:360px;overflow:auto}
+.fin-ccSchedule input{width:100%;min-width:120px;min-height:38px;padding:6px 10px;border:1px solid #dbe3ef;border-radius:10px;font:inherit;background:#fff}
+.fin-ccTotals{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:12px 0;padding:12px 15px;
+  border:1px solid rgba(191,219,254,.95);border-radius:16px;background:rgba(239,246,255,.82)}
+.fin-ccTotals span{color:#64748b;font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.fin-ccTotals strong{color:#0f172a;font-size:1.2rem;font-weight:850}
+.fin-ccTotals small{color:#64748b}
+.fin-ccCreate .fin-modalActions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+
+/* Lista de créditos (las tarjetas usan fin-accordionItem) */
+.fin-ccList{padding:14px}
+.fin-ccItem.cancelled{opacity:.6}
+.fin-ccItemHeader .fin-accordionToggle{color:inherit}
+.fin-ccItemHeader .fin-accordionToggle strong{color:#0f172a}
+.fin-ccTitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fin-ccDetail{border-top:1px solid #eef2f7;padding-top:14px}
+.fin-ccOriginal{display:block;color:#94a3b8;font-size:.72rem}
+.fin-ccDanger{display:flex;justify-content:flex-end;margin-top:12px}
+.fin-ccDangerBtn.mini-btn,.fin-modalActions .fin-ccDangerBtn{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca}
+.fin-ccDangerBtn.mini-btn:hover,.fin-modalActions .fin-ccDangerBtn:hover{background:#fecaca}
+
+/* Buscador de cheques en la ventana de pago */
+.fin-ccCheckResults{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:220px;overflow:auto}
+.fin-ccCheckResults button{text-align:left;background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;
+  padding:9px 12px;font:inherit;font-size:.86rem;cursor:pointer}
+.fin-ccCheckResults button:hover{background:#eff6ff;border-color:#bfdbfe}
+
+@media (max-width:560px){
+  .fin-ccToolbar{flex-direction:column;align-items:stretch}
+  .fin-ccToolbar > button{justify-content:center}
+}

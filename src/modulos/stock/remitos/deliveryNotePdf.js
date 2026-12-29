@@ -55,7 +55,7 @@ export function buildDeliveryNotePdf(note, companyName, jobLabel, logo = '') {
       .map((entry) => [
         `${entry.item_code} · ${entry.item_name}`,
         `${amount(entry.quantity)} ${entry.unit_symbol}`,
-        entry.warehouse_name,
+        entry.warehouse_name || '—',
         entry.lot_code || '—',
       ]),
     theme: 'striped',

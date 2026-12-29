@@ -28,7 +28,7 @@ export default function CostsPage() {
   const [search, setSearch] = useState('');
   const term = useDebouncedValue(search);
   const allowed = Boolean(activeCompanyId && role === 'administrador' && can('finanzas', 'ver'));
-  const veVentas = can('ventas', 'ver');
+  const veVentas = can('ventas_pedidos', 'ver');
   // Los enlaces anteriores llegan con #ventas.
   const vista = veVentas && (params.get('vista') === 'ventas' || hash === '#ventas') ? 'ventas' : 'productos';
   const query = useQuery({
@@ -58,7 +58,7 @@ export default function CostsPage() {
     ) },
     { clave: 'cost', titulo: 'Costo', numero: true, render: (row) => dinero(row.cost, { vacio: 'Pendiente' }) },
     { clave: 'price', titulo: 'Precio final', numero: true, render: (row) => (
-      row.item_type === 'producto_terminado' && can('ventas', 'editar') ? (
+      row.item_type === 'producto_terminado' && can('ventas_precios', 'editar') ? (
         <PrecioProducto key={`${row.item_id}:${row.price}`} row={row} companyId={activeCompanyId} onSaved={refreshPrices} />
       ) : dinero(row.price, { vacio: 'Pendiente' })
     ) },

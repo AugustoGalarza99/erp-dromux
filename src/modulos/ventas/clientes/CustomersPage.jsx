@@ -23,7 +23,7 @@ import DialogoCliente from './DialogoCliente';
 const POR_PAGINA = 25;
 
 export default function CustomersPage() {
-  const { activeCompanyId, user, can, role } = useAuth();
+  const { activeCompanyId, user, can } = useAuth();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
@@ -49,7 +49,7 @@ export default function CustomersPage() {
   });
   const priceLists = (listsQuery.data ?? []).filter((list) => !list.archived);
   const assigned = new Map((assignQuery.data ?? []).map((row) => [row.customer_id, row.price_list_id]));
-  const canAssign = role === 'administrador' && can('ventas', 'editar') && listsQuery.isSuccess;
+  const canAssign = can('ventas_precios', 'editar') && listsQuery.isSuccess;
 
   useEffect(() => {
     setEditing(null);
@@ -102,7 +102,7 @@ export default function CustomersPage() {
     }
   }
 
-  const nuevo = can('ventas', 'crear') && (
+  const nuevo = can('ventas_clientes', 'crear') && (
     <Boton variante="principal" onClick={() => setEditing({})}>
       <Plus size={17} aria-hidden="true" /> Nuevo cliente
     </Boton>
@@ -169,7 +169,7 @@ export default function CustomersPage() {
                 </div>
                 <div className="dx-grupo">
                   {!customer.active && <Insignia estado="atencion">Inactivo</Insignia>}
-                  {can('ventas', 'editar') && (
+                  {can('ventas_clientes', 'editar') && (
                     <>
                       <Boton onClick={() => setEditing(customer)}><Pencil size={16} aria-hidden="true" /> Editar</Boton>
                       <MasAcciones grupos={[[{

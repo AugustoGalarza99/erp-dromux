@@ -15,10 +15,11 @@ import Contenido from "../../../compartido/componentes/Contenido";
 
 /* Resumen de Ventas: cuánto se vendió y qué precios requieren atención. */
 export default function SalesOverview() {
-  const { activeCompanyId, user, can, role } = useAuth();
+  const { activeCompanyId, user, can } = useAuth();
   const scope = [user?.id, activeCompanyId];
-  const enabled = Boolean(activeCompanyId) && can("ventas", "ver");
-  const isAdmin = role === "administrador" && can("finanzas", "ver");
+  const enabled = Boolean(activeCompanyId) && can("ventas_pedidos", "ver");
+  const vePrecios = Boolean(activeCompanyId) && can("ventas_precios", "ver");
+  const veMargenes = vePrecios && can("costos_produccion", "ver") && can("items", "ver");
 
   const summary = useQuery({
     queryKey: ["erp-dashboard", ...scope],
@@ -30,7 +31,7 @@ export default function SalesOverview() {
   const lists = useQuery({
     queryKey: ["price-lists", ...scope],
     queryFn: () => listPriceLists(activeCompanyId),
-    enabled,
+    enabled: vePrecios,
     retry: false,
     staleTime: 60_000,
   });
@@ -41,21 +42,21 @@ export default function SalesOverview() {
   const missing = useQuery({
     queryKey: ["price-rows", ...scope, defaultList?.id, "overview-missing"],
     queryFn: () => listPriceRows(activeCompanyId, defaultList.id, { missingOnly: true, pageSize: 1 }),
-    enabled: enabled && Boolean(defaultList),
+    enabled: vePrecios && Boolean(defaultList),
     retry: false,
     staleTime: 60_000,
   });
   const lowMargin = useQuery({
     queryKey: ["price-rows", ...scope, defaultList?.id, "overview-low"],
     queryFn: () => listAdminPriceRows(activeCompanyId, defaultList.id, { filter: "low_margin", pageSize: 1 }),
-    enabled: enabled && isAdmin && Boolean(defaultList),
+    enabled: veMargenes && Boolean(defaultList),
     retry: false,
     staleTime: 60_000,
   });
   const costChanged = useQuery({
     queryKey: ["price-rows", ...scope, defaultList?.id, "overview-cost"],
     queryFn: () => listAdminPriceRows(activeCompanyId, defaultList.id, { filter: "cost_changed", pageSize: 1 }),
-    enabled: enabled && isAdmin && Boolean(defaultList),
+    enabled: veMargenes && Boolean(defaultList),
     retry: false,
     staleTime: 60_000,
   });
@@ -68,7 +69,7 @@ export default function SalesOverview() {
   const error = summary.error || (lists.error && !listsMissingFunction ? lists.error : null);
 
   const lista = preciosPorRevisar({
-    sinLista: isAdmin && hasLists && !defaultList,
+    sinLista: can("ventas_precios", "editar") && hasLists && !defaultList,
     hayListas: active.length > 0,
     sinPrecio: missingCount,
     margenBajo: lowCount,
@@ -78,7 +79,7 @@ export default function SalesOverview() {
 
   return (
     <Contenido
-      acciones={can("ventas", "crear") && can("stock", "crear") && (
+      acciones={can("ventas_pedidos", "crear") && (
         <Link className="dx-boton principal" to="/sales/orders?nueva=1">
           <Plus size={17} aria-hidden="true" /> Nueva venta
         </Link>
@@ -101,7 +102,7 @@ export default function SalesOverview() {
           ]}
         />
 
-        {!listsMissingFunction && (
+        {vePrecios && !listsMissingFunction && (
           <Pendientes titulo="Precios para revisar" lista={lista} cargando={cargando}
             incompleto={Boolean(error)} vacio="No hay precios para revisar." />
         )}

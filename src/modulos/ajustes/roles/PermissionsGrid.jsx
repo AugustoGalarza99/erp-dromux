@@ -12,11 +12,13 @@ import { ACCION_ETIQUETA, GRUPO_PERMISOS_ETIQUETA } from '../../../compartido/va
  */
 const ACTIONS = ["ver", "crear", "editar", "eliminar"].map((action) => [action, ACCION_ETIQUETA[action]]);
 
-// "Gestionar" solo existe donde el catálogo lo declara: Pedidos internos (rechazar y convertir pedidos
-// ajenos) y Órdenes de fabricación (cancelar órdenes).
+// "Gestionar" solo existe donde el catálogo lo declara: acá se explica qué permite en cada pantalla.
 const GESTIONAR_AYUDA = {
   compras_pedidos: "Rechazar y convertir pedidos ajenos",
   produccion_ordenes: "Cancelar órdenes",
+  ventas_pedidos: "Anular ventas y recibir devoluciones",
+  ventas_entregas: "Anular remitos de ventas",
+  ventas_cobranzas: "Anular cobros y devolver dinero",
 };
 const SCREEN_ACTIONS = [...ACTIONS, ["gestionar", ACCION_ETIQUETA.gestionar]];
 
@@ -26,6 +28,10 @@ const DEPENDENCIES = [
   { screen: 'produccion_reposicion', needs: 'stock_saldos', why: 'para proyectar qué reponer' },
   { screen: 'produccion_ordenes', needs: 'stock_saldos', why: 'para elegir depósito y lote al entregar, devolver y terminar' },
   { screen: 'produccion_ordenes', needs: 'items', why: 'para mostrar materiales y productos' },
+  { screen: 'ventas_pedidos', needs: 'ventas_clientes', why: 'para elegir a quién se le vende' },
+  { screen: 'ventas_pedidos', needs: 'items', why: 'para elegir los productos' },
+  { screen: 'ventas_pedidos', needs: 'stock_saldos', why: 'para saber si alcanza lo que hay' },
+  { screen: 'ventas_entregas', needs: 'ventas_pedidos', why: 'para elegir la venta que se entrega' },
 ];
 
 export default function PermissionsGrid({ permissions, onChange, disabled = false, catalog = [] }) {

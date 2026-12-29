@@ -154,7 +154,7 @@ export function SettingsDialog({ open, onClose, onSaved }) {
 
   return (
     <Dialogo abierto={open} ocupado={busy} onCerrar={onClose} titulo="Parámetros de precios"
-      descripcion="Valores generales de la empresa. Solo los ve y edita la administración.">
+      descripcion="Valores generales de la empresa. Los ve y cambia quien tiene permiso para ver costos y cambiar precios.">
       <form className="dx-bloque" onSubmit={submit}>
         {query.error && <p role="alert" className="dx-error">{friendlyError(query.error)}</p>}
         <div className="dx-pares">
@@ -184,8 +184,8 @@ export function SettingsDialog({ open, onClose, onSaved }) {
   );
 }
 
-/* Precio de un producto en la lista, con costo, margen y vista previa antes de guardar. */
-export function ItemPriceDialog({ row, list, settings, onClose, onSaved }) {
+/* Precio de un producto en la lista. Con permiso de costos suma margen y ganancia; sin él, solo precio fijo. */
+export function ItemPriceDialog({ row, list, settings, conCostos, onClose, onSaved }) {
   const { activeCompanyId, user } = useAuth();
   const open = Boolean(row);
   const [method, setMethod] = useState("fijo");
@@ -228,7 +228,7 @@ export function ItemPriceDialog({ row, list, settings, onClose, onSaved }) {
   const price = previewPrice(method, parseAmount(value), cost, list?.rounding_step);
   const margin = marginOf(price, cost);
   const markup = markupOf(price, cost);
-  const taxRate = parseAmount(sale.tax) ?? Number(settings?.default_tax_percent ?? 21);
+  const taxRate = parseAmount(sale.tax) ?? Number(settings?.default_tax_percent ?? row?.tax_percent ?? 21);
   const afterCosts = price != null && cost != null
     ? price - cost - (price * (Number(settings?.commission_percent ?? 0) + Number(settings?.structure_percent ?? 0))) / 100
     : null;
@@ -276,21 +276,23 @@ export function ItemPriceDialog({ row, list, settings, onClose, onSaved }) {
         {row && (
           <div className="dx-bloque">
             <dl className="vta-hechos">
-              <div><dt>Costo vigente</dt><dd>{cost != null ? dinero(cost, { moneda: list?.currency }) : "Sin costo"}</dd></div>
+              {conCostos && <div><dt>Costo vigente</dt><dd>{cost != null ? dinero(cost, { moneda: list?.currency }) : "Sin costo"}</dd></div>}
               <div><dt>Precio actual</dt><dd>{dinero(row.net_price, { moneda: list?.currency })}</dd></div>
-              <div><dt>Margen actual</dt><dd>{porcentaje(row.margin_percent)}</dd></div>
+              {conCostos && <div><dt>Margen actual</dt><dd>{porcentaje(row.margin_percent)}</dd></div>}
             </dl>
             {row.source === "derived" && (
               <p className="dx-nota" role="note">Hoy este precio se calcula desde la lista base. Si guardás uno, pasa a ser propio.</p>
             )}
             <div className="dx-pares">
-              <label>Cómo fijar el precio
-                <select value={method} onChange={(event) => setMethod(event.target.value)}>
-                  {Object.entries(methodLabels).map(([key, label]) => (
-                    <option key={key} value={key} disabled={key !== "fijo" && cost == null}>{label}</option>
-                  ))}
-                </select>
-              </label>
+              {conCostos && (
+                <label>Cómo fijar el precio
+                  <select value={method} onChange={(event) => setMethod(event.target.value)}>
+                    {Object.entries(methodLabels).map(([key, label]) => (
+                      <option key={key} value={key} disabled={key !== "fijo" && cost == null}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label>{method === "fijo" ? "Precio neto (sin IVA)" : method === "margen" ? "Margen sobre el precio (%)" : "Recargo sobre el costo (%)"}
                 <input inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} aria-label="Valor del precio" />
               </label>
@@ -298,8 +300,12 @@ export function ItemPriceDialog({ row, list, settings, onClose, onSaved }) {
             <div className="vta-calculo" aria-live="polite">
               <div><small>Precio neto</small><strong>{dinero(price, { moneda: list?.currency })}</strong></div>
               <div><small>Con IVA ({porcentaje(taxRate)})</small><strong>{dinero(withTax(price, taxRate), { moneda: list?.currency })}</strong></div>
-              <div><small>Margen / recargo</small><strong>{porcentaje(margin)} / {porcentaje(markup)}</strong></div>
-              <div><small>Ganancia después de comisión y gastos</small><strong>{dinero(afterCosts, { moneda: list?.currency })}</strong></div>
+              {conCostos && (
+                <>
+                  <div><small>Margen / recargo</small><strong>{porcentaje(margin)} / {porcentaje(markup)}</strong></div>
+                  <div><small>Ganancia después de comisión y gastos</small><strong>{dinero(afterCosts, { moneda: list?.currency })}</strong></div>
+                </>
+              )}
             </div>
             {lowMargin && <p role="alert" className="vta-aviso">El margen queda por debajo del mínimo configurado ({porcentaje(settings.min_margin_percent)}).</p>}
             <label>Motivo del cambio (opcional)
@@ -320,7 +326,7 @@ export function ItemPriceDialog({ row, list, settings, onClose, onSaved }) {
 
             <details className="dx-plegable">
               <summary>Datos de venta del producto (IVA y contenido)</summary>
-              <p className="dx-nota">Valen para todas las listas. Dejá el IVA vacío para usar el general ({porcentaje(settings?.default_tax_percent ?? 21)}).</p>
+              <p className="dx-nota">Valen para todas las listas. Dejá el IVA vacío para usar el general{settings ? ` (${porcentaje(settings.default_tax_percent)})` : ""}.</p>
               <div className="dx-pares">
                 <label>IVA del producto (%)
                   <input inputMode="decimal" value={sale.tax} placeholder="General"

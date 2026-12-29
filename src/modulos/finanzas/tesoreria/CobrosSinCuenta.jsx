@@ -35,7 +35,7 @@ export default function CobrosSinCuenta({ payments, accounts, onAsignado }) {
 
   return (
     <Tarjeta titulo="Cobros sin cuenta">
-      <p className="dx-nota">Asigná cada cobro anterior para que sume en el saldo.</p>
+      <p className="dx-nota">Elegí en qué cuenta entró cada cobro para que sume en su saldo.</p>
       <ul className="dx-renglones holgados">
         {visibles.map((payment) => (
           <li key={payment.id} className="dx-renglon">

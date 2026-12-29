@@ -15,7 +15,7 @@ import { contar, segunCantidad } from '../../../../compartido/utilidades/plural'
 import { dinero } from '../../../../compartido/utilidades/formato';
 
 export default function ItemImport({ onClose }) {
-  const { activeCompanyId, can, role, planIncluye } = useAuth();
+  const { activeCompanyId, can, planIncluye } = useAuth();
   const queryClient = useQueryClient();
   const input = useRef(null);
   const [rows, setRows] = useState([]);
@@ -36,11 +36,11 @@ export default function ItemImport({ onClose }) {
     setFilename('');
   }, [activeCompanyId]);
 
-  // Los precios de venta solo los carga el administrador con Ventas activo: se avisa antes de enviar.
+  // Los precios de venta los carga quien puede cambiar precios, con Ventas activo: se avisa antes de enviar.
   const priceIssues = (parsed) => {
-    if (role === 'administrador' && can('ventas', 'editar')) return [];
+    if (can('ventas_precios', 'editar')) return [];
     const reason = planIncluye('ventas')
-      ? 'solo un administrador puede cargar precios de venta'
+      ? 'tu rol no puede cambiar precios de venta'
       : 'tu empresa no tiene activado Ventas';
     return parsed
       .filter(({ data }) => String(data.precio_venta_ars ?? '').trim())

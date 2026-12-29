@@ -221,7 +221,7 @@ export const modulos = [
         ruta: '/sales',
         nombre: 'Resumen',
         frase: 'Cómo vienen las ventas del mes.',
-        recursos: ['ventas'],
+        recursos: ['ventas_pedidos'],
         palabras: 'resumen de ventas panel general',
         ayuda: [
           'Mirá cuánto se vendió en los últimos 30 días y qué precios hay que revisar.',
@@ -232,7 +232,7 @@ export const modulos = [
         ruta: '/sales/quotes',
         nombre: 'Presupuestos',
         frase: 'Armá una cotización y enviala en PDF.',
-        recursos: ['ventas'],
+        recursos: ['ventas_pedidos'],
         palabras: 'cotización cotizar presupuestar pdf',
         ayuda: [
           'Elegí el cliente y agregá los productos.',
@@ -244,19 +244,30 @@ export const modulos = [
         ruta: '/sales/orders',
         nombre: 'Ventas',
         frase: 'Registrá una venta y consultá las anteriores.',
-        recursos: ['ventas'],
+        recursos: ['ventas_pedidos'],
         palabras: 'registrar venta nueva venta',
         ayuda: [
-          'Elegí cliente, depósito y productos.',
+          'Elegí cliente y productos; si llevás stock, también el depósito.',
           'Al confirmar se descuenta el stock.',
           'Si ya cobraste, cargalo en la venta: no lo registres dos veces.',
+        ],
+      },
+      {
+        ruta: '/finance/receivables',
+        nombre: 'Cobros a clientes',
+        frase: 'Quién te debe y cuánto. Registrá sus pagos.',
+        recursos: ['ventas_cobranzas'],
+        palabras: 'cuentas por cobrar cobros de clientes deudores finanzas',
+        ayuda: [
+          'Elegí la venta con saldo y registrá el pago, total o parcial.',
+          'Si manejás Caja y bancos, elegís en qué cuenta entra.',
         ],
       },
       {
         ruta: '/sales/customers',
         nombre: 'Clientes',
         frase: 'Los datos de cada cliente.',
-        recursos: ['ventas'],
+        recursos: ['ventas_clientes'],
         palabras: 'cliente',
         ayuda: ['Cargá cada cliente una sola vez y reutilizalo en sus ventas y presupuestos.'],
       },
@@ -264,7 +275,7 @@ export const modulos = [
         ruta: '/sales/lista-precios',
         nombre: 'Precios',
         frase: 'Cuánto cobrás cada producto en cada lista.',
-        recursos: ['ventas'],
+        recursos: ['ventas_precios'],
         palabras: 'listas de precios margen costo mayorista minorista descuento iva importar',
         ayuda: [
           'Elegí una lista y cargá el precio de cada producto.',
@@ -347,17 +358,6 @@ export const modulos = [
     guia: 'finanzas',
     palabras: 'dinero caja',
     pantallas: [
-      {
-        ruta: '/finance/receivables',
-        nombre: 'Cobros a clientes',
-        frase: 'Quién te debe y cuánto. Registrá sus pagos.',
-        recursos: ['finanzas'],
-        palabras: 'cuentas por cobrar cobros de clientes deudores',
-        ayuda: [
-          'Elegí la venta con saldo y registrá el pago, total o parcial.',
-          'El pago entra en la cuenta que elijas de Caja y bancos.',
-        ],
-      },
       {
         ruta: '/finance/treasury',
         nombre: 'Caja y bancos',

@@ -219,14 +219,14 @@ Productos de cada venta.
 | item_codigo | text | sí |  |  | ver |
 | item_nombre | text | sí |  |  | ver |
 | unidad_simbolo | text | sí |  |  | ver |
-| deposito_id | uuid | sí |  | → stock_depositos | ver |
+| deposito_id | uuid | no |  | → stock_depositos | ver |
 | deposito_codigo | text | sí |  |  | ver |
 | lote_codigo | text | no |  |  | ver |
 | cantidad | numeric(18,6) | sí |  |  | ver |
 | precio_unitario | numeric(18,2) | sí |  |  | ver |
 | total_linea | numeric(18,2) | sí |  |  | ver |
 | costo_unitario_estimado | numeric(18,2) | no |  |  | — |
-| operacion_stock_id | uuid | sí |  | → stock_operaciones | ver |
+| operacion_stock_id | uuid | no |  | → stock_operaciones | ver |
 | lista_precio_id | uuid | no |  | → ventas_listas_precios | ver |
 | precio_unitario_lista | numeric(18,2) | no |  |  | ver |
 | descuento_porcentaje | numeric(5,2) | sí | 0 |  | ver |

@@ -37,7 +37,7 @@ export default function DetallePresupuesto({ row, ocupado, onPdf, onEstado }) {
     retry: false,
   });
   const estado = ESTADOS_PRESUPUESTO[row.effective_status] ?? { nombre: row.effective_status };
-  const puedeEditar = can("ventas", "editar");
+  const puedeEditar = can("ventas_pedidos", "editar");
   const esAdmin = role === "administrador" && puedeEditar;
   const abierto = row.status === "abierto";
   const vencido = row.effective_status === "vencido";
@@ -87,7 +87,7 @@ export default function DetallePresupuesto({ row, ocupado, onPdf, onEstado }) {
         {abierto && !vencido && puedeEditar && (
           <Boton variante="principal" disabled={ocupado} onClick={() => onEstado("aceptado")}>El cliente aceptó</Boton>
         )}
-        {row.status === "aceptado" && can("ventas", "crear") && (
+        {row.status === "aceptado" && can("ventas_pedidos", "crear") && (
           <Link className="dx-boton" to="/sales/orders">Ir a Ventas</Link>
         )}
       </LoQueSigue>

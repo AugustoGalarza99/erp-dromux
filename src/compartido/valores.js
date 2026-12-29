@@ -24,6 +24,7 @@ export const GRUPO_PERMISOS_ETIQUETA = {
   stock: "Stock",
   produccion: "Producción",
   ventas: "Ventas",
+  facturacion: "Facturación",
   compras: "Compras",
   finanzas: "Finanzas",
   reportes: "Reportes",
@@ -37,6 +38,7 @@ export const MODULOS_DEL_PLAN = [
   "produccion",
   "compras",
   "ventas",
+  "facturacion",
   "finanzas",
   "reportes",
 ];

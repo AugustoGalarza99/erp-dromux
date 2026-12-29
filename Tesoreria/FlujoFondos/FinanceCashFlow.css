@@ -1,0 +1,195 @@
+/* Flujo de fondos. Usa la base de Tesoreria.css y de FinanceCashClosings.css. Pensado primero para celular. */
+
+.fin-flow{display:flex;flex-direction:column;gap:14px;min-width:0;transition:opacity .15s}
+.fin-flow.loading{opacity:.6}
+.fin-flow h3,.fin-flow h4,.fin-flow h5{margin:0;color:#0f172a}
+.fin-flow .fin-cashHeader p{max-width:70ch}
+
+.fin-flowControls{display:grid;grid-template-columns:1fr;gap:10px}
+.fin-flowSwitch{align-self:start}
+.fin-flowSwitch button{min-height:44px}
+.fin-flowSwitch.horizon{grid-template-columns:repeat(3,1fr)}
+.fin-flowViews{grid-template-columns:1fr 1fr}
+
+/* Los tres números de arriba */
+.fin-flowNumbers{display:grid;grid-template-columns:1fr;gap:10px}
+.fin-flowNumber{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid #e2e8f0;border-radius:18px;background:#fff;min-width:0}
+.fin-flowNumber span{color:#475569;font-size:.86rem;font-weight:700}
+.fin-flowNumber strong{color:#0f172a;font-size:clamp(1.35rem,6vw,1.8rem);line-height:1.15;overflow-wrap:anywhere}
+.fin-flowNumber small{color:#64748b;font-size:.82rem}
+.fin-flowNumber.highlight{border-color:#93c5fd;background:#eff6ff}
+.neg{color:#b91c1c!important}
+.pos{color:#15803d}
+
+.fin-flowSentence{margin:0;padding:12px 14px;border-radius:14px;font-weight:700;font-size:.95rem;border:1px solid transparent}
+.fin-flowSentence.ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.fin-flowSentence.warn{background:#fffbeb;border-color:#fcd34d;color:#854d0e}
+.fin-flowSentence.danger{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.fin-flowNote{margin:0;color:#475569;font-size:.88rem}
+.fin-flowEmpty{margin:0;padding:10px 2px;color:#64748b}
+.fin-flowHint{margin:0;color:#64748b;font-size:.86rem;text-align:center}
+
+.fin-flowStock{display:grid;grid-template-columns:1fr;gap:10px}
+.fin-flowStock>div{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px dashed #94a3b8;border-radius:16px;background:#f8fafc}
+.fin-flowStock span{color:#475569;font-size:.84rem;font-weight:700}
+.fin-flowStock strong{font-size:1.2rem;color:#0f172a;overflow-wrap:anywhere}
+.fin-flowStock small{color:#64748b;font-size:.8rem}
+
+.fin-flowCard{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid #e2e8f0;border-radius:18px;background:#fff;min-width:0}
+.fin-flowCardHead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+/* Gráfico */
+.fin-flowChartBox{position:relative;width:100%;min-width:0}
+.fin-flowChartBox svg:focus-visible{outline:2px solid #257de0;outline-offset:2px;border-radius:8px}
+.fin-flowTip{position:absolute;top:4px;width:180px;display:flex;flex-direction:column;gap:1px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:12px;
+  background:rgba(255,255,255,.96);box-shadow:0 4px 14px rgba(15,23,42,.12);pointer-events:none;font-size:.78rem;color:#475569}
+.fin-flowTip strong{font-size:.95rem;color:#0f172a}
+.fin-flowKey{display:flex;flex-wrap:wrap;gap:6px 16px;color:#475569;font-size:.82rem}
+.fin-flowKey span{display:inline-flex;align-items:center;gap:6px}
+.fin-flowKey i{display:inline-block;width:18px;height:0;border-top:3px solid #64748b}
+.fin-flowKey i.future{border-color:#257de0}
+.fin-flowKey i.reserve{border-top:2px dashed #c2540a}
+.fin-flowKey i.danger{border-color:#d92d2e}
+
+.fin-flowGo{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 4px;border:none;background:none;color:#1d4ed8;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
+
+.fin-flowTableWrap{max-height:340px;overflow:auto;border:1px solid #e2e8f0;border-radius:12px}
+.fin-flowTable{width:100%;border-collapse:collapse;font-size:.84rem}
+.fin-flowTable th,.fin-flowTable td{padding:8px 10px;text-align:right;border-bottom:1px solid #eef2f7;white-space:nowrap}
+.fin-flowTable th:first-child,.fin-flowTable td:first-child{text-align:left}
+.fin-flowTable th{position:sticky;top:0;background:#f1f5f9;color:#334155}
+.fin-flowTable tr.neg td:last-child{color:#b91c1c;font-weight:800}
+
+/* Detalle del día */
+.fin-flowDay{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #bfdbfe;border-radius:16px;background:#f8fbff;scroll-margin-top:12px}
+.fin-flowDayHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.fin-flowDayHead h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;text-transform:capitalize}
+.fin-flowDayHead h4 small{color:#64748b;font-weight:600;text-transform:none}
+.fin-flowDayHead p{margin:4px 0 0;color:#475569;font-size:.9rem}
+
+/* Filas de importes */
+.fin-flowItems{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.fin-flowItem{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 2px;border-bottom:1px solid #eef2f7}
+.fin-flowItem:last-child{border-bottom:none}
+.fin-flowItem.off{opacity:.55}
+.fin-flowItemMain{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fin-flowItemMain strong{color:#0f172a;overflow-wrap:anywhere}
+.fin-flowItemMain small{color:#64748b;overflow-wrap:anywhere}
+.fin-flowItemSide{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;text-align:right}
+.fin-flowItemSide b{color:#0f172a;white-space:nowrap}
+.fin-flowItem.in .fin-flowItemSide b{color:#15803d}
+.fin-flowItem.out .fin-flowItemSide b{color:#b91c1c}
+.fin-flowTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.fin-flowTag{padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:800;background:#e2e8f0;color:#334155}
+.fin-flowTag.vencido{background:#fee2e2;color:#991b1b}
+.fin-flowTag.sin_fecha{background:#fef3c7;color:#92400e}
+.fin-flowTag.estimado{background:#e0e7ff;color:#3730a3}
+.fin-flowTag.plain{background:#f1f5f9;color:#475569}
+
+/* Calendario */
+.fin-flowCalendar{display:flex;flex-direction:column;gap:16px}
+.fin-flowMonth{display:flex;flex-direction:column;gap:6px}
+.fin-flowMonth h5{text-transform:capitalize;font-size:1rem}
+.fin-flowWeek,.fin-flowGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.fin-flowWeek b{text-align:center;color:#64748b;font-size:.76rem}
+.fin-flowCell{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:52px;padding:3px 1px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;
+  font:inherit;color:#0f172a;min-width:0;overflow:hidden}
+button.fin-flowCell{cursor:pointer}
+.fin-flowCell.blank{border:none;background:none}
+.fin-flowCell.out-of-range{background:#f8fafc;color:#94a3b8}
+.fin-flowCell i{font-style:normal;font-weight:800;font-size:.8rem}
+.fin-flowCell span{font-size:.62rem;font-weight:800;line-height:1.1;white-space:nowrap}
+.fin-flowCell span em{display:none;font-style:normal}
+.fin-flowCell .in{color:#15803d}
+.fin-flowCell .out{color:#b91c1c}
+.fin-flowCell.today{border-color:#0f172a}
+.fin-flowCell.negative{border-color:#d92d2e;background:#fef2f2}
+.fin-flowCell.selected{outline:2px solid #257de0;outline-offset:1px}
+.fin-flowLegend{margin:0;color:#64748b;font-size:.82rem}
+
+/* Lista por día */
+.fin-flowDays{display:flex;flex-direction:column;gap:12px}
+.fin-flowDayBlock{padding:10px 12px;border:1px solid #e2e8f0;border-radius:16px;background:#fff}
+.fin-flowDayBlock.selected{border-color:#257de0}
+.fin-flowDayTitle{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;width:100%;padding:4px 0;border:none;background:none;font:inherit;text-align:left;color:#0f172a;cursor:pointer}
+.fin-flowDayTitle strong{text-transform:capitalize}
+.fin-flowDayTitle small{color:#64748b}
+
+/* Aparte */
+.fin-flowAsides{display:flex;flex-direction:column;gap:12px}
+.fin-flowAside{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #e2e8f0;border-radius:16px;background:#fff}
+.fin-flowAside.warn{border-color:#fcd34d;background:#fffdf5}
+.fin-flowAsideHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.fin-flowAsideHead p{margin:2px 0 0;color:#64748b;font-size:.84rem}
+.fin-flowAsideHead strong{color:#0f172a;white-space:nowrap}
+
+/* Gastos fijos y reserva */
+.fin-flowSettings{display:flex;flex-direction:column;gap:14px}
+.fin-flowReserve{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fin-flowSettings .fin-field input,.fin-flowSettings .fin-field select{width:100%;min-width:0;min-height:46px;padding:0 14px;border:1px solid #dbe3ef;border-radius:14px;background:#fff;color:#0f172a;font:inherit;font-size:16px}
+.fin-flowSettings .fin-field span{display:block;margin-bottom:4px;color:#475569;font-size:.86rem;font-weight:700}
+.fin-flowSettings .fin-cashBtn{align-self:flex-start}
+.fin-cashModal .fin-field span{display:block;margin-bottom:4px;color:#475569;font-size:.86rem;font-weight:700}
+
+.fin-flowInfo{padding:12px 14px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;color:#334155;font-size:.9rem}
+.fin-flowInfo summary{cursor:pointer;font-weight:800;color:#0f172a;min-height:32px}
+.fin-flowInfo p{margin:8px 0 0}
+
+@media (min-width:720px){
+  .fin-flowControls{grid-template-columns:auto auto;justify-content:space-between}
+  .fin-flowSwitch{min-width:240px}
+  .fin-flowNumbers{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fin-flowStock{grid-template-columns:1fr 1fr}
+  .fin-flowViews{grid-template-columns:repeat(3,1fr)}
+  .fin-flowCalendar{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px}
+  .fin-flowLegend{grid-column:1/-1}
+  .fin-flowCell{min-height:64px}
+  .fin-flowCell span{font-size:.7rem}
+  .fin-flowCell span em{display:inline}
+  .fin-flowCard{padding:18px}
+}
+@media (max-width:480px){
+  .fin-flowViews button{font-size:.84rem;padding:0 6px}
+}
+
+/* Evolución, avance del mes y "¿Y si…?" */
+.fin-srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fin-flowEvolution{display:flex;flex-direction:column;gap:14px}
+.fin-evoToggles{display:flex;flex-wrap:wrap;gap:8px}
+.fin-evoToggles button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#334155;font:inherit;font-weight:700;cursor:pointer}
+.fin-evoToggles button.active{border-color:#0f172a;background:#f1f5f9;color:#0f172a}
+.fin-evoToggles i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.fin-evoTipRow{display:flex;align-items:center;gap:6px}
+.fin-evoTipRow i{display:inline-block;width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.fin-evoTipRow b{color:#0f172a}
+.fin-evoBars{display:grid;grid-template-columns:1fr;gap:12px}
+.fin-evoBar{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:16px;background:#fff}
+.fin-evoBarHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fin-evoBarHead strong{color:#0f172a}
+.fin-evoBarHead span{font-weight:800;color:#0f172a}
+.fin-evoTrack{height:12px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.fin-evoFill{height:100%;border-radius:999px;background:#257de0;transition:width .3s}
+.fin-evoBar small{color:#475569;font-size:.84rem;overflow-wrap:anywhere}
+.fin-evoBar .fin-evoNote{color:#64748b}
+.fin-whatIf .fin-whatIfForm{display:grid;grid-template-columns:1fr;gap:10px;align-items:end}
+.fin-whatIf .fin-field span{display:block;margin-bottom:4px;color:#475569;font-size:.86rem;font-weight:700}
+.fin-whatIf .fin-field input{width:100%;min-width:0;min-height:46px;padding:0 14px;border:1px solid #dbe3ef;border-radius:14px;background:#fff;color:#0f172a;font:inherit;font-size:16px;box-sizing:border-box}
+.fin-whatIfCompare{display:grid;grid-template-columns:1fr;gap:10px}
+.fin-whatIfCompare>div{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:16px;background:#fff}
+.fin-whatIfCompare>div.sim{border-color:#c4b5fd;background:#f5f3ff}
+.fin-whatIfCompare span{color:#475569;font-size:.84rem;font-weight:700}
+.fin-whatIfCompare strong{font-size:1.2rem;color:#0f172a;overflow-wrap:anywhere}
+.fin-whatIfCompare small{color:#64748b;font-size:.8rem}
+.fin-flowKey i.compare{border-top:3px dashed #7c3aed}
+@media (min-width:720px){
+  .fin-evoBars{grid-template-columns:1fr 1fr}
+  .fin-whatIf .fin-whatIfForm{grid-template-columns:1fr 1fr}
+  .fin-whatIfCompare{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1000px){
+  .fin-whatIf .fin-whatIfForm{grid-template-columns:auto 1fr 1fr auto}
+}
+@media (max-width:360px){
+  .fin-evoToggles button{padding:0 10px;min-height:44px}
+  .fin-whatIf .fin-whatIfForm{grid-template-columns:1fr}
+}

@@ -31,7 +31,7 @@ update public.empresas
 set modulos = jsonb_set(modulos, '{compras}', 'true')
 where nombre = 'Nombre de la empresa';
 ```
-El bloqueo actúa sobre los permisos (`private.has_permission`). No dependen de ningún módulo: inicio, ajustes, costos, ítems, unidades, categorías y depósitos. Las funciones que solo miran el rol administrador (precios de Ventas) todavía no consultan el módulo.
+El bloqueo actúa sobre los permisos (`private.has_permission`). No dependen de ningún módulo: inicio, ajustes, costos, ítems, unidades, categorías y depósitos. Desde el cambio 021 los precios de Ventas también dependen de permisos y del módulo; `facturacion` es un módulo aparte.
 
 ## Cambios de comportamiento respecto de la base vieja
 - Valores en español (`materia_prima`, `en_proceso`, rol `administrador`, permisos `ver/crear/editar/eliminar`). Recursos de eliminar/archivar: `items, tipos_cambio, formulas, ordenes, fabricaciones, planes, remitos`.

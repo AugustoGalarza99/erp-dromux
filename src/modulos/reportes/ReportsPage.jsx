@@ -31,8 +31,8 @@ export default function ReportsPage() {
   });
   const data = report.data ?? {};
   const figures = [
-    { nombre: 'Ventas registradas', valor: data.sales, permission: 'ventas' },
-    { nombre: 'Importe neto vendido', valor: data.revenue == null ? null : dinero(data.revenue), permission: 'ventas' },
+    { nombre: 'Ventas registradas', valor: data.sales, permission: 'ventas_pedidos' },
+    { nombre: 'Importe neto vendido', valor: data.revenue == null ? null : dinero(data.revenue), permission: 'ventas_pedidos' },
     { nombre: 'Órdenes terminadas', valor: data.finished_jobs, permission: 'produccion_resumen' },
     { nombre: 'En cola o en fabricación hoy', valor: data.jobs_in_progress, permission: 'produccion_resumen' },
     { nombre: 'Órdenes de compra creadas', valor: data.purchase_orders, permission: 'compras_resumen' },
@@ -63,7 +63,7 @@ export default function ReportsPage() {
                 texto="Podés abrir Reportes, pero no consultar ventas, compras ni producción. Pedile al administrador que revise tus permisos." />
             </div>
           )}
-          {can('ventas', 'ver') && (
+          {can('ventas_pedidos', 'ver') && (
             <Tarjeta titulo="Productos más vendidos">
               <Tabla
                 clave="name"
@@ -78,7 +78,7 @@ export default function ReportsPage() {
           )}
         </>
       )}
-      {role === 'administrador' && can('finanzas', 'ver') && can('ventas', 'ver') && (
+      {role === 'administrador' && can('finanzas', 'ver') && can('ventas_pedidos', 'ver') && (
         <Link className="rep-enlace" to="/finance/costs#ventas">
           Analizar costo y ganancia por venta <ArrowUpRight size={16} aria-hidden="true" />
         </Link>

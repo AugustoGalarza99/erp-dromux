@@ -1,20 +1,25 @@
-# Estado — 22/12/2026
+# Estado — 29/12/2026
 
 Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que falta está en `HOJA_DE_RUTA.md`.
 
 ## Resumen
 - El sitio `erp.dromux.com` tiene la **1.0.9**. El rediseño completo (sesiones 0 a 12) está guardado en GitHub (`04c8bdd`), **sin publicar**. Próxima versión: **1.4.0**.
-- La base real tiene aplicados los cambios 001 a 020 (sin 014 ni 015). Próximo libre: **021**.
+- La base real tiene aplicados los cambios 001 a 021 (sin 014 ni 015). Próximo libre: **022**.
+- El código local incluye la sesión 1 de Ventas, **sin commit ni publicar**. La 1.0.9 publicada sigue andando para administradores; no crear usuarios Vendedor para usar en el sitio hasta publicar la 1.4.0.
 - Todavía **no apta para datos reales**: faltan respaldos y revisiones (`LANZAMIENTO.md`). El cliente no la usa hasta el visto bueno del dueño.
 - Desde hoy se trabaja con un plan por pedido: `docs/COMO_TRABAJAMOS.md`.
 
 ## Próximo paso
+0. **Ventas, sesión 2** «Clientes y pedidos: base» (Opus). Decisiones respondidas (`planes/ventas/plan.md`, sección 4). Probada en la base real con un usuario Vendedor.
 1. **Dueño:** aprobar `planes/publicar-1.4.0.md` y responder sus 2 decisiones. El commit del rediseño ya lo hizo el dueño el 22/12; falta el del menú lateral.
 2. Sesión 1 de ese plan, con Sonnet: prueba de guardados en «Empresa de prueba».
 3. **Dueño:** responder las 6 decisiones de `planes/compras.md`. Es lo que sigue después de publicar.
 4. `planes/formulas-cliente.md`: sesiones 1 y 2 cerradas; la 3 (importar desde Excel) también; la 4 (revisión y ensayo) cerrada; sigue la 5 (carga en Colorear) con Sonnet, después de que revisen las 6 fórmulas de ensayo. En paralelo, el dueño del negocio responde `referencias/formulas-cliente/revision-para-el-dueno.xlsx` (fuera de Git); hace falta antes de la sesión 5.
+5. Finanzas: se espera el Excel del cliente y faltan 5 decisiones del dueño. De Ventas queda la conexión con ARCA (decisión 3, antes de la sesión 10).
 
 ## Último trabajo
+- **29/12, Ventas sesión 1 cerrada.** Cambio 021 aplicado y verificado (9 huellas iguales). Permisos de Ventas por pantalla, ventas propias o de todos, venta sin Stock, cobros dentro de Ventas y tres plantillas de rol. `ventas.mjs` 93/93, `base:probar` completo sin fallas y circuito completo en navegador contra una copia local. Sin publicar. `base:probar` ahora corre todas las pruebas de a cuatro (cerca de un minuto) y acepta nombres: `npm run base:probar -- ventas`.
+- **23/12, planes de Ventas y Finanzas.** Solo documentos: dos planes (17 y 16 sesiones), dos PDF y dos Excel para el cliente. Se leyeron `Tesoreria/`, la estructura de la base de DromuxCRM (sin datos de clientes), seis sistemas de la competencia y las normas de ARCA. Hallazgo: «Presupuesto» hoy es una cotización sin vender y el dueño lo pide como venta sin factura; el dueño aprobó llamar «Cotización» a lo primero. Pendiente de verificar en ARCA: remito, contingencia y MiPyME.
 - **22/12, fórmulas del cliente, sesión 4 cerrada.** Cambio 020 aplicado y verificado (9 huellas iguales). 7 fallas corregidas; las principales: órdenes rechazadas por decimales y «Terminar» trabado después de entregar. Las 112 fórmulas coinciden con el Excel; 6 cargadas en «Empresa de prueba» y dos órdenes completas (100 L → 99 kg).
 - **22/12, fórmulas del cliente, sesión 3 cerrada.** Importar fórmulas desde Excel: `importar.mjs` 14/14 y probado guardando en «Empresa de prueba» (corte, reintento, reemplazo, 200 componentes).
 - **22/12, fórmulas del cliente, sesión 2 cerrada (PDF aprobado).** Pantallas y PDF con unidad de carga y controles por empresa. Probado con datos simulados; nada guardado en la base. No cargar unidades de carga en datos reales antes de publicar: la 1.0.9 las mostraría en kilos.
@@ -28,7 +33,7 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 ## Sin probar
 - Guardados con las pantallas nuevas: solo probados importar ítems y fórmulas, y una orden con entrega y cierre.
 - Tablet física, lector de pantalla y corte de internet durante un cierre.
-- Roles vendedor, finanzas y supervisor con usuarios reales; dos usuarios a la vez en Ventas, Compras y pagos.
+- Roles gerente de ventas, administración y supervisor con usuarios reales; dos usuarios a la vez en Compras y pagos.
 - Pantallas de soporte, empresa suspendida y alta de empresa con el diseño nuevo.
 - Compras y ventas con cientos de ítems reales; envasado con lotes; anulación con merma.
 - Restaurar un respaldo y volver a una versión anterior.
@@ -42,7 +47,7 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 ## Usuarios y datos de prueba
 - `demo@dromuxerp.com` (administrador) y `operario@dromuxerp.com`, en «Empresa de prueba». Dos sesiones a la vez: `localhost` y `127.0.0.1`. Las inicia el dueño; nunca pedir contraseñas.
 - «Empresa de prueba B» es la demostración, con la cuenta personal del dueño: **no modificar sus datos**. Guía en `docs/cliente/demo/`.
-- En «Empresa de prueba»: órdenes 7 a 21, orden de compra Nº 3 recibida en parte, rol «Compras de prueba» sin personas y materiales `VOL-001` a `VOL-220` (generan muchos avisos), y 16 fichas `ENS-*` con 12 fórmulas del ensayo de importación, y 40 fichas `EF-*` con 6 fórmulas reales, stock de prueba y las órdenes 24 y 25 terminadas.
+- En «Empresa de prueba»: ventas 1 a 6, rol «Vendedor de prueba» sin personas, órdenes 7 a 21, orden de compra Nº 3 recibida en parte, rol «Compras de prueba» sin personas y materiales `VOL-001` a `VOL-220` (generan muchos avisos), y 16 fichas `ENS-*` con 12 fórmulas del ensayo de importación, y 40 fichas `EF-*` con 6 fórmulas reales, stock de prueba y las órdenes 24 y 25 terminadas.
 
 ## Cuidados técnicos
 - Toda función nueva de la base necesita `grant execute ... to authenticated`.

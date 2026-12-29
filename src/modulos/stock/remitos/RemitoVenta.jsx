@@ -36,6 +36,8 @@ export default function RemitoVenta({
 
   const initializedSale = useRef(null);
   const selectedSale = sales.find((sale) => sale.id === saleId);
+  // Una empresa sin el módulo Stock vende sin depósito: no hubo descuento.
+  const desconto = Boolean(selectedSale?.sale_lines.some((line) => line.warehouse_id));
   const saleRemaining = (sale, line) => cantidadSinRemito(sale, line, notes);
   // Solo se reinicia al cambiar de empresa. Al abrir no, porque borraría las líneas sugeridas.
   const shownCompany = useRef(activeCompanyId);
@@ -130,7 +132,7 @@ export default function RemitoVenta({
       setRequestId(crypto.randomUUID());
       notifySuccess(
         'Remito emitido',
-        'Se documentó la entrega; la venta ya había descontado el stock.',
+        desconto ? 'Se documentó la entrega; la venta ya había descontado el stock.' : 'Quedó documentada la entrega.',
       );
       await onIssued(id);
     } catch (error) {
@@ -142,7 +144,7 @@ export default function RemitoVenta({
 
   return (
     <form className="stk-composicion" onSubmit={submit}>
-      {selector(reviewing)}
+      {selector?.(reviewing)}
       <div className="dx-bloque" hidden={reviewing}>
         <label>
           Venta registrada
@@ -186,8 +188,8 @@ export default function RemitoVenta({
         {selectedSale && (
           <>
             <p className="dx-nota">
-              La venta ya descontó el stock. Este remito documenta cuánto entregás sin registrar otra
-              salida. Podés completar la venta con entregas parciales.
+              {desconto && 'La venta ya descontó el stock: el remito no lo descuenta otra vez. '}
+              Indicá cuánto entregás ahora; podés completar la venta en varias entregas.
             </p>
             {!pendientes.length && <p className="dx-nota">Esta venta ya tiene remito por todo lo vendido.</p>}
             <ul className="dx-renglones holgados">
@@ -236,7 +238,9 @@ export default function RemitoVenta({
           )}
           pager={reviewPager}
           total={reviewRows.length}
-          efecto="No se descuenta stock: la venta ya lo hizo. Solo queda documentada la entrega."
+          efecto={desconto
+            ? 'No se descuenta stock: la venta ya lo hizo. Solo queda documentada la entrega.'
+            : 'Queda documentada la entrega.'}
         />
       )}
 
@@ -248,9 +252,9 @@ export default function RemitoVenta({
           type="submit"
           variante="principal"
           cargando={busy}
-          disabled={!can('stock', 'crear') || !can('ventas', 'ver')}
+          disabled={!can('ventas_entregas', 'crear')}
         >
-          {!reviewing ? 'Revisar entrega' : 'Emitir remito (sin descontar de nuevo)'}
+          {!reviewing ? 'Revisar entrega' : 'Emitir remito'}
         </Boton>
       </div>
     </form>

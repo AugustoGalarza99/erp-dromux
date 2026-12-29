@@ -27,7 +27,7 @@ Excepción: `SESIONES_DISENO.md` nunca se había guardado en Git; solo tenía lo
 | `PLAN`, `AVANCE_FASES`, `HOJA_DE_RUTA_PRODUCCION`, `FASE1_GUIA_RECORRIDO`, `AUDITORIA_FASE2_3`, `COBERTURA` | `HOJA_DE_RUTA.md`, `HALLAZGOS.md` y `LANZAMIENTO.md` |
 | `PLAN_1_0_7`, `PLAN_ADAPTACION`, `PLAN_REORGANIZACION`, `PLAN_ETAPAS_SEMIELABORADOS`, `PLAN_FORMULA_PROCESOS`, `PLAN_SOPORTE_Y_TOPES`, `DISENO_045`, `DISENO_048` | Planes ya hechos; las reglas quedaron en `DECISIONES.md` |
 | `MAPA_BASE`, `MAPA_CARPETAS` | `MAPA.md` |
-| `VENTAS_PLAN`, `PROMPT_VENTAS_L5`, `PROMPT_PROXIMA_SESION`, `SESIONES_DISENO` | `planes/ventas.md` y `docs/COMO_TRABAJAMOS.md` |
+| `VENTAS_PLAN`, `PROMPT_VENTAS_L5`, `PROMPT_PROXIMA_SESION`, `SESIONES_DISENO` | `planes/ventas/plan.md` y `docs/COMO_TRABAJAMOS.md` |
 
 ## Base vieja
 El proyecto `drcexqsewiwfhiowrgtv` sigue existiendo en Supabase, sin uso y con datos de prueba. Borrarlo lo decide y lo hace el dueño. Sus SQL y sus «deshacer» están en el commit de arriba.

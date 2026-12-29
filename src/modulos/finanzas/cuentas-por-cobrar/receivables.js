@@ -33,8 +33,9 @@ export async function listSalePayments(companyId, saleId) {
   return rows.map((row) => ({ ...row, reversal: byPayment.get(row.id) ?? null }));
 }
 
+/* Con cuenta, la plata entra en Caja y bancos; sin cuenta queda en «Cobros sin cuenta» para asignarla. */
 export async function postSalePayment(companyId, values, requestId) {
-  return unwrap(await supabase.rpc('post_sale_payment_to_account', {
+  return unwrap(await supabase.rpc(values.accountId ? 'post_sale_payment_to_account' : 'post_sale_payment', {
     p_company: companyId,
     p_sale: values.saleId,
     p_amount: values.amount,
@@ -43,7 +44,7 @@ export async function postSalePayment(companyId, values, requestId) {
     p_reference: values.reference.trim(),
     p_note: values.note.trim(),
     p_request_id: requestId,
-    p_account: values.accountId,
+    ...(values.accountId ? { p_account: values.accountId } : {}),
   }));
 }
 

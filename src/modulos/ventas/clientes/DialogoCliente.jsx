@@ -41,7 +41,7 @@ export default function DialogoCliente({ customer, onCerrar, onGuardado }) {
         <>
           <Boton disabled={busy} onClick={onCerrar}>Cancelar</Boton>
           <Boton type="submit" form="cliente" variante="principal" cargando={busy}
-            disabled={!can('ventas', customer ? 'editar' : 'crear')}>
+            disabled={!can('ventas_clientes', customer ? 'editar' : 'crear')}>
             {customer ? 'Guardar cambios' : 'Crear cliente'}
           </Boton>
         </>

@@ -1,0 +1,39 @@
+/* Estilo de los PDF para el cliente (ventas y finanzas). Se imprimen con Edge o Chrome. */
+@page { size: A4; margin: 16mm 17mm; }
+@page portada { margin: 0; }
+:root { --tinta:#1c2b36; --suave:#566773; --linea:#dfe7ec; --fondo:#f4f8fa; }
+* { box-sizing: border-box; }
+body { margin:0; font:11.8pt/1.5 "Segoe UI", Arial, sans-serif; color:var(--tinta); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+h1,h2,h3,p { margin:0; }
+.portada { page:portada; height:297mm; padding:30mm 22mm 22mm; color:#fff; background:var(--acento-oscuro); display:flex; flex-direction:column; justify-content:space-between; break-after:page; }
+.portada .marca { font-weight:700; font-size:15pt; }
+.portada h1 { font-size:33pt; line-height:1.12; max-width:150mm; }
+.portada p { font-size:13pt; margin-top:7mm; max-width:140mm; }
+.portada footer { font-size:10pt; }
+section { break-before:page; }
+section.sigue, .portada + section { break-before:auto; }
+section.sigue { margin-top:9mm; }
+h2 { font-size:21pt; line-height:1.2; margin-bottom:2.5mm; color:var(--acento-oscuro); break-after:avoid; }
+h3 { font-size:13.4pt; margin:6mm 0 1.5mm; color:var(--acento-oscuro); break-after:avoid; }
+p + p { margin-top:2mm; }
+.entrada { color:var(--suave); font-size:12.6pt; margin-bottom:5mm; }
+ul,ol { margin:1.5mm 0 0; padding-left:5mm; }
+li { margin:1mm 0; break-inside:avoid; }
+table { width:100%; border-collapse:collapse; margin:3.5mm 0; font-size:10.8pt; }
+thead { display:table-header-group; }
+th { text-align:left; background:var(--fondo); color:var(--suave); font-weight:600; }
+th,td { padding:2mm 2.6mm; border-bottom:1px solid var(--linea); vertical-align:top; }
+tr { break-inside:avoid; }
+td.n, th.n { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+tr.total td { font-weight:700; border-top:1.5px solid var(--tinta); }
+.pasos { list-style:none; padding:0; counter-reset:p; margin-top:3mm; }
+.pasos li { counter-increment:p; position:relative; padding:0 0 4mm 12mm; margin:0; }
+.pasos li::before { content:counter(p); position:absolute; left:0; top:0; width:7.5mm; height:7.5mm; border-radius:50%; background:var(--acento); color:#fff; font-weight:700; display:grid; place-items:center; font-size:10pt; }
+.pasos li:not(:last-child)::after { content:""; position:absolute; left:3.6mm; top:8.5mm; bottom:1mm; width:1px; background:var(--linea); }
+.ejemplo { background:var(--fondo); border-radius:3mm; padding:4mm 5mm; margin:4mm 0; break-inside:avoid; }
+.ejemplo > b:first-child { color:var(--acento-oscuro); }
+.ejemplo table { margin-bottom:0; }
+.marca-venta { display:inline-block; padding:.4mm 2.6mm; border-radius:9mm; font-weight:600; font-size:9.8pt; white-space:nowrap; }
+.si { background:#dcf5e4; color:#14532d; } .falta { background:#fdf0cc; color:#6b4005; } .parte { background:#e2ebfd; color:#1e3a8a; } .pre { background:#e9edf0; color:#33434e; }
+.hoy { font-size:9.8pt; font-weight:600; color:#14532d; } .nuevo { font-size:9.8pt; font-weight:600; color:#1e3a8a; }
+svg { width:100%; height:auto; display:block; margin:3mm 0; }

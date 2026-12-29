@@ -15,6 +15,7 @@ El diseño nuevo está solo en tu computadora. Se revisó mirando, pero nunca se
 ## 3. Alcance
 - **Entra:** guardar en GitHub, probar guardados, corregir lo que falle, publicar.
 - **No entra:** funciones nuevas ni cambios de base. H-V01 (el vendedor no puede vender) va en el plan de Ventas.
+- **Antes de publicar (29/12):** el código ya incluye la sesión 1 de Ventas y necesita el cambio 021, aplicado el 29/12. Sumar a la prueba: vender, remitir y cobrar con un usuario Vendedor.
 
 ## 4. Decisiones del dueño
 | # | Pregunta en simple | Qué recomiendo | Respuesta |

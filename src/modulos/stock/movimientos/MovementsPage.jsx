@@ -112,7 +112,7 @@ export default function MovementsPage() {
   const linkedSales = useQuery({
     queryKey: ['movement-sale-labels', user?.id, activeCompanyId, saleIds.join(',')],
     queryFn: () => findSalesByIds(activeCompanyId, saleIds),
-    enabled: Boolean(activeCompanyId && saleIds.length && can('ventas', 'ver')),
+    enabled: Boolean(activeCompanyId && saleIds.length && can('ventas_pedidos', 'ver')),
   });
   const saleNames = Object.fromEntries((linkedSales.data ?? []).map((sale) => [sale.id, sale]));
   const count = query.data?.count ?? 0;

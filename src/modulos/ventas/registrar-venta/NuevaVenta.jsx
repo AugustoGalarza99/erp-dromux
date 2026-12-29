@@ -24,7 +24,7 @@ const NOTA = 'Entrega de producto terminado';
  * La página la crea con key por empresa, así que al cambiar de empresa empieza de cero.
  */
 export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
-  const { activeCompanyId, user, can } = useAuth();
+  const { activeCompanyId, user, can, planIncluye } = useAuth();
   const client = useQueryClient();
   const [paso, setPaso] = useState(0);
   const [customerId, setCustomerId] = useState('');
@@ -37,7 +37,10 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
   const [accountId, setAccountId] = useState('');
   const [paymentRequestId, setPaymentRequestId] = useState(() => crypto.randomUUID());
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
-  const puedeCobrar = can('finanzas', 'crear') && can('finanzas', 'ver');
+  const conStock = planIncluye('stock');
+  const puedeCobrar = can('ventas_cobranzas', 'crear');
+  // Quien maneja Caja y bancos elige la cuenta; quien solo cobra, no: administración la asigna después.
+  const eligeCuenta = can('finanzas', 'crear');
   const enabled = Boolean(activeCompanyId && abierto);
 
   const customersQuery = useQuery({
@@ -50,12 +53,13 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
   });
   const warehousesQuery = useQuery({
     queryKey: ['sale-warehouses', user?.id, activeCompanyId],
-    queryFn: () => listProductionWarehouses(activeCompanyId), enabled,
+    queryFn: () => listProductionWarehouses(activeCompanyId),
+    enabled: enabled && conStock,
   });
   const accountsQuery = useQuery({
     queryKey: ['treasury-balances', user?.id, activeCompanyId],
     queryFn: () => getTreasuryBalances(activeCompanyId),
-    enabled: enabled && puedeCobrar,
+    enabled: enabled && puedeCobrar && eligeCuenta && can('finanzas', 'ver'),
   });
   const paymentAccounts = (accountsQuery.data ?? []).filter((account) =>
     account.active && (paymentMethod !== 'efectivo' || account.kind === 'caja'));
@@ -63,7 +67,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
   const balancesQuery = useQuery({
     queryKey: ['sale-balances', activeCompanyId, [...itemIds].sort().join(',')],
     queryFn: () => listProductionBalances(activeCompanyId, itemIds),
-    enabled: !!(enabled && itemIds.length),
+    enabled: !!(enabled && conStock && itemIds.length),
   });
   const balances = balancesQuery.data ?? [];
   const products = (productsQuery.data ?? []).filter((item) => item.active);
@@ -97,8 +101,8 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
   const enteredCents = /^\d+(?:\.\d{1,2})?$/.test(paymentAmount)
     ? Math.round(Number(paymentAmount) * 100) : 0;
   const paymentReady = paymentMode === 'pendiente' || (
-    puedeCobrar && !!accountId &&
-    !!paymentAccounts.find((entry) => entry.account_id === accountId) &&
+    puedeCobrar &&
+    (!eligeCuenta || !!paymentAccounts.find((entry) => entry.account_id === accountId)) &&
     totalCents > 0 && (paymentMode === 'pagado' ||
       (enteredCents > 0 && enteredCents < totalCents))
   );
@@ -108,11 +112,15 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
       const item = byId[line.itemId];
       const available = Number(balances.find((entry) =>
         entry.item_id === line.itemId && entry.warehouse_id === line.warehouseId)?.quantity ?? 0);
-      return item && baseOf(line.itemId) != null && discountOk(line) && line.warehouseId &&
-        /^\d{1,12}(\.\d{1,6})?$/.test(line.quantity) && Number(line.quantity) > 0 &&
-        (item.infinite_stock || available >= Number(line.quantity)) &&
-        (!item.track_lots || (!!line.lotCode && Number(line.lotAvailable) >= Number(line.quantity)));
+      const alcanza = !conStock || (line.warehouseId &&
+        (item?.infinite_stock || available >= Number(line.quantity)) &&
+        (!item?.track_lots || (!!line.lotCode && Number(line.lotAvailable) >= Number(line.quantity))));
+      return item && baseOf(line.itemId) != null && discountOk(line) && alcanza &&
+        /^\d{1,12}(\.\d{1,6})?$/.test(line.quantity) && Number(line.quantity) > 0;
     });
+  const queRevisar = conStock
+    ? 'Revisá cliente, precios, cantidades, depósitos y lotes.'
+    : 'Revisá cliente, precios y cantidades.';
   const ready = productosListos && paymentReady;
   const cliente = customersQuery.data?.find((customer) => customer.id === customerId);
   const cuenta = paymentAccounts.find((entry) => entry.account_id === accountId);
@@ -133,7 +141,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
     if (paso === 0 && !productosListos) {
       notifyError(new Error(repetidos
         ? 'Cada producto puede figurar una sola vez por venta.'
-        : 'Revisá cliente, precios, cantidades, depósitos y lotes.'));
+        : queRevisar));
       return;
     }
     if (paso < 2) {
@@ -145,7 +153,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
       return;
     }
     if (!ready || busy) {
-      notifyError(new Error('Revisá cliente, precios, cantidades, depósitos y lotes.'));
+      notifyError(new Error(queRevisar));
       return;
     }
     setBusy(true);
@@ -183,9 +191,10 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
         client.invalidateQueries({ queryKey: ['sales-profit-detail'] }),
         client.invalidateQueries({ queryKey: ['operational-report'] }),
       ]);
-      notifySuccess('Venta registrada', paymentMode === 'pendiente'
-        ? 'El stock se descontó y la venta quedó pendiente de cobro.'
-        : 'La venta, el stock y el cobro quedaron registrados juntos.');
+      notifySuccess('Venta registrada', [
+        conStock && 'El stock se descontó.',
+        paymentMode === 'pendiente' ? 'Quedó pendiente de cobro.' : 'El cobro quedó registrado.',
+      ].filter(Boolean).join(' '));
       onRegistrada();
     } catch (error) {
       notifyError(error);
@@ -249,6 +258,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
                 tax={pricesById[line.itemId]?.tax_percent}
                 warehouses={warehousesQuery.data ?? []}
                 companyId={activeCompanyId}
+                conStock={conStock}
                 balance={balances.find((balance) => balance.item_id === line.itemId &&
                   balance.warehouse_id === line.warehouseId)?.quantity ?? 0}
                 onChange={(changes) => changeLine(line.key, changes)}
@@ -304,23 +314,27 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
                       ))}
                     </select>
                   </label>
-                  <label>
-                    {paymentMethod === 'efectivo' ? 'Caja que recibe el efectivo' : 'Cuenta que recibe el cobro'}
-                    <select required value={accountId} onChange={(event) => setAccountId(event.target.value)}>
-                      <option value="">Seleccionar cuenta…</option>
-                      {paymentAccounts.map((account) => (
-                        <option key={account.account_id} value={account.account_id}>{account.name}</option>
-                      ))}
-                    </select>
-                  </label>
+                  {eligeCuenta && (
+                    <label>
+                      {paymentMethod === 'efectivo' ? 'Caja que recibe el efectivo' : 'Cuenta que recibe el cobro'}
+                      <select required value={accountId} onChange={(event) => setAccountId(event.target.value)}>
+                        <option value="">Seleccionar cuenta…</option>
+                        {paymentAccounts.map((account) => (
+                          <option key={account.account_id} value={account.account_id}>{account.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
-                {!paymentAccounts.length && (
+                {eligeCuenta && !paymentAccounts.length && (
                   <p className="dx-nota">
                     Creá una {paymentMethod === 'efectivo' ? 'caja' : 'cuenta'} en Finanzas › Caja y bancos
                     para registrar el cobro en este paso.
                   </p>
                 )}
-                <p className="dx-nota">El cobro queda en la cuenta elegida; no hay que cargarlo otra vez.</p>
+                <p className="dx-nota">
+                  {eligeCuenta ? 'El cobro queda en la cuenta elegida' : 'El cobro queda registrado en la venta'}; no hay que cargarlo otra vez.
+                </p>
               </>
             )}
           </div>
@@ -346,12 +360,12 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
             </ul>
             <p>
               {cobradoAhora > 0
-                ? `Se cobran ${dinero(cobradoAhora)} en ${cuenta?.name ?? 'la cuenta elegida'}.`
+                ? `Se cobran ${dinero(cobradoAhora)}${eligeCuenta ? ` en ${cuenta?.name ?? 'la cuenta elegida'}` : ''}.`
                 : 'La venta queda por cobrar.'}
             </p>
             <p className="dx-nota">
-              Al confirmar se descuenta el stock. Los precios se verifican en ese momento: si alguien cambió
-              uno, el sistema pide revisar antes de registrar.
+              {conStock && 'Al confirmar se descuenta el stock. '}Si alguien cambió un precio
+              mientras tanto, el sistema pide revisar antes de registrar.
             </p>
           </div>
         )}

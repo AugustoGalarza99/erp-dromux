@@ -41,11 +41,13 @@ function validity(list) {
 
 /* Listas de precios: tabla compacta con servidor paginado, edición, cambio masivo e importación. */
 export default function PriceListsPage() {
-  const { activeCompanyId, user, can, role } = useAuth();
+  const { activeCompanyId, user, can } = useAuth();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const scope = [user?.id, activeCompanyId];
-  const isAdmin = role === "administrador" && can("finanzas", "ver") && can("ventas", "editar");
+  // Cambiar precios y ver costos o márgenes son permisos distintos: se puede tener uno sin el otro.
+  const puedeEditar = can("ventas_precios", "editar");
+  const veCostos = can("ventas_precios", "ver") && can("costos_produccion", "ver") && can("items", "ver");
 
   const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");
@@ -55,7 +57,7 @@ export default function PriceListsPage() {
   const [dialog, setDialog] = useState(null);
   const [editRow, setEditRow] = useState(null);
   const filterParam = params.get("filter") ?? "all";
-  const filter = FILTERS.some((f) => f.valor === filterParam && (isAdmin || !f.admin)) ? filterParam : "all";
+  const filter = FILTERS.some((f) => f.valor === filterParam && (veCostos || !f.admin)) ? filterParam : "all";
 
   const lists = useQuery({
     queryKey: ["price-lists", ...scope],
@@ -79,15 +81,15 @@ export default function PriceListsPage() {
   const settings = useQuery({
     queryKey: ["price-settings", ...scope],
     queryFn: () => getPriceSettings(activeCompanyId),
-    enabled: Boolean(activeCompanyId) && isAdmin && Boolean(current),
+    enabled: Boolean(activeCompanyId) && veCostos && Boolean(current),
     retry: false,
     staleTime: 60_000,
   });
 
-  const rowsKey = ["price-rows", ...scope, listId, isAdmin, term, filter, page, size];
+  const rowsKey = ["price-rows", ...scope, listId, veCostos, term, filter, page, size];
   const rows = useQuery({
     queryKey: rowsKey,
-    queryFn: () => (isAdmin
+    queryFn: () => (veCostos
       ? listAdminPriceRows(activeCompanyId, listId, { search: term, filter, page, pageSize: size })
       : listPriceRows(activeCompanyId, listId, { search: term, missingOnly: filter === "missing", page, pageSize: size })),
     enabled: Boolean(activeCompanyId && listId),
@@ -122,7 +124,7 @@ export default function PriceListsPage() {
     );
   }
 
-  const nueva = isAdmin && (
+  const nueva = puedeEditar && (
     <Boton variante="principal" onClick={() => setDialog("new")}>
       <Plus size={17} aria-hidden="true" /> {allLists.length ? "Nueva lista" : "Crear la primera lista"}
     </Boton>
@@ -130,18 +132,18 @@ export default function PriceListsPage() {
 
   return (
     <Contenido
-      acciones={isAdmin && allLists.length > 0 && (
+      acciones={puedeEditar && allLists.length > 0 && (
         <>
           <MasAcciones grupos={[
             [
               { nombre: "Editar lista", icono: <Pencil size={16} />, onClick: () => setDialog("edit") },
               { nombre: "Cambio masivo", icono: <Percent size={16} />, onClick: () => setDialog("bulk"),
                 apagada: current?.archived ? "La lista está archivada" : undefined },
-              { nombre: "Historial", icono: <History size={16} />, onClick: () => setDialog("history") },
+              veCostos && { nombre: "Historial", icono: <History size={16} />, onClick: () => setDialog("history") },
             ],
             [
               { nombre: "Nueva lista", icono: <Plus size={16} />, onClick: () => setDialog("new") },
-              { nombre: "Parámetros", icono: <Settings2 size={16} />, onClick: () => setDialog("settings") },
+              veCostos && { nombre: "Parámetros", icono: <Settings2 size={16} />, onClick: () => setDialog("settings") },
             ],
           ]} />
           <Boton variante="principal" disabled={!current || current.archived} onClick={() => setDialog("import")}>
@@ -156,7 +158,7 @@ export default function PriceListsPage() {
       {lists.data && !allLists.length && (
         <div className="dx-tarjeta">
           <Vacio titulo="Todavía no hay listas de precios"
-            texto={isAdmin
+            texto={puedeEditar
               ? "Creá la primera (por ejemplo Mayorista o Minorista) y cargá los precios a mano o desde una planilla."
               : "La administración todavía no cargó listas de precios."}>
             {nueva}
@@ -181,13 +183,13 @@ export default function PriceListsPage() {
             </p>
           </div>
 
-          {isAdmin && <PriceSimulator settings={settings.data} currency={currency} />}
+          {veCostos && <PriceSimulator settings={settings.data} currency={currency} />}
 
           <Filtros
             texto={search}
             etiqueta="Nombre o código del producto"
             onBuscar={setSearch}
-            opciones={FILTERS.filter((f) => isAdmin || !f.admin)}
+            opciones={FILTERS.filter((f) => veCostos || !f.admin)}
             valor={filter}
             onFiltrar={setFilter}
           />
@@ -200,7 +202,7 @@ export default function PriceListsPage() {
 
           {data.length > 0 && (
             <>
-              <TablaPrecios filas={data} admin={isAdmin} currency={currency} porPagina={size}
+              <TablaPrecios filas={data} costos={veCostos} editar={puedeEditar} currency={currency} porPagina={size}
                 archivada={current.archived} onEditar={setEditRow} />
               <Paginas pagina={page} total={total} porPagina={size} onCambiar={setPage} nombre={["producto", "productos"]} />
               {total > SIZES[0] && (
@@ -220,10 +222,10 @@ export default function PriceListsPage() {
         lists={allLists} onClose={() => setDialog(null)} onSaved={async (id) => { await refreshAll(); if (dialog === "new" && id) setSelectedId(id); }} />
       <SettingsDialog open={dialog === "settings"} onClose={() => setDialog(null)}
         onSaved={async () => { await client.invalidateQueries({ queryKey: ["price-settings", ...scope] }); await refresh(); }} />
-      <BulkDialog open={dialog === "bulk"} list={current} onClose={() => setDialog(null)} onApplied={refresh} />
+      <BulkDialog open={dialog === "bulk"} list={current} conCostos={veCostos} onClose={() => setDialog(null)} onApplied={refresh} />
       <ImportDialog open={dialog === "import"} list={current} onClose={() => setDialog(null)} onApplied={refresh} />
       <HistoryDialog open={dialog === "history"} list={current} onClose={() => setDialog(null)} />
-      <ItemPriceDialog row={editRow} list={current} settings={settings.data} onClose={() => setEditRow(null)} onSaved={refresh} />
+      <ItemPriceDialog row={editRow} list={current} conCostos={veCostos} settings={settings.data} onClose={() => setEditRow(null)} onSaved={refresh} />
     </Contenido>
   );
 }

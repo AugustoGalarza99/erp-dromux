@@ -74,4 +74,4 @@
 .stk-falta { color: var(--urgente); font-weight: 600; }
 .stk-composicion { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); }
 .stk-composicion[hidden], .stk-composicion > div[hidden] { display: none; }
-.stk-composicion > div:not(.dx-dialogo-pie) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); }
+.stk-composicion > div:not(.dx-dialogo-pie, [hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e3); }

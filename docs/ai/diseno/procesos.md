@@ -174,7 +174,7 @@ Si quien mira no puede cobrar, la acción que sigue es el remito.
 - **Registrar venta:** `ventas` crear + módulo Stock crear; 1 a 40 productos sin repetir; descuenta stock en el acto. Cobrar en el momento pide `finanzas` crear y ver. Diálogo por pasos: cliente y productos → cobro → revisar.
 - **Anular o devolver:** por cada línea hay que elegir si la mercadería vuelve al stock, y hoy arranca en «no vuelve». Mostrar la elección en la revisión con palabras («3 vuelven al stock, 2 no»). No anula los remitos emitidos: avisarlo.
 - **Una venta anulada** no admite remitos ni cobros: insignia y sin botón principal.
-- **Falta de permiso:** con `ventas` crear y sin Stock crear, el formulario se completa entero y «Confirmar venta» queda apagado sin explicar (H-V01). Hasta resolver el permiso, mostrar el motivo al entrar y no dejar cargar.
+- **Permisos (cambio 021):** alcanza con `ventas_pedidos` crear; no hace falta Stock. Sin el módulo Stock no se piden depósito ni lote.
 
 ## 5. Cómo se parten los archivos
 Decidido: se parte **dentro de la sesión que rediseña esa pantalla**, no antes. El archivo principal conserva nombre y dirección; las partes nuevas nacen en español, en la misma carpeta. Cada parte menor a unas 300 líneas. Primero mover sin cambiar nada y comprobar; después rediseñar.

@@ -1,0 +1,101 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ventas y Facturación: qué vamos a desarrollar</title>
+<link rel="stylesheet" href="../../estilo-pdf.css"><style>:root{--acento:#16803c;--acento-oscuro:#14532d}</style></head><body>
+<div class="portada"><div class="marca">Dromux ERP</div><div><h1>Ventas y Facturación: qué vamos a desarrollar</h1><p>El recorrido completo de una venta, desde que el cliente pregunta un precio hasta que se cobra y se paga la comisión.</p></div><footer>Propuesta para revisar y completar. Diciembre de 2026</footer></div>
+
+<section><h2>Cómo leer este documento</h2>
+<p class="entrada">Describe lo que va a hacer el sistema antes de construirlo. Es el mejor momento para cambiar, sacar o agregar algo.</p>
+<ol><li>Leé cada parte pensando en cómo trabaja hoy tu empresa.</li><li>Respondé el Excel «Ventas: preguntas», que acompaña este PDF. Las marcadas «Imprescindible» son las que necesitamos para empezar.</li><li>Anotá lo que falte en la hoja «Quiero agregar».</li></ol>
+<p style="margin-top:3mm">Al lado de cada función vas a ver <span class="hoy">Ya funciona</span> o <span class="nuevo">Nuevo</span>.</p>
+
+<h3>Lo que vas a poder hacer</h3>
+<ul><li>Tomar un pedido, entregarlo por partes y saber siempre qué falta entregar, facturar y cobrar.</li><li>Facturar en ARCA sin salir del sistema.</li><li>Distinguir en todas las pantallas lo vendido con factura de lo vendido como Presupuesto.</li><li>Vender con precios mayoristas, minoristas o al público según el cliente.</li><li>Calcular la comisión de cada vendedor según la lista que usó, y la de su gerente.</li><li>Mandar a fabricar lo que falta, directamente desde el pedido.</li></ul></section>
+
+<section><h2>El recorrido de una venta</h2>
+<p class="entrada">No hace falta usar todos los pasos. Una venta de mostrador se hace en una sola pantalla.</p>
+<ol class="pasos">
+<li><b>Cotización.</b> El cliente pregunta un precio. Se le manda un PDF con vencimiento. Todavía no se vendió nada y no se toca el stock.</li>
+<li><b>Pedido.</b> El cliente acepta. La cotización pasa a pedido con un clic, sin volver a cargarla. Queda el vendedor, la lista usada, el precio y la forma de pago.</li>
+<li><b>Reserva.</b> La mercadería disponible se aparta para ese cliente. Si no alcanza, el sistema muestra cuánto falta y permite pedir su fabricación.</li>
+<li><b>Entrega.</b> Se entrega todo o una parte, con remito. Recién ahí se descuenta el stock.</li>
+<li><b>Factura o Presupuesto.</b> Si va con factura, se autoriza en ARCA y se envía al cliente. Si no, queda registrada como Presupuesto.</li>
+<li><b>Cobro.</b> Total o en partes, con uno o varios medios de pago. El cliente recibe su recibo y baja su deuda.</li>
+<li><b>Comisión.</b> El sistema calcula lo que corresponde al vendedor y a su gerente.</li></ol>
+<div class="ejemplo"><b>Ejemplo</b><p>Un cliente pide 10 unidades. Hay 6 en stock: se reservan, se entregan y se facturan. Las otras 4 pasan a fabricación. El pedido muestra «Entregado 6 de 10», «Facturado en parte» y el saldo que falta cobrar.</p></div></section>
+
+<section><h2>Facturado y Presupuesto</h2>
+<p class="entrada">Las dos son ventas. La diferencia es si tienen una factura autorizada por ARCA.</p>
+<table><thead><tr><th>Marca</th><th>Qué quiere decir</th></tr></thead><tbody>
+<tr><td><span class="marca-venta si">Facturado</span></td><td>ARCA autorizó la factura. La marca la pone el sistema, nunca una persona.</td></tr>
+<tr><td><span class="marca-venta falta">Por facturar</span></td><td>La venta va con factura, pero todavía no se emitió o ARCA la rechazó.</td></tr>
+<tr><td><span class="marca-venta parte">Facturado en parte</span></td><td>Una parte ya tiene factura y otra no.</td></tr>
+<tr><td><span class="marca-venta pre">Presupuesto</span></td><td>Venta registrada sin factura.</td></tr></tbody></table>
+<table><thead><tr><th>Qué hace cada una</th><th>Con factura</th><th>Presupuesto</th></tr></thead><tbody>
+<tr><td>Descuenta stock al entregar</td><td>Sí</td><td>Sí</td></tr><tr><td>Suma a la deuda del cliente</td><td>Sí</td><td>Sí</td></tr><tr><td>El cobro entra en la caja</td><td>Sí</td><td>Sí</td></tr><tr><td>Genera comisión</td><td>Sí</td><td>Sí, si así lo definís</td></tr><tr><td>Va al Libro IVA</td><td>Sí</td><td>No</td></tr><tr><td>Papel para el cliente</td><td>Factura con CAE y QR</td><td>PDF que dice «Documento no válido como factura»</td></tr></tbody></table>
+<ul><li>La marca se ve en el pedido, la entrega, la cuenta del cliente, los cobros, las comisiones y los reportes.</li><li>Los reportes se pueden ver en total o separados por marca.</li><li>Un Presupuesto se puede facturar más adelante. Una factura solo se deshace con una nota de crédito.</li><li>El sistema guarda quién eligió cada opción. No tiene funciones para ocultar ni borrar ventas.</li></ul>
+<div class="ejemplo"><b>Para conversar con tu contador</b><p>Qué ventas deben llevar factura lo definen las normas impositivas, no el sistema. La empresa es responsable de esa decisión.</p></div></section>
+
+<section><h2>Clientes y precios</h2>
+<h3>Ficha del cliente <span class="nuevo">Se amplía</span></h3>
+<ul><li>Condición de IVA, CUIT o documento, contactos y varias direcciones de entrega.</li><li>Tipo de cliente, que define su lista de precios.</li><li>Vendedor asignado, plazo de pago y límite de crédito.</li><li>Carga desde Excel, con vista previa y aviso de errores.</li></ul>
+<h3>Listas de precios <span class="hoy">Ya funciona</span></h3>
+<ul><li>Todas las listas que necesites: mayorista, minorista, público u otras.</li><li>Una lista puede calcularse desde otra. Por ejemplo, mayorista = público menos 20 %.</li><li>Cambio masivo por porcentaje, vigencia por fechas, historial y carga desde Excel.</li></ul>
+<h3>Reglas al vender <span class="nuevo">Nuevo</span></h3>
+<ul><li>Al elegir el cliente, el sistema trae su lista. El precio queda guardado en el pedido aunque la lista cambie después.</li><li>Cada vendedor usa solo las listas que le habilites.</li><li>Usar una lista más barata, pasar el tope de descuento o superar el límite de crédito pide autorización.</li></ul>
+<div class="ejemplo"><b>Ejemplo: el mismo producto en tres listas</b>
+<table><thead><tr><th>Tipo de cliente</th><th>Lista</th><th class="n">Precio sin IVA</th></tr></thead><tbody><tr><td>Revendedor</td><td>Mayorista</td><td class="n">$ 8.000</td></tr><tr><td>Comercio chico</td><td>Minorista</td><td class="n">$ 9.200</td></tr><tr><td>Consumidor final</td><td>Público</td><td class="n">$ 10.000</td></tr></tbody></table></div></section>
+
+<section><h2>Pedidos, entregas y devoluciones</h2>
+<h3>Pedidos <span class="nuevo">Nuevo</span></h3>
+<ul><li>Una lista con lo pendiente primero: por entregar, por facturar y por cobrar.</li><li>Reserva de mercadería: dos vendedores no pueden vender la misma unidad.</li><li>«Fabricar lo que falta» crea la orden de fabricación unida al pedido.</li><li>Se puede usar desde el celular para tomar pedidos en la calle, con internet.</li></ul>
+<h3>Entregas <span class="nuevo">Por partes: nuevo</span> · <span class="hoy">Remito: ya funciona</span></h3>
+<ul><li>Cada entrega tiene su remito en PDF, con el logo, y registra quién recibió.</li><li>El stock y el remito muestran si esa mercadería está facturada o salió como Presupuesto.</li></ul>
+<h3>Devoluciones <span class="hoy">Ya funciona</span>, <span class="nuevo">se amplía</span></h3>
+<ul><li>Hay que indicar si la mercadería vuelve al stock.</li><li>El importe puede devolverse o quedar a favor. Si la venta estaba facturada, se emite la nota de crédito.</li></ul>
+<h3>Venta rápida de mostrador <span class="nuevo">Nuevo</span></h3>
+<ul><li>Buscar el producto o leer el código de barras, cobrar, calcular el vuelto y entregar, todo en una pantalla.</li><li>Necesita internet para funcionar.</li></ul></section>
+
+<section><h2>Facturación en ARCA</h2>
+<p class="entrada">Todo este módulo es nuevo. Se prueba primero en el entorno de pruebas de ARCA, sin valor fiscal.</p>
+<ul><li>Factura, nota de crédito y nota de débito A, B o C. El sistema elige la letra según la condición de IVA de tu empresa y la del cliente.</li><li>Uno o varios puntos de venta, cada uno con su numeración.</li><li>Número de autorización (CAE) y código QR en el PDF.</li><li>Facturar un pedido completo, una parte o varias entregas juntas.</li><li>Libro IVA Ventas en Excel para el contador.</li><li>Aviso de lo que quedó por facturar antes de fin de mes.</li></ul>
+<h3>Si ARCA no responde</h3><p>La venta se guarda igual y queda «Por facturar». Antes de reintentar, el sistema consulta si la factura ya había salido, para no emitirla dos veces.</p>
+<h3>Reglas vigentes que tendremos en cuenta</h3>
+<ul><li>En la venta de productos, la factura se emite como máximo el último día del mes en que se entregó la mercadería (RG 5866/2026).</li><li>Desde $ 10.000.000 hay que identificar al consumidor final.</li><li>Cada factura informa la condición de IVA del cliente.</li></ul>
+<h3>Qué vamos a necesitar</h3>
+<ul><li>Una autorización que se hace en la página de ARCA. Te guiamos paso a paso y no tenés que darnos tu clave fiscal.</li><li>Un punto de venta nuevo, exclusivo para el sistema.</li><li>Que tu contador confirme los comprobantes, los requisitos del remito y las percepciones que correspondan.</li></ul></section>
+
+<section><h2>Cobranzas y cuenta corriente</h2>
+<h3>Cuenta de cada cliente <span class="nuevo">Nuevo</span></h3>
+<ul><li>Ventas, cobros, devoluciones y saldo, con lo vencido primero.</li><li>Resumen de cuenta en PDF para enviar.</li><li>Límite de crédito, con aviso o bloqueo según prefieras.</li></ul>
+<h3>Cobros <span class="hoy">Parciales: ya funciona</span> · <span class="nuevo">Lo demás: nuevo</span></h3>
+<ul><li>Efectivo, transferencia, tarjeta, billetera y cheque, combinados en un mismo recibo.</li><li>Un cobro puede cubrir varias ventas. Lo que sobra queda a favor.</li><li>Señas y anticipos antes de entregar.</li><li>Recibo en PDF. Si hubo un error, se anula con motivo y queda registrado.</li></ul>
+<div class="ejemplo"><b>Ejemplo: así se ve la cuenta de un cliente</b>
+<table><thead><tr><th>Fecha</th><th>Detalle</th><th>Marca</th><th class="n">Importe</th><th class="n">Saldo</th></tr></thead><tbody>
+<tr><td>03/03</td><td>Venta 120</td><td><span class="marca-venta si">Facturado</span></td><td class="n">$ 605.000</td><td class="n">$ 605.000</td></tr>
+<tr><td>10/03</td><td>Venta 131</td><td><span class="marca-venta pre">Presupuesto</span></td><td class="n">$ 200.000</td><td class="n">$ 805.000</td></tr>
+<tr><td>15/03</td><td>Recibo 88, transferencia y cheque</td><td></td><td class="n">− $ 500.000</td><td class="n">$ 305.000</td></tr></tbody></table></div></section>
+
+<section><h2>Vendedores y comisiones</h2>
+<p class="entrada">Todo es nuevo y lo configurás vos: porcentajes por lista, por vendedor y para los gerentes.</p>
+<ul><li>Cada lista puede tener su porcentaje. Vender más barato puede dejar menos comisión.</li><li>Un vendedor puede tener porcentajes propios, distintos de los generales.</li><li>El gerente puede cobrar o no por lo que vende su equipo. Se define gerente por gerente y no se le descuenta al vendedor.</li><li>Recomendamos pagar la comisión a medida que el cliente paga. También puede ser al vender.</li><li>Si hay una devolución, la comisión se descuenta.</li></ul>
+<div class="ejemplo"><b>Ejemplo de configuración</b>
+<table><thead><tr><th>Lista usada</th><th class="n">Vendedor</th><th class="n">Gerente, sobre su equipo</th></tr></thead><tbody><tr><td>Mayorista</td><td class="n">3 %</td><td class="n">1 %</td></tr><tr><td>Minorista</td><td class="n">5 %</td><td class="n">1 %</td></tr><tr><td>Público</td><td class="n">8 %</td><td class="n">1 %</td></tr></tbody></table></div>
+<div class="ejemplo"><b>Ejemplo de cálculo: venta de $ 1.000.000 sin IVA, con lista Minorista</b>
+<table><thead><tr><th>Momento</th><th class="n">Cobrado</th><th class="n">Vendedor (5 %)</th><th class="n">Gerente (1 %)</th></tr></thead><tbody><tr><td>El cliente paga la mitad</td><td class="n">$ 500.000</td><td class="n">$ 25.000</td><td class="n">$ 5.000</td></tr><tr><td>El cliente paga el resto</td><td class="n">$ 500.000</td><td class="n">$ 25.000</td><td class="n">$ 5.000</td></tr><tr class="total"><td>Total</td><td class="n">$ 1.000.000</td><td class="n">$ 50.000</td><td class="n">$ 10.000</td></tr></tbody></table></div>
+<p>Al cerrar el período se genera la liquidación de cada persona, con el detalle de sus ventas, en PDF.</p></section>
+
+<section><h2>Quién ve y hace qué</h2><p class="entrada">Es el punto de partida. El administrador puede cambiar cada permiso.</p>
+<table><thead><tr><th>Acción</th><th>Vendedor</th><th>Gerente de ventas</th><th>Administración</th><th>Depósito</th></tr></thead><tbody>
+<tr><td>Cotizar y tomar pedidos</td><td>Sí</td><td>Sí</td><td>Sí</td><td>No</td></tr><tr><td>Ver ventas</td><td>Las suyas</td><td>Las de su equipo</td><td>Todas</td><td>Solo por entregar</td></tr><tr><td>Autorizar descuentos</td><td>No</td><td>Sí</td><td>Según permiso</td><td>No</td></tr><tr><td>Entregar</td><td>Según permiso</td><td>Según permiso</td><td>Sí</td><td>Sí</td></tr><tr><td>Facturar</td><td>Según permiso</td><td>Según permiso</td><td>Sí</td><td>No</td></tr><tr><td>Cobrar</td><td>Según permiso</td><td>Según permiso</td><td>Sí</td><td>No</td></tr><tr><td>Ver comisiones</td><td>La suya</td><td>La suya y las del equipo</td><td>Todas</td><td>No</td></tr><tr><td>Ver costos y ganancia</td><td>No</td><td>Solo con permiso</td><td>Solo con permiso</td><td>No</td></tr></tbody></table>
+<h3>Reportes</h3><ul><li>Ventas por cliente, vendedor, producto y lista, comparadas con el mes anterior.</li><li>Totales con factura, por facturar y Presupuesto.</li><li>Deuda por antigüedad y productos más vendidos.</li><li>Exportación a Excel, respetando los permisos.</li></ul></section>
+
+<section><h2>Cada módulo funciona solo</h2><p class="entrada">Podés contratar lo que necesitás hoy y sumar el resto después.</p>
+<table><thead><tr><th>Si no tenés</th><th>Ventas sigue así</th><th>Si lo sumás</th></tr></thead><tbody>
+<tr><td>Facturación</td><td>Vende, entrega y cobra sin las marcas</td><td>Factura en ARCA y muestra Facturado o Presupuesto</td></tr><tr><td>Stock</td><td>Vende sin controlar cantidades</td><td>Reserva, descuenta y avisa faltantes</td></tr><tr><td>Producción</td><td>Muestra lo que falta</td><td>Crea la orden de fabricación desde el pedido</td></tr><tr><td>Finanzas</td><td>Cobra y lleva la deuda de cada cliente</td><td>El cobro entra en la caja o banco elegido</td></tr><tr><td>Reportes</td><td>Tiene su propio resumen</td><td>Compara ventas, compras y producción</td></tr></tbody></table>
+<h2 style="margin-top:9mm">En qué orden lo haremos</h2>
+<ol class="pasos"><li><b>Pedidos, entregas y cobranzas.</b> Clientes, cuenta corriente y permisos.</li><li><b>Facturación.</b> Puntos de venta, conexión con ARCA y notas de crédito.</li><li><b>Comisiones, mostrador y reportes.</b></li><li><b>Revisión completa y primera factura real,</b> junto a tu contador.</li></ol></section>
+
+<section><h2>Qué se puede sumar después</h2><p class="entrada">No está incluido en esta propuesta. Marcá en el Excel lo que te interese y lo evaluamos antes de empezar.</p>
+<table><thead><tr><th>Función</th><th>Para qué sirve</th></tr></thead><tbody>
+<tr><td>Promociones y combos</td><td>Descuento por cantidad, «llevá 3 y pagá 2», productos armados</td></tr><tr><td>Abonos</td><td>Facturar lo mismo todos los meses</td></tr><tr><td>Reparto</td><td>Armar recorridos y confirmar entregas desde el celular</td></tr><tr><td>Portal de clientes</td><td>Que el cliente haga pedidos y vea su cuenta</td></tr><tr><td>Tiendas en línea</td><td>Recibir ventas de Mercado Libre, Tiendanube u otras</td></tr><tr><td>Cobro integrado</td><td>Lector de tarjetas y billeteras unidos a la venta</td></tr><tr><td>Venta sin internet</td><td>Seguir vendiendo en el mostrador si se corta</td></tr><tr><td>Otros comprobantes</td><td>Percepciones, exportación, factura de crédito MiPyME, ticket fiscal</td></tr></tbody></table>
+<h3>Palabras que usamos</h3><ul><li><b>ARCA:</b> el organismo que antes se llamaba AFIP.</li><li><b>CAE:</b> el número con que ARCA autoriza una factura.</li><li><b>Punto de venta:</b> el número que identifica desde dónde se factura. Es la primera parte del número de factura.</li><li><b>Neto:</b> el importe sin IVA.</li><li><b>Nota de crédito:</b> el comprobante que anula una factura, entera o en parte.</li></ul></section>
+</body></html>

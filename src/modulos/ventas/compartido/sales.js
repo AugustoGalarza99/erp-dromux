@@ -74,10 +74,10 @@ export async function postSale(companyId, payload, requestId) {
     p_payment_mode: payload.paymentMode,
     p_amount: payload.paymentMode === 'pendiente' ? null : payload.paymentAmount,
     p_method: payload.paymentMode === 'pendiente' ? null : payload.paymentMethod,
-    p_account: payload.paymentMode === 'pendiente' ? null : payload.accountId,
+    p_account: payload.paymentMode === 'pendiente' ? null : payload.accountId || null,
     p_lines: payload.lines.map((line) => ({
       item_id: line.itemId,
-      warehouse_id: line.warehouseId,
+      warehouse_id: line.warehouseId || null,
       quantity: line.quantity,
       lot_code: line.lotCode || null,
       expected_unit_price: line.price,

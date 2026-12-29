@@ -1,5 +1,7 @@
 # Reunión con el dueño: cómo vende y cobra la empresa
 
+> Desde el 23/12/2026 se usan los Excel de `docs/ai/planes/ventas/para-el-cliente/` y `docs/ai/planes/finanzas/para-el-cliente/`. Esta lista queda como guía para una charla.
+
 Las marcadas con ★ son las imprescindibles si el tiempo es corto.
 Pedir ejemplos reales (sin datos sensibles): un presupuesto, una factura, un remito, un recibo y las planillas que usen hoy.
 

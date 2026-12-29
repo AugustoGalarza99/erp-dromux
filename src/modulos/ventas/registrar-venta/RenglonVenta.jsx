@@ -6,15 +6,18 @@ import { cantidad, dinero } from '../../../compartido/utilidades/formato';
 import { listStockLots } from '../../stock/compartido/stock';
 import { discountOf, finalPrice, lineTotal } from './calculoVenta';
 
-/* Un producto de la venta: cantidad, depósito, lote y descuento, con lo que hay y lo que suma. */
+/*
+ * Un producto de la venta: cantidad, depósito, lote y descuento, con lo que hay y lo que suma.
+ * Sin el módulo Stock (conStock en falso) no se piden depósito ni lote.
+ */
 export default function RenglonVenta({
-  line, numero, products, item, base, listName, tax, policy, warehouses, companyId, balance,
+  line, numero, products, item, base, listName, tax, policy, warehouses, companyId, conStock, balance,
   onChange, onRemove, disabledRemove,
 }) {
   const lotsQuery = useQuery({
     queryKey: ['sale-lots', companyId, line.itemId, line.warehouseId],
     queryFn: () => listStockLots(companyId, line.itemId, line.warehouseId),
-    enabled: !!(companyId && item?.track_lots && line.warehouseId),
+    enabled: !!(companyId && conStock && item?.track_lots && line.warehouseId),
   });
   const lots = (lotsQuery.data ?? []).filter((lot) => Number(lot.available) > 0);
   const available = item?.infinite_stock ? Infinity : item?.track_lots
@@ -55,17 +58,19 @@ export default function RenglonVenta({
               <input required type="number" min="0.000001" step="0.000001" max="999999999999"
                 value={line.quantity} onChange={(event) => onChange({ quantity: event.target.value })} />
             </label>
-            <label>
-              Depósito de salida
-              <select required value={line.warehouseId}
-                onChange={(event) => onChange({ warehouseId: event.target.value, lotCode: '', lotAvailable: 0 })}>
-                <option value="">Seleccionar…</option>
-                {warehouses.map((warehouse) => (
-                  <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>
-                ))}
-              </select>
-            </label>
-            {item.track_lots && (
+            {conStock && (
+              <label>
+                Depósito de salida
+                <select required value={line.warehouseId}
+                  onChange={(event) => onChange({ warehouseId: event.target.value, lotCode: '', lotAvailable: 0 })}>
+                  <option value="">Seleccionar…</option>
+                  {warehouses.map((warehouse) => (
+                    <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {conStock && item.track_lots && (
               <label>
                 Lote a entregar
                 <select required value={line.lotCode}
@@ -98,10 +103,12 @@ export default function RenglonVenta({
           </div>
           <div className="dx-renglon">
             <div>
-              <span className={line.warehouseId && !enough ? 'dx-error' : 'dx-nota'}>
-                {!line.warehouseId ? 'Elegí un depósito' : item.infinite_stock ? 'Stock sin límite'
-                  : `${cantidad(available.toFixed(6))} disponibles${enough ? '' : ' · No alcanza'}`}
-              </span>
+              {conStock && (
+                <span className={line.warehouseId && !enough ? 'dx-error' : 'dx-nota'}>
+                  {!line.warehouseId ? 'Elegí un depósito' : item.infinite_stock ? 'Stock sin límite'
+                    : `${cantidad(available.toFixed(6))} disponibles${enough ? '' : ' · No alcanza'}`}
+                </span>
+              )}
               <span className="dx-sub">
                 {base == null ? 'Sin precio de venta' : (
                   <>

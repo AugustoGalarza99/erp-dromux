@@ -48,7 +48,7 @@ function Summary({ items }) {
 }
 
 /* Subir o bajar toda la lista un porcentaje, o recalcular desde el costo vigente. Siempre con vista previa. */
-export function BulkDialog({ open, list, onClose, onApplied }) {
+export function BulkDialog({ open, list, conCostos, onClose, onApplied }) {
   const { activeCompanyId } = useAuth();
   const [mode, setMode] = useState("porcentaje");
   const [pct, setPct] = useState("");
@@ -97,9 +97,11 @@ export function BulkDialog({ open, list, onClose, onApplied }) {
           <label className="dx-casilla"><input type="radio" name="bulk-mode" checked={mode === "porcentaje"}
             onChange={() => { setMode("porcentaje"); reset(); }} />
             Subir o bajar todos los precios un porcentaje</label>
-          <label className="dx-casilla"><input type="radio" name="bulk-mode" checked={mode === "recalculo"}
-            onChange={() => { setMode("recalculo"); reset(); }} />
-            Recalcular desde el costo vigente (productos con margen o recargo)</label>
+          {conCostos && (
+            <label className="dx-casilla"><input type="radio" name="bulk-mode" checked={mode === "recalculo"}
+              onChange={() => { setMode("recalculo"); reset(); }} />
+              Recalcular desde el costo vigente (productos con margen o recargo)</label>
+          )}
         </fieldset>
         {mode === "porcentaje" && (
           <label>Porcentaje (usá negativo para bajar)
@@ -282,7 +284,7 @@ export function ImportDialog({ open, list, onClose, onApplied }) {
 
 const sourceText = { manual: "Manual", masivo: "Cambio masivo", recalculo: "Recálculo", importacion: "Importación", quitado: "Quitado" };
 
-/* Quién cambió qué precio y cuándo (solo administración). */
+/* Quién cambió qué precio y cuándo (muestra costos: exige ese permiso). */
 export function HistoryDialog({ open, list, onClose }) {
   const { activeCompanyId, user } = useAuth();
   const [page, setPage] = useState(0);

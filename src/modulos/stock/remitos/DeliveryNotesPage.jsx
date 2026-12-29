@@ -84,7 +84,7 @@ export default function DeliveryNotesPage() {
   const salesQuery = useQuery({
     queryKey: ["sales-history", user?.id, activeCompanyId],
     queryFn: () => listSales(activeCompanyId),
-    enabled: Boolean(activeCompanyId && can("ventas", "ver")),
+    enabled: Boolean(activeCompanyId && can("ventas_pedidos", "ver")),
   });
   const jobsQuery = useQuery({
     queryKey: ["production-jobs", user?.id, activeCompanyId],
@@ -299,7 +299,7 @@ export default function DeliveryNotesPage() {
             tipo={kinds[actual.kind]}
             lineas={lineas}
             onPdf={() => printNote(actual)}
-            onAnular={can("stock", "eliminar") && actual.status === "emitido"
+            onAnular={(actual.kind === "venta" ? can("ventas_entregas", "gestionar") : can("stock", "eliminar")) && actual.status === "emitido"
               ? () => { setVoidTarget(actual); setReason(""); }
               : null}
             onEliminado={() => abrir("")}
@@ -429,7 +429,7 @@ function DetalleRemito({ note, tipo, lineas, onPdf, onAnular, onEliminado }) {
         filas={lineas}
         columnas={[
           { clave: "item_name", titulo: "Material o producto" },
-          { clave: "warehouse_name", titulo: "Depósito" },
+          { clave: "warehouse_name", titulo: "Depósito", render: (line) => line.warehouse_name || "—" },
           { clave: "lote", titulo: "Lote", render: (line) => (line.lot_code ? lotLabel(line.lot_code) : "—") },
           {
             clave: "quantity",

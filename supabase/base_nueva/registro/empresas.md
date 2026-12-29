@@ -16,7 +16,7 @@ Cada empresa: nombre, si está activa y qué módulos tiene habilitados.
 | activo | boolean | sí | true |  | ver |
 | moneda | text | sí | 'ARS'::text |  | ver |
 | zona_horaria | text | sí | 'America/Argentina/Cordoba'::text |  | ver |
-| modulos | jsonb | sí | '{"stock": true, "ventas": false, "compras": false, "finanzas": false, "reportes": false, "produccion": true}'::jsonb |  | ver |
+| modulos | jsonb | sí | '{"stock": true, "ventas": false, "compras": false, "finanzas": false, "reportes": false, "produccion": true, "facturacion": false}'::jsonb |  | ver |
 
 Reglas:
 - `UNIQUE (identificador)`

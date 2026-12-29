@@ -28,15 +28,14 @@ const POR_PAGINA = 25;
  * y ?nueva=1 abre el alta.
  */
 export default function SalesOrdersPage() {
-  const { activeCompanyId, user, can } = useAuth();
+  const { activeCompanyId, user, can, planIncluye } = useAuth();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [filtro, setFiltro] = useState('');
   const [page, setPage] = useState(0);
-  // Registrar descuenta stock: el servidor exige los dos permisos.
-  const puedeVender = can('ventas', 'crear') && can('stock', 'crear');
-  const veRemitos = can('stock_remitos', 'ver');
+  const puedeVender = can('ventas_pedidos', 'crear');
+  const veRemitos = can('ventas_entregas', 'ver') || can('stock_remitos', 'ver');
 
   const salesQuery = useQuery({
     queryKey: ['sales-history', user?.id, activeCompanyId],
@@ -80,6 +79,7 @@ export default function SalesOrdersPage() {
 
   const actualizar = () => Promise.all([
     client.invalidateQueries({ queryKey: ['sales-history', user?.id, activeCompanyId] }),
+    client.invalidateQueries({ queryKey: ['delivery-notes', user?.id, activeCompanyId] }),
     client.invalidateQueries({ queryKey: ['receivables'] }),
     client.invalidateQueries({ queryKey: ['sale-balances'] }),
     client.invalidateQueries({ queryKey: ['sale-lots'] }),
@@ -145,11 +145,6 @@ export default function SalesOrdersPage() {
 
   return (
     <Contenido acciones={nueva}>
-      {can('ventas', 'crear') && !can('stock', 'crear') && (
-        <p className="dx-nota" role="note">
-          Para registrar ventas hace falta además el permiso para descontar stock. Pedíselo a la administración.
-        </p>
-      )}
       {salesQuery.error && (
         <AvisoError titulo="No se pudieron cargar las ventas" texto={friendlyError(salesQuery.error)}
           onReintentar={() => salesQuery.refetch()} />
@@ -158,7 +153,7 @@ export default function SalesOrdersPage() {
       {salesQuery.data && !todas.length && (
         <div className="dx-tarjeta">
           <Vacio titulo="Todavía no hay ventas"
-            texto="Una venta descuenta el stock en el momento y queda por cobrar hasta que registres el pago.">
+            texto={`Una venta ${planIncluye('stock') ? 'descuenta el stock en el momento y ' : ''}queda por cobrar hasta que se registre el pago.`}>
             {nueva}
           </Vacio>
         </div>

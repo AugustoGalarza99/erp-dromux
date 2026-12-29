@@ -1,0 +1,90 @@
+/* Cierre de caja. Usa la base de Tesoreria.css (fin-panel, fin-field, fin-modal). Pensado primero para celular. */
+
+.fin-cashHeader{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.fin-cashHeader h3{margin:0;color:#0f172a}
+.fin-cashHeader p{margin:4px 0 0;color:#64748b;font-size:.9rem}
+
+.fin-cashList{display:grid;grid-template-columns:1fr;gap:12px}
+.fin-cashCard{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #e2e8f0;border-radius:18px;background:#fff;min-width:0}
+.fin-cashCard.open{border-color:#93c5fd;background:#f8fbff}
+.fin-cashCard p{margin:0;color:#64748b;font-size:.86rem}
+.fin-cashCard .fin-cashBtn{margin-top:auto}
+.fin-cashCardTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.fin-cashCardTop strong{display:block;color:#0f172a;overflow-wrap:anywhere}
+.fin-cashCardTop small{color:#64748b}
+.fin-cashTag{flex-shrink:0;padding:3px 10px;border-radius:999px;background:#e2e8f0;color:#334155;font-size:.76rem;font-weight:800}
+.fin-cashTag.open{background:#dbeafe;color:#1d4ed8}
+.fin-cashInline{font-weight:800}
+.fin-cashInline.ok{color:#15803d}
+.fin-cashInline.short{color:#b91c1c}
+.fin-cashInline.over{color:#1d4ed8}
+
+.fin-cashBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 16px;border:none;border-radius:14px;
+  background:linear-gradient(135deg,#2563eb,#60a5fa);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.fin-cashBtn.light{background:#e2e8f0;color:#334155}
+.fin-cashBtn:disabled{opacity:.55;cursor:default}
+.fin-cashIcon{display:inline-grid;place-items:center;width:40px;height:40px;flex-shrink:0;border:none;border-radius:12px;background:#f1f5f9;color:#334155;cursor:pointer}
+
+.fin-cashOverlay{z-index:12000}
+.fin-cashModal{max-height:calc(100dvh - 32px);width:min(520px,100%);display:flex;flex-direction:column;gap:12px}
+.fin-cashModal > *{flex-shrink:0}
+.fin-cashModalHeader{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.fin-cashModalHeader h3{margin:0;color:#0f172a;overflow-wrap:anywhere}
+.fin-cashModalHeader p{margin:4px 0 0;color:#64748b;font-size:.86rem}
+.fin-cashModal .fin-field input,.fin-cashModal .fin-field select,.fin-cashModal .fin-field textarea,.fin-cashBill input{
+  width:100%;min-width:0;min-height:46px;padding:0 14px;border:1px solid #dbe3ef;border-radius:14px;background:#fff;color:#0f172a;font:inherit;font-size:16px}
+.fin-cashModal .fin-field textarea{min-height:76px;padding:12px 14px;resize:vertical}
+
+.fin-cashCount{display:flex;flex-direction:column;gap:8px}
+.fin-cashSwitch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fin-cashSwitch button{min-height:40px;border:none;border-radius:12px;background:#e2e8f0;color:#334155;font:inherit;font-weight:700;cursor:pointer}
+.fin-cashSwitch button.active{background:#1e3a8a;color:#fff}
+.fin-cashBill{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:8px}
+.fin-cashBill strong{color:#0f172a;font-size:.92rem}
+.fin-cashBill span{text-align:right;color:#475569;font-size:.86rem;overflow-wrap:anywhere}
+.fin-cashBill .fin-cashIcon{justify-self:end}
+.fin-cashLinks{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:14px}
+.fin-cashLinks button{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0;border:none;background:none;color:#1d4ed8;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+.fin-cashTotal{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px;border:1px solid #bfdbfe;border-radius:16px;background:#eff6ff}
+.fin-cashTotal span{color:#475569;font-weight:700}
+.fin-cashTotal strong{color:#0f172a;font-size:1.3rem;overflow-wrap:anywhere}
+
+.fin-cashResult{display:flex;flex-direction:column;align-items:center;gap:4px;padding:20px 14px;border-radius:18px;text-align:center;color:#fff}
+.fin-cashResult span{font-size:1.05rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.fin-cashResult strong{font-size:clamp(1.8rem,9vw,2.6rem);line-height:1.1;overflow-wrap:anywhere}
+.fin-cashResult.ok{background:#15803d}
+.fin-cashResult.short{background:#b91c1c}
+.fin-cashResult.over{background:#1d4ed8}
+
+.fin-cashDetail{display:flex;flex-direction:column;margin:0}
+.fin-cashDetail div{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #eef2f7}
+.fin-cashDetail dt{color:#64748b}
+.fin-cashDetail dd{margin:0;color:#0f172a;font-weight:800;text-align:right}
+.fin-cashNote{margin:0;color:#475569;font-size:.9rem}
+.fin-cashWarn{margin:0;padding:10px 12px;border:1px solid #fdba74;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:.86rem}
+.fin-cashCheck{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #e2e8f0;border-radius:14px;cursor:pointer}
+.fin-cashCheck input{width:22px;height:22px;flex-shrink:0;margin:0}
+.fin-cashCheck strong{display:block;color:#0f172a}
+.fin-cashCheck small{color:#64748b}
+.fin-cashActions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.fin-cashViews{margin-bottom:14px;max-width:360px}
+.fin-cashFilters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.fin-cashFilters .fin-field{min-width:0}
+.fin-cashFilters select,.fin-cashFilters input{width:100%;min-width:0;min-height:44px;padding:0 10px;border:1px solid #dbe3ef;border-radius:12px;background:#fff;color:#0f172a;font:inherit;font-size:16px}
+.fin-cashCard.changed{border-color:#f59e0b;background:#fffbeb}
+.fin-cashCard.annulled{opacity:.65}
+.fin-cashCard .fin-cashWarn,.fin-cashChanges .fin-cashWarn{border-color:#fcd34d;background:#fef9c3;color:#854d0e;font-weight:700}
+.fin-cashChanges{display:flex;flex-direction:column;gap:8px}
+.fin-cashChange{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 2px;border-bottom:1px solid #eef2f7}
+.fin-cashChange div{min-width:0}
+.fin-cashChange strong{display:block;color:#0f172a;overflow-wrap:anywhere}
+.fin-cashChange small{display:block;color:#64748b}
+.fin-cashChange span{flex-shrink:0}
+.fin-cashBtn.danger{background:#b91c1c}
+
+@media (min-width:720px){
+  .fin-cashFilters{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .fin-cashHeader{flex-direction:row;justify-content:space-between;align-items:flex-start}
+  .fin-cashList{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+}

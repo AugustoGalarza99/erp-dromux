@@ -59,7 +59,7 @@ export default function QuotesPage() {
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const scope = [user?.id, activeCompanyId];
-  const isAdmin = role === "administrador" && can("ventas", "editar");
+  const isAdmin = role === "administrador" && can("ventas_pedidos", "editar");
   const [search, setSearch] = useState("");
   const term = useDebouncedValue(search);
   const [status, setStatus] = useState("all");
@@ -67,7 +67,7 @@ export default function QuotesPage() {
   const [busyId, setBusyId] = useState("");
   const [confirm, setConfirm] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
-  const editing = params.get("new") === "1" && can("ventas", "crear");
+  const editing = params.get("new") === "1" && can("ventas_pedidos", "crear");
 
   useEffect(() => { setPage(0); }, [term, status, activeCompanyId]);
   const query = useQuery({
@@ -80,7 +80,7 @@ export default function QuotesPage() {
   const profile = useQuery({
     queryKey: ["company-profile", ...scope],
     queryFn: () => getCompanyProfile(activeCompanyId),
-    enabled: Boolean(activeCompanyId) && can("ventas", "ver"),
+    enabled: Boolean(activeCompanyId) && can("ventas_pedidos", "ver"),
     retry: false, staleTime: 60_000,
   });
   const rows = query.data ?? [];
@@ -148,7 +148,7 @@ export default function QuotesPage() {
     );
   }
 
-  const nuevo = can("ventas", "crear") && (
+  const nuevo = can("ventas_pedidos", "crear") && (
     <Boton variante="principal" onClick={() => cambiar({ new: "1" })}>
       <Plus size={17} aria-hidden="true" /> Nuevo presupuesto
     </Boton>
@@ -235,7 +235,7 @@ export default function QuotesPage() {
         />
       )}
 
-      {can("ventas", "crear") && (
+      {can("ventas_pedidos", "crear") && (
         <QuoteEditor key={activeCompanyId} abierto={editing} onCancel={() => cambiar({ new: null })} onCreated={created} />
       )}
       <CompanyProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)}

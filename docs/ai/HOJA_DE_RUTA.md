@@ -1,6 +1,6 @@
 # Hoja de ruta y progreso
 
-Actualizada el 22/12/2026. Es la lista única de lo hecho y lo que falta. El detalle de cada pedido está en su plan (`docs/ai/planes/`). Cómo pedir cosas: `docs/COMO_TRABAJAMOS.md`.
+Actualizada el 29/12/2026. Es la lista única de lo hecho y lo que falta. El detalle de cada pedido está en su plan (`docs/ai/planes/`). Cómo pedir cosas: `docs/COMO_TRABAJAMOS.md`.
 
 El dueño estima que el sistema va por un 30 %. No es una medición: las funciones que faltan se conocen, pero todavía no están todas planificadas.
 
@@ -11,14 +11,15 @@ El dueño estima que el sistema va por un 30 %. No es una medición: las funcion
 | 1 | [Publicar 1.4.0](planes/publicar-1.4.0.md) | Rediseño guardado, probado y en el sitio | Sonnet | Espera visto bueno: 0 de 2 |
 | 2 | [Compras al 100 %](planes/compras.md) | Importes por rol, anulaciones y logo | Opus | Espera 6 decisiones: 1 de 8 |
 | 3 | Protecciones | Cabeceras de seguridad, segundo factor, respaldos y prueba de restaurar | Opus | Sin plan |
-| 4 | [Ventas](planes/ventas.md) | Vender, cobrar, cuentas corrientes, cheques, facturación | Opus | En preparación: espera la reunión con el cliente |
+| 4 | [Ventas y Facturación](planes/ventas/plan.md) | Cotizar, tomar pedidos, entregar, facturar en ARCA, cobrar y pagar comisiones | Opus | En curso: 1 de 17 |
+| 4 bis | [Finanzas y Tesorería](planes/finanzas/plan.md) | Cajas, cheques, cierre, deudas, préstamos y flujo de fondos | Opus | Espera respuestas del cliente y 5 decisiones: 0 de 16 |
 | 5 | Orden interno | Nombres en español, importar desde Excel, eliminar o archivar | Opus | Sin plan |
 | 6 | Lanzamiento con datos reales | Cumplir `LANZAMIENTO.md` | Opus | Sin plan |
 | 7 | Alta comercial | Página web, alta de empresas y empleados, suscripciones | Opus | Sin plan; después del lanzamiento |
 | A definir | [Fórmulas del cliente](planes/formulas-cliente.md) | 112 fórmulas cargadas, litros a kilos y PDF con controles | Sonnet | En curso: 4 de 5 |
 | — | [Borrar una empresa](planes/baja-de-empresa.md) | Baja completa con todo lo suyo | Opus | En pausa |
 
-El orden 1 a 3 es el acordado. Entre 4 y 5 se recomendó hacer primero Ventas; lo decide el dueño.
+El orden 1 a 3 es el acordado. Entre 4 y 5 se recomendó hacer primero Ventas; lo decide el dueño. Recomendado el 23/12: Ventas antes que Finanzas; las sesiones 1, 2 y 5 de Compras antes de la 7 de Finanzas; y Protecciones antes de la primera factura real.
 
 ## Cómo está cada módulo
 | Módulo | Funciona hoy | Falta |
@@ -27,8 +28,8 @@ El orden 1 a 3 es el acordado. Entre 4 y 5 se recomendó hacer primero Ventas; l
 | Stock | Ítems, saldos, lotes, movimientos, remitos, importación de ítems | Conteo de inventario, etiquetas, filtro de bajo mínimo en el servidor, importar stock inicial |
 | Producción | Fórmulas con procesos, órdenes con etapas, planificar, faltantes, envasado, estadística | Horas de mano de obra, avance por proceso, reposición por niveles, importar fórmulas |
 | Compras | Pedidos, órdenes, recepción, proveedores, pagos | Plan de Compras |
-| Ventas | Presupuestos, ventas, clientes, listas de precios | El vendedor no puede vender (H-V01) y plan de Ventas |
-| Finanzas | Cobros, caja y bancos, rentabilidad | Pendientes primero, vencimientos, conciliación, cheques |
+| Ventas | Presupuestos, ventas, clientes, listas de precios | Plan de Ventas (pedidos, entregas por partes, ARCA, cuenta corriente y comisiones) |
+| Finanzas | Cobros, caja y bancos, rentabilidad | Plan de Finanzas (cheques, cierre de caja, dólares, vencimientos, flujo de fondos y conciliación) |
 | Reportes | Por período y producción | Exportaciones con permiso verificado |
 | Ajustes | Usuarios, roles, listas, documentos, archivados | Alta de empleados desde el sistema |
 
@@ -55,5 +56,6 @@ Cuando toque uno, hacerlo directo si es chico o planificarlo con `erp-planificar
 
 **Depende del dueño**
 - Respuestas a las 6 decisiones de Compras.
-- Reunión con el cliente y prueba de las cinco tareas (`docs/cliente/`).
+- Excel de Ventas: respondido en parte; faltan 2 respuestas, para las sesiones 7 y 12 (`planes/ventas/plan.md`, sección 4). Falta traer el de Finanzas (`planes/finanzas/para-el-cliente/`).
+- Prueba de las cinco tareas con el cliente (`docs/cliente/`).
 - Pasar Supabase al plan Pro antes de cargar datos reales.

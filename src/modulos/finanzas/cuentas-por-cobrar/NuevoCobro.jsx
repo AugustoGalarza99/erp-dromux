@@ -19,6 +19,8 @@ function toCents(value) {
  */
 export default function NuevoCobro({ abierto, sale, accounts, onCerrar, onRegistrado }) {
   const { activeCompanyId, can } = useAuth();
+  // Quien maneja Caja y bancos elige la cuenta; quien solo cobra, no: administración la asigna después.
+  const eligeCuenta = can('finanzas', 'crear');
   const inicial = () => (Number(sale.outstanding) > 0 ? String(sale.outstanding) : '');
   const [amount, setAmount] = useState(inicial);
   const [accountId, setAccountId] = useState('');
@@ -41,7 +43,7 @@ export default function NuevoCobro({ abierto, sale, accounts, onCerrar, onRegist
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    if (!accountId) {
+    if (eligeCuenta && !accountId) {
       notifyError(new Error('Elegí una cuenta de tesorería para este cobro.'));
       return;
     }
@@ -79,7 +81,7 @@ export default function NuevoCobro({ abierto, sale, accounts, onCerrar, onRegist
         <>
           <Boton disabled={busy} onClick={onCerrar}>Cerrar</Boton>
           <Boton type="submit" form="nuevo-cobro" variante="principal" cargando={busy}
-            disabled={!validAmount || !accountId || !can('finanzas', 'crear')}>
+            disabled={!validAmount || (eligeCuenta && !accountId) || !can('ventas_cobranzas', 'crear')}>
             Registrar cobro
           </Boton>
         </>
@@ -94,13 +96,15 @@ export default function NuevoCobro({ abierto, sale, accounts, onCerrar, onRegist
             <input required type="date" value={paidOn} onChange={cambiar(setPaidOn)} />
           </label>
         </div>
-        <label>Cuenta que recibe el cobro
-          <select required value={accountId} onChange={cambiar(setAccountId)}>
-            <option value="">Elegí una cuenta</option>
-            {accounts.map((account) => <option key={account.account_id} value={account.account_id}>{account.name}</option>)}
-          </select>
-        </label>
-        {!accounts.length && <p className="dx-nota">Creá primero una cuenta en Caja y bancos.</p>}
+        {eligeCuenta && (
+          <label>Cuenta que recibe el cobro
+            <select required value={accountId} onChange={cambiar(setAccountId)}>
+              <option value="">Elegí una cuenta</option>
+              {accounts.map((account) => <option key={account.account_id} value={account.account_id}>{account.name}</option>)}
+            </select>
+          </label>
+        )}
+        {eligeCuenta && !accounts.length && <p className="dx-nota">Creá primero una cuenta en Caja y bancos.</p>}
         <label>Medio de pago
           <select value={method} onChange={cambiar(setMethod)}>
             {Object.entries(MEDIO_PAGO_ETIQUETA).map(([key, label]) => <option key={key} value={key}>{label}</option>)}

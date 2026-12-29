@@ -24,7 +24,7 @@ import { listReceivables } from './receivables';
  * (?buscar=) y la venta abierta (?venta=), para llegar desde la venta.
  */
 export default function ReceivablesPage() {
-  const { activeCompanyId, user } = useAuth();
+  const { activeCompanyId, user, can } = useAuth();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const search = params.get('buscar') ?? '';
@@ -39,7 +39,7 @@ export default function ReceivablesPage() {
   const accountsQuery = useQuery({
     queryKey: ['treasury-balances', user?.id, activeCompanyId],
     queryFn: () => getTreasuryBalances(activeCompanyId),
-    enabled: !!activeCompanyId,
+    enabled: !!activeCompanyId && can('finanzas', 'ver'),
   });
   const accounts = (accountsQuery.data ?? []).filter((row) => row.active);
   const rows = receivablesQuery.data?.rows ?? [];

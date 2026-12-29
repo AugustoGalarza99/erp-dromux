@@ -34,7 +34,7 @@ function saludo() {
 
 const empezar = [
   { nombre: 'Nueva orden de fabricación', a: '/production/orders?new=1', recurso: 'produccion_ordenes' },
-  { nombre: 'Nueva venta', a: '/sales/orders?nueva=1', recurso: 'ventas', tambien: 'stock' },
+  { nombre: 'Nueva venta', a: '/sales/orders?nueva=1', recurso: 'ventas_pedidos' },
   { nombre: 'Nueva orden de compra', a: '/purchases/orders?new=1', recurso: 'compras_ordenes' },
   { nombre: 'Nuevo remito', a: '/inventory/delivery-notes?nuevo=1', recurso: 'stock' },
   { nombre: 'Entrada de stock', a: '/inventory/stock?operacion=ingreso', recurso: 'stock' },
@@ -48,9 +48,8 @@ export default function Dashboard() {
   const { activeCompany, activeCompanyId, user, can, planIncluye } = useAuth();
   const veProduccion = can('produccion_resumen', 'ver') || can('produccion_ordenes', 'ver');
   const veFinanzas = can('finanzas', 'ver');
-  const veVentas = can('ventas', 'ver');
-  // Lo por cobrar sale de las ventas: el servidor lo da solo con los dos permisos.
-  const veCobros = veFinanzas && veVentas;
+  const veVentas = can('ventas_pedidos', 'ver');
+  const veCobros = can('ventas_cobranzas', 'ver');
   const veFaltantes = veProduccion && can('produccion_reposicion', 'ver');
   const respondePedidos = can('compras_pedidos', 'ver') && can('compras_ordenes', 'crear');
 
@@ -88,13 +87,13 @@ export default function Dashboard() {
       nombre: 'Vendido en 30 días',
       valor: dinero(datos.revenue_30d, { vacio: '…' }),
       a: '/sales/orders',
-      candado: candado(veVentas, 'ventas'),
+      candado: candado(veVentas, 'ventas_pedidos'),
     },
     {
       nombre: 'Por cobrar',
       valor: dinero(datos.receivables, { vacio: '…' }),
       a: '/finance/receivables',
-      candado: candado(veCobros, 'finanzas'),
+      candado: candado(veCobros, 'ventas_cobranzas'),
     },
     {
       nombre: 'En caja y bancos',
@@ -105,11 +104,7 @@ export default function Dashboard() {
   ];
 
   const acciones = empezar
-    // «tambien»: la venta descuenta stock y el servidor exige los dos permisos.
-    .map((entrada) => ({
-      ...entrada,
-      bloqueada: !can(entrada.recurso, entrada.accion ?? 'crear') || Boolean(entrada.tambien && !can(entrada.tambien, 'crear')),
-    }))
+    .map((entrada) => ({ ...entrada, bloqueada: !can(entrada.recurso, entrada.accion ?? 'crear') }))
     .filter((entrada) => !(entrada.soloSiPuede && entrada.bloqueada))
     .sort((a, b) => Number(a.bloqueada) - Number(b.bloqueada));
 

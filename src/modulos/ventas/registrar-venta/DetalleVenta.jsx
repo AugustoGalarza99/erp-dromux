@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Ban, Banknote, HandCoins, Truck, Undo2 } from 'lucide-react';
 import Avance from '../../../compartido/componentes/Avance';
+import Boton from '../../../compartido/componentes/Boton';
 import Datos from '../../../compartido/componentes/Datos';
 import Insignia from '../../../compartido/componentes/Insignia';
 import LoQueSigue from '../../../compartido/componentes/LoQueSigue';
@@ -16,6 +17,7 @@ import { cantidadVigente, entregaDe, estaAnulada } from '../compartido/estadoVen
 import { getSaleCredit } from '../compartido/sales';
 import AjustarVenta from './AjustarVenta';
 import DevolverDinero from './DevolverDinero';
+import RemitosDeVenta from './RemitosDeVenta';
 
 const COLUMNAS = [
   { clave: 'item_name', titulo: 'Producto', render: (line) => (
@@ -31,10 +33,11 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
   const client = useQueryClient();
   const [ajuste, setAjuste] = useState('');
   const [devolviendo, setDevolviendo] = useState(false);
+  const [remitiendo, setRemitiendo] = useState(false);
   const creditQuery = useQuery({
     queryKey: ['sale-credit', user?.id, activeCompanyId, sale.id],
     queryFn: () => getSaleCredit(activeCompanyId, sale.id),
-    enabled: Boolean(activeCompanyId && can('finanzas', 'ver')),
+    enabled: Boolean(activeCompanyId && can('ventas_cobranzas', 'ver')),
   });
   const saldo = creditQuery.data;
   const vigente = Number(saldo?.net_total ?? sale.total);
@@ -45,33 +48,35 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
   const entrega = entregaDe(sale, notes);
   const quedanProductos = sale.sale_lines.some((line) => cantidadVigente(sale, line) > 0);
 
-  const puedeCobrar = !anulada && porCobrar > 0 && can('finanzas', 'crear') && can('ventas', 'ver');
-  const puedeRemito = !anulada && entrega?.completa !== true && can('ventas', 'ver')
-    && can('stock', 'ver') && can('stock', 'crear');
-  const puedeDevolver = credit > 0 && can('finanzas', 'crear') && can('ventas', 'editar');
-  const puedeAjustar = !anulada && quedanProductos && can('ventas', 'editar') && can('stock', 'crear');
+  // Sin el módulo Stock la venta no lleva depósito ni descuenta nada.
+  const desconto = sale.sale_lines.some((line) => line.warehouse_id);
+
+  const puedeCobrar = !anulada && porCobrar > 0 && can('ventas_cobranzas', 'crear');
+  const puedeRemito = !anulada && Boolean(notes) && entrega?.completa !== true && can('ventas_entregas', 'crear');
+  const puedeDevolver = credit > 0 && can('ventas_cobranzas', 'gestionar')
+    && can('finanzas', 'crear') && can('finanzas', 'ver');
+  const puedeAjustar = !anulada && quedanProductos && can('ventas_pedidos', 'gestionar');
 
   const cobrar = `/finance/receivables?buscar=${sale.number}&venta=${sale.id}`;
-  const remitir = `/inventory/delivery-notes?sale=${sale.id}`;
   const primera = puedeCobrar ? 'cobro' : puedeRemito ? 'remito' : puedeDevolver ? 'devolver' : '';
 
   let sigue;
   if (primera === 'cobro') {
     sigue = { titulo: 'Registrar el cobro', texto: `Faltan cobrar ${dinero(porCobrar)}.` };
   } else if (primera === 'remito') {
-    sigue = { titulo: 'Hacer el remito', texto: 'El stock ya se descontó: el remito documenta la entrega.' };
+    sigue = { titulo: 'Hacer el remito', texto: `${desconto ? 'El stock ya se descontó: el' : 'El'} remito documenta la entrega.` };
   } else if (primera === 'devolver') {
     sigue = { titulo: 'Devolver el dinero', texto: `El cliente tiene ${dinero(credit)} a favor.` };
   } else if (anulada) {
     sigue = { titulo: 'Venta anulada', texto: 'No admite remitos ni cobros.' };
   } else if (porCobrar > 0) {
-    sigue = { titulo: 'Falta cobrarla', texto: 'La cobra alguien con permiso de Finanzas.' };
+    sigue = { titulo: 'Falta cobrarla', texto: 'La cobra alguien con permiso para registrar cobros.' };
   } else if (entrega && !entrega.completa) {
-    sigue = { titulo: 'Falta el remito', texto: 'Lo hace alguien con permiso de Stock.' };
+    sigue = { titulo: 'Falta el remito', texto: 'Lo hace alguien con permiso de entregas.' };
   } else if (porCobrar === 0 && entrega?.completa) {
     sigue = { titulo: 'Cobrada y entregada', texto: 'No queda nada pendiente.' };
   } else {
-    sigue = { titulo: 'Venta registrada', texto: 'El stock ya se descontó.' };
+    sigue = { titulo: 'Venta registrada', texto: desconto ? 'El stock ya se descontó.' : 'Quedó guardada.' };
   }
 
   let cobro = null;
@@ -94,7 +99,7 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
           <MasAcciones grupos={[
             [
               primera !== 'cobro' && puedeCobrar && { nombre: 'Registrar cobro', icono: <Banknote size={16} />, a: cobrar },
-              primera !== 'remito' && puedeRemito && { nombre: 'Hacer remito', icono: <Truck size={16} />, a: remitir },
+              primera !== 'remito' && puedeRemito && { nombre: 'Hacer remito', icono: <Truck size={16} />, onClick: () => setRemitiendo(true) },
               primera !== 'devolver' && puedeDevolver && {
                 nombre: 'Devolver dinero', icono: <HandCoins size={16} />, onClick: () => setDevolviendo(true),
               },
@@ -109,9 +114,9 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
 
       <LoQueSigue titulo={sigue.titulo} texto={sigue.texto}>
         {primera === 'cobro' && <Link className="dx-boton principal" to={cobrar}>Registrar cobro</Link>}
-        {primera === 'remito' && <Link className="dx-boton principal" to={remitir}>Hacer remito</Link>}
+        {primera === 'remito' && <Boton variante="principal" onClick={() => setRemitiendo(true)}>Hacer remito</Boton>}
         {primera === 'devolver' && (
-          <button type="button" className="dx-boton principal" onClick={() => setDevolviendo(true)}>Devolver dinero</button>
+          <Boton variante="principal" onClick={() => setDevolviendo(true)}>Devolver dinero</Boton>
         )}
       </LoQueSigue>
 
@@ -132,6 +137,11 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
         <h3>Productos vendidos</h3>
         <Tabla columnas={COLUMNAS} filas={sale.sale_lines} clave="line_no" porPagina={25} />
       </section>
+
+      {notes && (
+        <RemitosDeVenta sale={sale} notes={notes} remitiendo={remitiendo}
+          onCerrar={() => setRemitiendo(false)} onActualizar={onActualizar} />
+      )}
 
       {(sale.sale_adjustments ?? []).length > 0 && (
         <details className="dx-plegable">

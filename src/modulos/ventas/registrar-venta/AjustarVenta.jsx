@@ -14,10 +14,13 @@ import { adjustSale } from '../compartido/sales';
  * Se monta al abrirlo (cada apertura es un pedido nuevo); request_id se conserva en los reintentos.
  */
 export default function AjustarVenta({ sale, kind, hayRemitos, onCerrar, onActualizar }) {
-  const { activeCompanyId, user } = useAuth();
+  const { activeCompanyId, user, planIncluye } = useAuth();
   const client = useQueryClient();
   const anula = kind === 'anulacion';
   const available = sale.sale_lines.filter((line) => cantidadVigente(sale, line) > 0);
+  // Solo puede volver al stock lo que salió de un depósito al vender.
+  const puedeVolver = (line) => planIncluye('stock') && Boolean(line.warehouse_id);
+  const hayStock = available.some(puedeVolver);
   const [lines, setLines] = useState(() => Object.fromEntries(available.map((line) => [line.line_no, {
     quantity: anula ? String(cantidadVigente(sale, line)) : '',
     restock: false,
@@ -57,7 +60,7 @@ export default function AjustarVenta({ sale, kind, hayRemitos, onCerrar, onActua
       await onActualizar();
       await client.invalidateQueries({ queryKey: ['sale-credit', user?.id, activeCompanyId, sale.id] });
       notifySuccess(anula ? 'Venta anulada' : 'Devolución registrada',
-        'El stock y el saldo se actualizaron según los productos recibidos.');
+        hayStock ? 'El stock y el saldo se actualizaron según los productos recibidos.' : 'El saldo del cliente se actualizó.');
       onCerrar();
     } catch (error) {
       notifyError(error);
@@ -87,9 +90,11 @@ export default function AjustarVenta({ sale, kind, hayRemitos, onCerrar, onActua
     >
       <form id="ajustar-venta" onSubmit={submit}>
         <div className="dx-bloque" hidden={paso !== 0}>
-          <p className="dx-nota">
-            Marcá «vuelve al stock» solo si la mercadería volvió y se puede vender. Lo demás queda descontado.
-          </p>
+          {hayStock && (
+            <p className="dx-nota">
+              Marcá «vuelve al stock» solo si la mercadería volvió y se puede vender. Lo demás queda descontado.
+            </p>
+          )}
           <ul className="dx-renglones holgados">
             {available.map((line) => (
               <li key={line.line_no} className="dx-renglon">
@@ -103,11 +108,13 @@ export default function AjustarVenta({ sale, kind, hayRemitos, onCerrar, onActua
                     value={lines[line.line_no]?.quantity ?? ''} disabled={anula}
                     onChange={(event) => cambiar(line.line_no, { quantity: event.target.value })} />
                 </label>
-                <label className="dx-casilla">
-                  <input type="checkbox" checked={Boolean(lines[line.line_no]?.restock)}
-                    onChange={(event) => cambiar(line.line_no, { restock: event.target.checked })} />
-                  Vuelve al stock
-                </label>
+                {puedeVolver(line) && (
+                  <label className="dx-casilla">
+                    <input type="checkbox" checked={Boolean(lines[line.line_no]?.restock)}
+                      onChange={(event) => cambiar(line.line_no, { restock: event.target.checked })} />
+                    Vuelve al stock
+                  </label>
+                )}
               </li>
             ))}
           </ul>
@@ -122,7 +129,9 @@ export default function AjustarVenta({ sale, kind, hayRemitos, onCerrar, onActua
           <div className="dx-bloque">
             <p>
               <strong>
-                {contar(vuelven, 'producto vuelve', 'productos vuelven')} al stock, {chosen.length - vuelven} no.
+                {hayStock
+                  ? `${contar(vuelven, 'producto vuelve', 'productos vuelven')} al stock, ${chosen.length - vuelven} no.`
+                  : contar(chosen.length, 'producto', 'productos')}
               </strong>{' '}
               Motivo: {reason}
             </p>
@@ -133,7 +142,9 @@ export default function AjustarVenta({ sale, kind, hayRemitos, onCerrar, onActua
                   <li key={entry.line_no} className="dx-renglon">
                     <div>
                       {line.item_name}
-                      <span className="dx-sub">{entry.restock ? 'Vuelve al depósito original' : 'No vuelve al stock'}</span>
+                      {puedeVolver(line) && (
+                        <span className="dx-sub">{entry.restock ? 'Vuelve al depósito original' : 'No vuelve al stock'}</span>
+                      )}
                     </div>
                     <strong className="dx-cifra">{cantidad(entry.quantity, { unidad: line.unit_symbol })}</strong>
                   </li>
@@ -141,9 +152,9 @@ export default function AjustarVenta({ sale, kind, hayRemitos, onCerrar, onActua
               })}
             </ul>
             <p className="dx-nota">
-              Se genera un saldo a favor del cliente por lo devuelto (la venta era de {dinero(sale.total)}).
-              Queda en el historial y no se puede deshacer.
-              {hayRemitos && ' Los remitos ya emitidos no se anulan solos: revisalos en Stock › Remitos.'}
+              Lo devuelto se descuenta de la venta, que era de {dinero(sale.total)}. Si el cliente ya pagó
+              de más, le queda saldo a favor. Queda en el historial y no se puede deshacer.
+              {hayRemitos && ' Los remitos ya emitidos no se anulan solos: revisalos en esta misma venta.'}
             </p>
           </div>
         )}

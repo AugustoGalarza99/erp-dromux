@@ -119,7 +119,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | remove_price_list_item | Aplicación | p_company uuid, p_list uuid, p_item uuid, p_reason text | ventas_listas_items, ventas_listas_items_historial, ventas_listas_items_metodo, ventas_listas_precios |
 | restore_archived_record | Aplicación | p_company uuid, p_resource text, p_id uuid | compras_proveedores_items, finanzas_tipos_cambio, produccion_formulas_lineas, stock_items |
 | return_production_material | Aplicación | p_company uuid, p_job uuid, p_issue uuid, p_quantity numeric, p_note text, p_request_id uuid | produccion_ordenes, produccion_ordenes_eventos, stock_lotes |
-| reverse_sale_payment | Aplicación | p_company uuid, p_payment uuid, p_reason text | ventas_cobros, ventas_cobros_reversiones |
+| reverse_sale_payment | Aplicación | p_company uuid, p_payment uuid, p_reason text | finanzas_cobros_cuentas, ventas, ventas_cobros, ventas_cobros_reversiones |
 | rls_auto_enable | Aplicación |  |  |
 | sale_credit_balance | Aplicación | p_company uuid, p_sale uuid | ventas, ventas_ajustes, ventas_cobros, ventas_cobros_reversiones, ventas_reintegros |
 | sale_receivables | Aplicación | p_company uuid, p_page integer, p_search text | ventas, ventas_ajustes, ventas_cobros, ventas_cobros_reversiones |
@@ -155,10 +155,11 @@ _Generado por `documentar.mjs`; no editar a mano._
 | treasury_activity | Aplicación | p_company uuid | finanzas_cobros_cuentas, finanzas_movimientos, ventas, ventas_cobros, ventas_cobros_reversiones |
 | treasury_balances | Aplicación | p_company uuid | finanzas_cobros_cuentas, finanzas_cuentas, finanzas_movimientos, ventas_cobros, ventas_cobros_reversiones |
 | update_company_role | Aplicación | p_company uuid, p_role uuid, p_name text, p_permissions jsonb | ajustes_roles, ajustes_roles_permisos |
-| void_delivery_note | Aplicación | p_company uuid, p_note uuid, p_reason text | produccion_ordenes, produccion_ordenes_eventos, stock_lotes, stock_remitos, stock_remitos_lineas, stock_remitos_reversiones |
+| void_delivery_note | Aplicación | p_company uuid, p_note uuid, p_reason text | produccion_ordenes, produccion_ordenes_eventos, stock_lotes, stock_remitos, stock_remitos_lineas, stock_remitos_reversiones, ventas |
 | private.access_audit_immutable | Interna |  |  |
+| private.autor_de_ventas_visible | Interna | p_company uuid |  |
 | private.can_operate_production | Interna | p_company uuid |  |
-| private.can_post_stock | Interna | p_company uuid | compras_recepciones, produccion_ordenes |
+| private.can_post_stock | Interna | p_company uuid | compras_recepciones, produccion_ordenes, ventas, ventas_ajustes |
 | private.can_receive_purchase | Interna | p_company uuid |  |
 | private.can_see_production_costs | Interna | p_company uuid |  |
 | private.can_see_reference_cost | Interna | p_company uuid |  |

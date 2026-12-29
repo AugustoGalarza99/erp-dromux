@@ -32,7 +32,7 @@ export default function DetalleCobro({ sale, accounts, onActualizar }) {
   const estado = estadoCobro(sale);
   const porCobrar = Number(sale.outstanding);
   const total = Number(sale.total);
-  const puedeCobrar = porCobrar > 0 && can('finanzas', 'crear');
+  const puedeCobrar = porCobrar > 0 && can('ventas_cobranzas', 'crear');
 
   const actualizar = () => Promise.all([
     onActualizar(),
@@ -61,7 +61,7 @@ export default function DetalleCobro({ sale, accounts, onActualizar }) {
   else if (porCobrar > 0) {
     sigue = puedeCobrar
       ? { titulo: 'Registrar el cobro', texto: `Faltan cobrar ${dinero(porCobrar)}. Puede ser total o en parte.` }
-      : { titulo: 'Falta cobrarla', texto: 'La cobra alguien con permiso de Finanzas.' };
+      : { titulo: 'Falta cobrarla', texto: 'La cobra alguien con permiso para registrar cobros.' };
   } else sigue = { titulo: 'Cobrada', texto: 'La venta está totalmente cobrada.' };
 
   return (
@@ -74,7 +74,7 @@ export default function DetalleCobro({ sale, accounts, onActualizar }) {
         <div className="dx-grupo">
           <Insignia estado={estado.insignia}>{estado.nombre}</Insignia>
           <MasAcciones grupos={[[
-            can('ventas', 'ver') && { nombre: 'Ver la venta', icono: <ReceiptText size={16} />, a: `/sales/orders?id=${sale.sale_id}` },
+            can('ventas_pedidos', 'ver') && { nombre: 'Ver la venta', icono: <ReceiptText size={16} />, a: `/sales/orders?id=${sale.sale_id}` },
           ]]} />
         </div>
       </header>
@@ -107,7 +107,7 @@ export default function DetalleCobro({ sale, accounts, onActualizar }) {
                 <span className="dx-sub">{fecha(payment.paid_on)}{payment.reference ? ` · ${payment.reference}` : ''}</span>
                 {payment.reversal && <span className="dx-sub dx-error">Anulado: {payment.reversal.reason}</span>}
               </div>
-              {!payment.reversal && can('finanzas', 'editar') && (
+              {!payment.reversal && can('ventas_cobranzas', 'gestionar') && (
                 <Boton variante="destructivo" disabled={busy}
                   onClick={() => { setReason(''); setReversing(payment); }}>
                   <Ban size={16} aria-hidden="true" /> Anular

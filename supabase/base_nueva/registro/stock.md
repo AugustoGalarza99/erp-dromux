@@ -281,11 +281,11 @@ Seguridad por filas: stock_remitos_read (SELECT).
 | item_codigo | text | sí |  |  | ver |
 | item_nombre | text | sí |  |  | ver |
 | unidad_simbolo | text | sí |  |  | ver |
-| deposito_id | uuid | sí |  | → stock_depositos | ver |
+| deposito_id | uuid | no |  | → stock_depositos | ver |
 | deposito_nombre | text | sí |  |  | ver |
 | lote_codigo | text | no |  |  | ver |
 | cantidad | numeric(18,6) | sí |  |  | ver |
-| operacion_stock_id | uuid | sí |  | → stock_operaciones | ver |
+| operacion_stock_id | uuid | no |  | → stock_operaciones | ver |
 | evento_produccion_id | uuid | no |  | → produccion_ordenes_eventos | ver |
 | venta_id | uuid | no |  |  | ver |
 | venta_linea | smallint | no |  | → ventas_lineas | ver |

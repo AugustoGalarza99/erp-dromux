@@ -8,6 +8,7 @@ Lo que el dueño ya decidió. No volver a discutirlo salvo que él lo pida. Form
 - **D-001 (20/11) — Preservar lo que existe.** Mejorar por partes, sin reescrituras generales. Un cambio de base ya aplicado no se edita: se corrige con otro.
 - **D-003 (20/11) — Datos e historial.** Identidad por ID, permisos en el servidor y reversión o archivo para lo que tiene historial. Confirmar valuación, monedas, redondeos y unidades antes de tocar costos.
 - **D-014 (30/11) — Operaciones sin facturar.** Se permiten y son trazables. No se construye ocultamiento fiscal ni doble contabilidad. Ventas no empieza antes de la reunión con el cliente.
+- **D-017 (23/12) — Cotización y Presupuesto.** «Cotización» es lo que todavía no se vendió; «Presupuesto» es una venta sin factura. No se usa «A y B» para eso. El cambio en pantallas se hace en la sesión 4 de Ventas.
 
 ## Costos y permisos
 - **D-004 (20/11) — Costos en el servidor.** Se entregan solo por funciones que revisan el permiso; una tabla o columna nueva con costos sigue ese patrón. Sin acceso a costos no se crean materias primas.
@@ -41,3 +42,6 @@ Lo que el dueño ya decidió. No volver a discutirlo salvo que él lo pida. Form
 
 ## Forma de trabajo
 - **D-016 (22/12) — Planes por pedido.** Cada pedido nuevo que no sea un cambio chico tiene un plan maestro en `planes/`, con sesiones, modelo, progreso y mensajes; Opus planifica y revisa, Sonnet ejecuta. Reemplaza a D-002: no se crean más archivos de avance, evidencia o prompts sueltos. Principios fijos: buenas prácticas, seguridad en Supabase y diseño profesional y ordenado. Todo se explica al dueño con contexto y paso a paso.
+
+## Ventas: permisos y módulos
+- **D-018 (29/12) — Ventas, Facturación y cobros.** Facturación es un módulo aparte, aunque lo habitual sea contratarlo con Ventas; las comisiones van dentro de Ventas con interruptor. Los cobros a clientes son de Ventas y al empezar los registra Administración. Cada vendedor ve solo sus ventas; «Ver las ventas de todos» es un permiso aparte. Sin Finanzas se cobra sin elegir cuenta.
