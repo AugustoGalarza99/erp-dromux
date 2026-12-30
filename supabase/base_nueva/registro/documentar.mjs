@@ -41,7 +41,7 @@ const funciones = await filas(`
 
 const MODULOS = [
   ['empresas', 'Empresas'], ['ajustes', 'Ajustes y permisos'], ['inicio', 'Inicio'], ['stock', 'Stock'],
-  ['produccion', 'Producción'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['finanzas', 'Finanzas'],
+  ['produccion', 'Producción'], ['compras', 'Compras'], ['ventas', 'Ventas'], ['facturacion', 'Facturación'], ['finanzas', 'Finanzas'],
   ['interno', 'Tablas internas (esquema private)'],
 ];
 const moduloDe = (esquema, tabla) => (esquema === 'private' ? 'interno' : tabla.split('_')[0]);

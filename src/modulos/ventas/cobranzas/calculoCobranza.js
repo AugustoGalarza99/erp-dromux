@@ -34,6 +34,8 @@ export const ESTADOS_CHEQUE = { en_cartera: 'En cartera', cobrado: 'Cobrado', an
 
 export const MOVIMIENTOS_CUENTA = {
   venta: 'Venta',
+  cargo: 'Cargo por comprobante',
+  nota_credito: 'Nota de crédito sobre venta',
   devolucion: 'Devolución',
   anulacion: 'Anulación de venta',
   recibo: 'Recibo',

@@ -42,10 +42,11 @@ export async function saveSalePrice(companyId, itemId, price) {
   }));
 }
 
-/* Los totales son lo que paga el cliente: con IVA cuando la venta lo suma. */
+/* Los totales son lo que paga el cliente: con IVA cuando la venta lo suma. «!inner» deja afuera los cargos
+   que nacen de una factura: no tienen productos y se ven en la cuenta del cliente. */
 export async function listSales(companyId) {
   return unwrap(await supabase.from('ventas')
-    .select('id, number:numero, customer_id:cliente_id, customer_name:cliente_nombre, customer_tax_id:cliente_identificacion_fiscal, note:nota, total:total_a_cobrar, impuesto:total_impuesto, created_at:creado_en, pedido_id, sale_adjustments:ventas_ajustes(id, kind:tipo, credit_total:credito_a_cobrar, reason:motivo, created_at:creado_en, sale_adjustment_lines:ventas_ajustes_lineas(sale_line_no:venta_linea, quantity:cantidad, restocked:reingresado)), sale_lines:ventas_lineas(line_no:linea, item_id, warehouse_id:deposito_id, item_name:item_nombre, item_code:item_codigo, unit_symbol:unidad_simbolo, warehouse_code:deposito_codigo, lot_code:lote_codigo, quantity:cantidad, unit_price:precio_unitario, line_total:total_linea)')
+    .select('id, number:numero, customer_id:cliente_id, customer_name:cliente_nombre, customer_tax_id:cliente_identificacion_fiscal, note:nota, total:total_a_cobrar, impuesto:total_impuesto, created_at:creado_en, pedido_id, sale_adjustments:ventas_ajustes(id, kind:tipo, credit_total:credito_a_cobrar, reason:motivo, created_at:creado_en, sale_adjustment_lines:ventas_ajustes_lineas(sale_line_no:venta_linea, quantity:cantidad, restocked:reingresado)), sale_lines:ventas_lineas!inner(line_no:linea, item_id, warehouse_id:deposito_id, item_name:item_nombre, item_code:item_codigo, unit_symbol:unidad_simbolo, warehouse_code:deposito_codigo, lot_code:lote_codigo, quantity:cantidad, unit_price:precio_unitario, line_total:total_linea)')
     .eq('empresa_id', companyId)
     .order('creado_en', { ascending: false })
     .limit(60));
@@ -62,6 +63,8 @@ export async function postSale(companyId, payload, requestId) {
     p_amount: payload.paymentMode === 'pendiente' ? null : payload.paymentAmount,
     p_method: payload.paymentMode === 'pendiente' ? null : payload.paymentMethod,
     p_account: payload.paymentMode === 'pendiente' ? null : payload.accountId || null,
+    // Solo la empresa que usa Facturación marca sus ventas.
+    ...(payload.marca ? { p_mark: payload.marca } : {}),
     p_lines: payload.lines.map((line) => ({
       item_id: line.itemId,
       warehouse_id: line.warehouseId || null,

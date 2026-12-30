@@ -23,9 +23,8 @@ export default function OpcionesVentas({ opciones, onCerrar, onGuardado }) {
     opciones.usa_stock && ['reserva_stock', 'Apartar la mercadería de cada pedido confirmado'],
     ['permite_fuera_de_lista', 'Permitir agregar productos que no están en la lista elegida'],
     opciones.usa_marca && ['marca_requiere_autorizacion', 'Pedir autorización para vender como Presupuesto (sin factura)'],
-    ['iva_sin_marca', opciones.usa_marca
-      ? 'Sumar el IVA en las ventas directas (sin pedido)'
-      : 'Sumar el IVA al total que paga el cliente'],
+    // Con Facturación lo decide la marca de cada venta y la condición de IVA de la empresa.
+    !opciones.usa_marca && ['iva_sin_marca', 'Sumar el IVA al total que paga el cliente'],
   ].filter(Boolean);
 
   async function guardar(evento) {

@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const TODAS = ['cargar', 'revisar', 'flujo', 'cambios', 'etapas', 'niveles', 'procesos', 'envasado', 'recepcion',
-  'carga', 'revision', 'importar', 'ventas', 'pedidos', 'entregas', 'clientes', 'cobranzas'];
+  'carga', 'revision', 'importar', 'ventas', 'pedidos', 'entregas', 'clientes', 'cobranzas', 'facturacion', 'arca'];
 const A_LA_VEZ = 4;
 const pedidas = process.argv.slice(2);
 const desconocidas = pedidas.filter((nombre) => !TODAS.includes(nombre));

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import Boton from '../../../compartido/componentes/Boton';
+import Campo from '../../../compartido/componentes/Campo';
 import Dialogo from '../../../compartido/componentes/Dialogo';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { dinero } from '../../../compartido/utilidades/formato';
@@ -14,6 +15,7 @@ import { listProductionBalances, listProductionWarehouses } from '../../producci
 import { getSalesOptions } from '../clientes/clientes';
 import { isMissingFunction } from '../compartido/pricing';
 import { getDiscountPolicy, getSalePrices, listCustomers, listSaleProducts, postSale } from '../compartido/sales';
+import { MARCAS } from '../pedidos/estadoPedido';
 import { discountOf, finalPrice, lineTotal, newLine, taxTotal, toCents } from './calculoVenta';
 import RenglonVenta from './RenglonVenta';
 
@@ -30,6 +32,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
   const [paso, setPaso] = useState(0);
   const [customerId, setCustomerId] = useState('');
   const [note, setNote] = useState(NOTA);
+  const [marca, setMarca] = useState('con_factura');
   const [lines, setLines] = useState([newLine()]);
   const [busy, setBusy] = useState(false);
   const [paymentMode, setPaymentMode] = useState('pendiente');
@@ -90,7 +93,11 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
     queryKey: ['sales-options', user?.id, activeCompanyId],
     queryFn: () => getSalesOptions(activeCompanyId), enabled,
   });
-  const sumaIva = Boolean(optionsQuery.data?.iva_sin_marca);
+  const usaMarca = Boolean(optionsQuery.data?.usa_marca);
+  // Con Facturación manda la marca: el Presupuesto va sin IVA.
+  const sumaIva = usaMarca
+    ? marca === 'con_factura' && optionsQuery.data.iva_con_factura !== false
+    : Boolean(optionsQuery.data?.iva_sin_marca);
   const policy = policyQuery.data ?? { max_discount_percent: 0, can_exceed: false };
   const legacyPrices = isMissingFunction(pricesQuery.error);
   const pricesById = Object.fromEntries((pricesQuery.data ?? []).map((row) => [row.item_id, row]));
@@ -171,6 +178,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
         customerId, note, paymentMode, paymentMethod, accountId,
         paymentAmount: paymentMode === 'pagado' ? (totalCents / 100).toFixed(2) : paymentAmount,
         paymentRequestId,
+        marca: usaMarca ? marca : null,
         lines: lines.map((line) => ({
           ...line,
           price: finalPrice(baseOf(line.itemId), line),
@@ -183,6 +191,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
       setAccountId('');
       setLines([newLine()]);
       setNote(NOTA);
+      setMarca('con_factura');
       setPaso(0);
       await Promise.all([
         client.invalidateQueries({ queryKey: ['sales-history', user?.id, activeCompanyId] }),
@@ -283,6 +292,15 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
             </Boton>
             {!customerId && itemIds.length > 0 && <span className="dx-nota">Elegí el cliente para ver los precios.</span>}
           </div>
+          {usaMarca && (
+            <Campo etiqueta="Esta venta" como="select" value={marca} onChange={(event) => {
+              setMarca(event.target.value);
+              setRequestId(crypto.randomUUID());
+            }}>
+              <option value="con_factura">Por facturar</option>
+              <option value="presupuesto">Presupuesto (sin factura)</option>
+            </Campo>
+          )}
           <label>
             Observaciones
             <input minLength={3} maxLength={500} value={note}
@@ -353,7 +371,8 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
         {paso === 2 && (
           <div className="dx-bloque">
             <p>
-              <strong>{cliente?.name}</strong> · {contar(lines.length, 'producto', 'productos')} · {note}
+              <strong>{cliente?.name}</strong> · {contar(lines.length, 'producto', 'productos')}
+              {usaMarca && ` · ${MARCAS[marca]}`} · {note}
             </p>
             <ul className="dx-renglones">
               {lines.map((line) => (

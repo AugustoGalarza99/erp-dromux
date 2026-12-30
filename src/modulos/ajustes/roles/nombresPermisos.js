@@ -27,7 +27,7 @@ const NOMBRES = {
   ventas_clientes: ['Ventas › Clientes', 'Los datos de cada cliente.'],
   ventas_precios: ['Ventas › Precios', 'Ver las listas. Editar: cambiar precios; para trabajar con márgenes necesita además ver costos de producción.'],
   ventas_comisiones: ['Ventas › Comisiones', 'Todavía no está disponible: tildarlo no cambia nada por ahora.'],
-  facturacion: ['Facturación', 'Todavía no está disponible: tildarlo no cambia nada por ahora.'],
+  facturacion: ['Facturación', 'En preparación. Facturar lo vendido. Editar: datos fiscales y puntos de venta. Gestionar: notas de crédito y de débito.'],
   compras_resumen: ['Compras › Resumen', 'Qué se espera recibir y qué hay que responder.'],
   compras_pedidos: ['Compras › Pedidos del equipo', 'Pedir lo que falta. Gestionar: rechazar y convertir pedidos de otros.'],
   compras_ordenes: ['Compras › Órdenes de compra', 'Órdenes a proveedores y recepción de mercadería.'],

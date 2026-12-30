@@ -1,25 +1,27 @@
-# Estado — 29/12/2026
+# Estado — 30/12/2026
 
 Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que falta está en `HOJA_DE_RUTA.md`.
 
 ## Resumen
 - El sitio `erp.dromux.com` tiene la **1.0.9**. El rediseño completo (sesiones 0 a 12) está guardado en GitHub (`04c8bdd`), **sin publicar**. Próxima versión: **1.4.0**.
-- La base real tiene aplicados los cambios 001 a 024 (sin 014 ni 015). Próximo libre: **025**.
-- El código local incluye las sesiones 1 a 8 de Ventas, **sin publicar** (de la 2 a la 8, además, sin commit). La 1.0.9 publicada sigue andando para administradores; no crear usuarios Vendedor para usar en el sitio hasta publicar la 1.4.0.
+- La base real tiene aplicados los cambios 001 a 026 (sin 014 ni 015). Próximo libre: **027**.
+- El código local incluye las sesiones 1 a 10 de Ventas, **sin publicar** (la 9 y la 10, además, sin commit). La 1.0.9 publicada sigue andando para administradores; no crear usuarios Vendedor para usar en el sitio hasta publicar la 1.4.0.
 - Todavía **no apta para datos reales**: faltan respaldos y revisiones (`LANZAMIENTO.md`). El cliente no la usa hasta el visto bueno del dueño.
 - Desde hoy se trabaja con un plan por pedido: `docs/COMO_TRABAJAMOS.md`.
 
 ## Próximo paso
 0. **Dueño:** imprimir un remito (Ventas › Pedidos, pedido Nº 2, botón PDF) y mirar Entregas por si algo no se entiende.
-0. **Dueño:** hacer el commit de Ventas (sesiones 2 a 8).
-0. **Ventas, sesión 9** (Opus): facturación y puntos de venta, sin ARCA. Mensaje en `planes/ventas/sesiones.md`.
+0. **Dueño:** hacer el commit de las sesiones 9 y 10 de Ventas.
+0. **Ventas, sesión 11** (Sonnet): pantallas de facturación y PDF. Mensaje en `planes/ventas/sesiones.md`. Empezar con una factura C enviada desde Supabase, después del 31/12 a las 02:36 (antes, el pase de ARCA lo tiene la computadora). No correr `arca:probar` antes de esa prueba.
 1. **Dueño:** aprobar `planes/publicar-1.4.0.md` y responder sus 2 decisiones. El commit del rediseño ya lo hizo el dueño el 22/12; falta el del menú lateral.
 2. Sesión 1 de ese plan, con Sonnet: prueba de guardados en «Empresa de prueba».
 3. **Dueño:** responder las 6 decisiones de `planes/compras.md`. Es lo que sigue después de publicar.
 4. `planes/formulas-cliente.md`: sesiones 1 y 2 cerradas; la 3 (importar desde Excel) también; la 4 (revisión y ensayo) cerrada; sigue la 5 (carga en Colorear) con Sonnet, después de que revisen las 6 fórmulas de ensayo. En paralelo, el dueño del negocio responde `referencias/formulas-cliente/revision-para-el-dueno.xlsx` (fuera de Git); hace falta antes de la sesión 5.
-5. Finanzas: se espera el Excel del cliente y faltan 5 decisiones del dueño. De Ventas queda la conexión con ARCA (decisión 3, antes de la sesión 10).
+5. Finanzas: se espera el Excel del cliente y faltan 5 decisiones del dueño. Las decisiones de Ventas están todas respondidas.
 
 ## Último trabajo
+- **30/12, Ventas sesión 10 cerrada.** Conexión con ARCA en modo de prueba construida: cambio 026, función `facturar-arca` y comandos `arca:*`. Probada con ARCA simulado (`arca.mjs` y `base:probar` completo, sin fallas). El ARCA de prueba autorizó factura y notas C, también con cortes. 026 aplicado y verificado (9 huellas iguales). Función publicada en Supabase: responde y rechaza sin sesión; falta enviar un comprobante desde ahí.
+- **30/12, Ventas sesión 9 cerrada.** Cambio 025 aplicado y verificado (9 huellas iguales): comprobantes, notas, puntos de venta y marca calculada; selector de marca en Nueva venta. Normas de ARCA verificadas. `facturacion.mjs` 245/245 y `base:probar` completo.
 - **29/12, Ventas sesión 8 cerrada.** Pantalla Ventas › Cobranzas (reemplaza Cobros a clientes): vencido primero, recibo con varios medios y PDF, resumen de cuenta, anular, saldo a favor y devolución. Probada en copia local (221 deudores) y en «Empresa de prueba» (recibos 7 y 8, anulados; saldos iguales). Sin cambios en la base.
 - **29/12, Ventas sesión 7 cerrada.** Cambio 024 aplicado y verificado (9 huellas iguales): total a cobrar con IVA según la marca, cuenta corriente, recibos con varios medios, señas, saldo a favor y cheques. `cobranzas.mjs` 168/168, `base:probar` completo y recorrido en navegador contra una copia local. Sin pantalla de cobranzas todavía; cobrar y anular probado en la base real con la 1.0.9; falta con dos personas a la vez.
 - **29/12, Ventas sesión 6 cerrada.** Pantalla de Entregas, remito con quién recibió y devolución desde el pedido. Probada en copia local con datos inventados; sin cambios en la base. Probada también en la base real («Empresa de prueba»: pedido Nº 2, ventas 8 a 10, remitos 13 a 15). Falta imprimir en papel y tablet física.
@@ -51,7 +53,7 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 - Base en uso: `nummzswhycklmzbgacnl` (`.env.local`; conector «Supabase nuevo», solo lectura). La vieja `drcexqsewiwfhiowrgtv` es el conector «Supabase Dromux — lectura»; «DromuxCRM» es otro proyecto. No tocar ninguna de las dos.
 - Autorizado: cambios locales. Commit, publicación y borrado de datos: con confirmación. Los SQL los aplica el dueño en el SQL Editor.
 - Publicar: el dueño sube a mano el contenido de `dist/` (con `.htaccess`) a Hostinger. Un solo número de versión en commit, `public/meta.json` y `public/updates.json`. `scripts/release.mjs` no admite versiones con puntos.
-- Rama `main`, último commit `04c8bdd` (1.0.9 UX/UI), igual que GitHub.
+- Rama `main`, último commit `706fe07` (Ventas, sesión 8), igual que GitHub.
 
 ## Usuarios y datos de prueba
 - `demo@dromuxerp.com` (administrador) y `operario@dromuxerp.com`, en «Empresa de prueba». Dos sesiones a la vez: `localhost` y `127.0.0.1`. Las inicia el dueño; nunca pedir contraseñas.

@@ -194,7 +194,7 @@ async function seleccion(tabla, texto, donde) {
       return (a === tabla && b === hija) || (a === hija && b === tabla);
     });
     if (!entre.length) errores.push(`${donde}: no hay relación entre ${tabla} y ${hija}`);
-    else if (pista && !entre.some((r) => r.conname === pista)) {
+    else if (pista && pista !== 'inner' && !entre.some((r) => r.conname === pista)) {
       errores.push(`${donde}: la relación ${pista} no existe entre ${tabla} y ${hija}`);
     } else if (!pista && entre.length > 1) {
       errores.push(`${donde}: relación ambigua entre ${tabla} y ${hija} (${entre.map((r) => r.conname).join(', ')})`);

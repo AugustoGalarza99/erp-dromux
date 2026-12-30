@@ -2,7 +2,7 @@
 
 _Generado por `documentar.mjs`; no editar a mano._
 
-90 tablas, 295 funciones, 90 reglas de acceso por fila, 70 automatismos.
+96 tablas, 331 funciones, 90 reglas de acceso por fila, 74 automatismos.
 
 Detalle por módulo en cada archivo; funciones en [funciones.md](funciones.md); historial en [BITACORA.md](BITACORA.md).
 Solo describe la estructura: los datos de las empresas no se guardan en el proyecto.
@@ -89,12 +89,18 @@ Solo describe la estructura: los datos de las empresas no se guardan en el proye
 | [ventas_presupuestos_lineas](ventas.md) | Productos de cada presupuesto. |
 | [ventas_recibos](ventas.md) | Recibos: lo que pagó un cliente de una vez, con uno o varios medios. |
 | [ventas_reintegros](ventas.md) | Dinero devuelto a clientes. |
+| [facturacion_comprobantes](facturacion.md) | Facturas y notas de crédito o débito. No se modifican ni se borran: solo avanzan de estado. |
+| [facturacion_comprobantes_lineas](facturacion.md) | Productos o conceptos de cada comprobante. |
+| [facturacion_config](facturacion.md) | Datos fiscales de cada empresa: condición de IVA, cuándo factura y si está en prueba o en real. |
+| [facturacion_puntos_venta](facturacion.md) | Puntos de venta habilitados en ARCA para facturar. |
 | [finanzas_cheques](finanzas.md) | Cheques recibidos: datos y si están en cartera, cobrados o anulados. |
 | [finanzas_cobros_cuentas](finanzas.md) | En qué cuenta entró cada cobro. |
 | [finanzas_cotizaciones](finanzas.md) | Valor de cada tipo de dólar por fecha. |
 | [finanzas_cuentas](finanzas.md) | Cajas y cuentas bancarias. |
 | [finanzas_movimientos](finanzas.md) | Ingresos, egresos y transferencias de dinero. |
 | [finanzas_tipos_cambio](finanzas.md) | Tipos de dólar definidos por la empresa. |
+| [private.facturacion_accesos](interno.md) | (sin descripción: agregarla en descripciones.json) |
+| [private.facturacion_parametros](interno.md) | (sin descripción: agregarla en descripciones.json) |
 | [private.produccion_solicitudes_eliminadas](interno.md) | Evita que un reintento recree una orden o plan eliminado. |
 | [private.soporte_accesos](interno.md) | Historial de accesos de soporte. |
 | [private.soporte_operadores](interno.md) | Usuarios habilitados como soporte. |

@@ -10,7 +10,11 @@
     "preview": "vite preview",
     "base:probar": "node supabase/base_nueva/pruebas/todas.mjs",
     "base:frontend": "node supabase/base_nueva/pruebas/frontend.mjs && node supabase/base_nueva/pruebas/viejos.mjs",
-    "base:registro": "node supabase/base_nueva/registro/documentar.mjs"
+    "base:registro": "node supabase/base_nueva/registro/documentar.mjs",
+    "arca:pedido": "node scripts/arca.mjs pedido",
+    "arca:certificado": "node scripts/arca.mjs certificado",
+    "arca:probar": "node scripts/arca.mjs probar",
+    "arca:subir": "node scripts/arca.mjs subir"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.0.0",

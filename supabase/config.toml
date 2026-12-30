@@ -1,0 +1,6 @@
+# Solo para publicar funciones. La base se cambia con los archivos de base_nueva/cambios, nunca desde acá.
+project_id = "nummzswhycklmzbgacnl"
+
+[functions.facturar-arca]
+# La propia función comprueba la sesión contra la base: el control automático no entiende las claves nuevas de Supabase.
+verify_jwt = false

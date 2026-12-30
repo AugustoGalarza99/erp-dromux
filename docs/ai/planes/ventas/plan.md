@@ -1,6 +1,6 @@
 # Plan maestro: Ventas y Facturación
 
-- **Estado:** aprobado por el dueño el 29/12/2026. Sesión 1 cerrada (cambio 021 aplicado). Sesión 2 cerrada (cambio 022 aplicado). Sesión 3 cerrada (pantalla de Clientes; falta el recorrido del dueño). Sesión 4 cerrada (pantalla de Pedidos, probada también en la base real). Sesión 5 cerrada (cambio 023 aplicado). Sesión 6 cerrada (pantalla de Entregas, probada en la base real). Sesión 7 cerrada (cambio 024 aplicado). Sesión 8 cerrada (pantalla de Cobranzas; falta el recorrido del dueño). Sigue la 9.
+- **Estado:** aprobado por el dueño el 29/12/2026. Sesión 1 cerrada (cambio 021 aplicado). Sesión 2 cerrada (cambio 022 aplicado). Sesión 3 cerrada (pantalla de Clientes; falta el recorrido del dueño). Sesión 4 cerrada (pantalla de Pedidos, probada también en la base real). Sesión 5 cerrada (cambio 023 aplicado). Sesión 6 cerrada (pantalla de Entregas, probada en la base real). Sesión 7 cerrada (cambio 024 aplicado). Sesión 8 cerrada (pantalla de Cobranzas; falta el recorrido del dueño). Sesión 9 cerrada (cambio 025 aplicado). Sigue la 10.
 - **Pedido del dueño (23/12/2026):** el proceso de venta completo, al nivel de Fidel o Contabilium: facturación en ARCA, puntos de venta, cuentas, pagos, listas por tipo de cliente, comisiones de vendedores y gerentes, y toda venta marcada «Facturado» o «Presupuesto». Los módulos se conectan, y si falta uno el resto sigue andando.
 - **Versión prevista:** después de la 1.4.0; se publica por bloques.
 - **Archivos:** sesiones y mensajes en [sesiones.md](sesiones.md); cómo cargar las respuestas en [correcciones.md](correcciones.md); PDF y Excel en `para-el-cliente/`. Sigue con [Finanzas](../finanzas/plan.md).
@@ -60,7 +60,7 @@ Las del negocio están en el Excel para el cliente. Estas son del dueño de Drom
 |---|---|---|---|
 | 1 | Si «Presupuesto» es una venta sin factura, ¿cómo se llama lo que hoy se cotiza y no se vendió? | «Cotización». Si no, la misma palabra diría «vendido» y «sin vender» | **Sí, «Cotización»** (23/12/2026) |
 | 2 | ¿Facturación se vende aparte de Ventas? | Sí. Quien no factura con el sistema compra solo Ventas, y no ve las marcas | **Sí, interruptor aparte** (29/12/2026). Lo habitual será contratar las dos juntas; quien no quiera facturar usa solo Ventas |
-| 3 | ¿Con qué permiso se conecta cada empresa a ARCA? | Delegación: el cliente autoriza a Dromux en la página de ARCA y no entrega claves. La otra forma es un certificado por empresa: más trámite y más claves que cuidar | |
+| 3 | ¿Con qué permiso se conecta cada empresa a ARCA? | Delegación: el cliente autoriza a Dromux en la página de ARCA y no entrega claves. La otra forma es un certificado por empresa: más trámite y más claves que cuidar | **Delegación: cada empresa autoriza a Dromux** (30/12/2026) |
 | 4 | ¿Las comisiones van incluidas en Ventas? | Sí, con un interruptor por empresa. Es algo que casi ninguno publica | **Sí, incluidas y con interruptor** (29/12/2026) |
 | 5 | ¿Los cobros de clientes pasan de Finanzas a Ventas? | Sí: así Ventas funciona sola. Con Finanzas, la plata además entra en la caja | **Sí** (29/12/2026). Al empezar cobra Administración; el vendedor ve lo que le deben sus clientes. Cada empresa puede cambiarlo |
 | 6 | ¿El vendedor ve las ventas de los demás? | No. Un permiso aparte lo habilita | **Solo las suyas**; «Ver las ventas de todos» va aparte (29/12/2026) |
@@ -124,8 +124,8 @@ Como el sistema es multirrubro, lo particular de este cliente se resuelve con op
 | 6 | Entregas y devoluciones: pantalla | Sonnet | Entregar, remito y devolver | 5 | **Cerrada** (29/12/2026) |
 | 7 | Cuenta corriente y cobranzas: base | Opus | Un cobro cubre varias ventas | 5 | **Cerrada** (29/12/2026) |
 | 8 | Cobranzas: pantalla y recibo | Sonnet | Pendientes primero, recibo y resumen | 7 | **Cerrada** (29/12/2026) |
-| 9 | Facturación: base y puntos de venta | Opus | Comprobantes y marcas, sin ARCA | 5 | Pendiente |
-| 10 | Conexión con ARCA, modo de prueba | Opus | Comprobante autorizado en pruebas | 9 | Pendiente |
+| 9 | Facturación: base y puntos de venta | Opus | Comprobantes y marcas, sin ARCA | 5 | **Cerrada** (30/12/2026) |
+| 10 | Conexión con ARCA, modo de prueba | Opus | Comprobante autorizado en pruebas | 9 | **Cerrada** (30/12/2026) |
 | 11 | Facturación: pantallas y PDF | Sonnet | Factura, notas y QR | 10 | Pendiente |
 | 12 | Comisiones: base | Opus | Cálculo por lista, cobro y gerente | 7 | Pendiente |
 | 13 | Vendedores y comisiones: pantalla | Sonnet | Liquidación del mes en PDF | 12 | Pendiente |
@@ -145,8 +145,13 @@ Las sesiones 1 a 8 sirven aunque el cliente no use Facturación. Antes de la 17 
 
 ### ARCA: qué está confirmado
 - **Verificado en ARCA o Boletín Oficial:** el servicio WSFEv1 cubre A, B, C y M ([ARCA](https://www.afip.gob.ar/ws/documentacion/ws-factura-electronica.asp)); el QR es obligatorio ([ARCA](https://www.arca.gob.ar/fe/qr/)); en venta de bienes se emite hasta el último día del mes de la entrega, y desde $ 10.000.000 se identifica al consumidor final ([RG 5866/2026](https://www.boletinoficial.gob.ar/detalleAviso/primera/343656/20260629)).
-- **Por prensa:** desde el 1/12/2026 se rechazan pedidos sin la condición de IVA del cliente ([nota](https://siap.blogdelcontador.com.ar/novedades/arca-rechazara-facturas-sin-condicion-iva-receptor-diciembre-2026/)). Se envía siempre.
-- **Sin verificar, para la sesión 9 y el contador:** requisitos del remito que viaja con la mercadería, leyenda de la Ley 27.743, contingencia (CAEA), monto MiPyME y percepciones.
+- **Verificado el 30/12/2026 en la norma o el manual oficial:**
+  - Condición de IVA del cliente obligatoria desde el 1/12/2026; Factura A solo con CUIT; tipos y numeración por punto de venta; tolerancia de un centavo por alícuota; una nota siempre dice qué comprobante corrige ([manual WSFEv1 v4.8](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf)).
+  - Leyenda de la Ley 27.743: «Régimen de Transparencia Fiscal al Consumidor (Ley 27.743)», con «IVA Contenido» y «Otros Impuestos Nacionales Indirectos», en ventas a consumidor final ([RG 5614/2024](https://www.argentina.gob.ar/normativa/nacional/norma-407183/texto)).
+  - Notas de crédito y débito: dentro de los 15 días corridos del hecho que las motiva ([RG 4540/2019](https://biblioteca.afip.gob.ar/dcp/REAG01004540_2019_07_31)).
+- **Remito** ([RG 5678/2025](https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-5678-2025-411918/texto), leída en resumen): puede ser digital, pero sigue exigiendo un código de ARCA (CAI). El remito del sistema no lo tiene: sirve como control interno (H-V09).
+- **Por prensa:** la contingencia (CAEA) queda solo para emergencias desde el 1/8/2026 ([nota](https://blog.aconpy.com/2026/05/29/facturacion-uso-del-caea-limitaciones-en-su-uso-y-prorroga/)); factura MiPyME desde $ 5.549.862 ([nota](https://blog.aconpy.com/2026/04/10/factura-de-credito-electronica-mipyme-monto-minimo-a-partir-del-14-de-abril-2026/)). El sistema avisa, pero no emite MiPyME.
+- **Para el contador:** remito con CAI; si le toca MiPyME; si un producto con IVA 0 es «exento» o «no gravado»; si a la empresa le corresponde «Factura A con leyenda»; percepciones.
 
 ## 8. Riesgos y cómo volver atrás
 | Riesgo | Cómo se controla |
@@ -249,3 +254,39 @@ Las sesiones 1 a 8 sirven aunque el cliente no use Facturación. Antes de la 17 
 - **Probado en la base real, «Empresa de prueba» (29/12, administrador, pantalla local):** cobro de $ 10 (recibo 7) con su descarga y anulación; cobro de $ 500 con efectivo y cheque, $ 370 a favor (recibo 8), y anulación; PDF del recibo y del resumen de cuenta; accesos desde la venta, la ficha y el pedido. Deuda ($ 460) y saldos de banco y caja quedaron como antes; quedan los recibos 7 y 8 anulados.
 - **Corregido al probar:** después de cobrar desde una venta, el cobro siguiente volvía a apuntar solo a esa venta.
 - **Sin probar:** seña de un pedido abierto, varios clientes, usar saldo a favor y devolver dinero en la base real (sí en copia local); empresa sin el módulo Finanzas o sin Facturación; pago a un tercero guardado desde la pantalla; roles Vendedor y cobrador en la base real; recibo impreso en papel; 1440 px; un cliente con más de 200 ventas pendientes; tablet física.
+
+### Sesión 9 (30/12/2026): cerrada
+- **Base real:** 025 aplicado por el dueño; 8 comprobaciones correctas y 9 huellas iguales. Las 10 ventas anteriores siguen sin marca y sin IVA; ninguna empresa tiene Facturación prendida. Ventas, Nueva venta, Pedidos, Cobranzas y Resumen abren sin errores (administrador, sin guardar).
+- **Archivo:** `cambios/025_facturacion_comprobantes_y_puntos_de_venta.sql`, con deshacer y 8 comprobaciones. 5 tablas nuevas y 30 funciones nuevas. Con el módulo Facturación apagado (hoy, todas las empresas) no cambia nada de lo que se ve.
+- **Reglas:**
+  - La marca no se guarda: se calcula con los comprobantes autorizados. Enviar y autorizar son funciones solo del servidor; ningún usuario, ni el administrador, puede poner «Facturado».
+  - Se factura un pedido (aunque no se haya entregado) o una venta directa, todo o por cantidades. **Mitad Facturado, mitad Presupuesto:** se factura una parte y el resto sigue siendo Presupuesto; queda guardado quién lo hizo.
+  - Facturar un Presupuesto suma su IVA a la cuenta del cliente como un «cargo»; hay que confirmar el importe antes. Facturar algo que ya iba con IVA no cambia la deuda.
+  - Tipo A, B o C según la condición de IVA de las dos partes. Faltan datos del cliente o de la empresa: no deja facturar y dice qué falta.
+  - **IVA según quién factura (recordado por el dueño):** si la empresa es monotributista o exenta, emite C y no suma IVA. Si es Responsable Inscripto y el cliente es consumidor final, emite B: el IVA está dentro del precio final y se informa como «IVA contenido». Se quitó de Opciones «Sumar el IVA en las ventas directas» cuando hay Facturación: ya lo decide la marca.
+  - Un comprobante emitido no se modifica ni se borra: se corrige con nota de crédito (por productos o por importe) o de débito. Devolver algo ya facturado deja el aviso «falta la nota de crédito».
+  - De a un envío por punto de venta y tipo. Sin respuesta de ARCA sigue «Por facturar». Si la cuenta del cliente no se puede actualizar, la autorización igual queda guardada, con un aviso y un reintento.
+  - Todo empieza en modo de prueba; pasar a real no se puede desde la aplicación (sesión 17).
+- **Venta directa (H-V07):** con Facturación activa se elige «Por facturar» o «Presupuesto». **Quien despacha (H-V06)** ya puede consultar la marca, sin importes; mostrarla es de la sesión 11.
+- **Probado en copia local, con ARCA simulado:** `facturacion.mjs` 245/245 (tipos por condición de IVA, centavos por partes, facturar de más, doble clic, rechazo, corte, notas, permisos, otra empresa, 172 operaciones al azar, 3.000 ventas por facturar en menos de medio segundo, 200 renglones, deshacer igual), `base:probar` completo, `base:frontend` sin errores y compila. Nueva venta en el navegador con la marca simulada (escritorio y 375 px): $ 157,30 con factura y $ 130 como Presupuesto; el guardado se bloqueó a propósito.
+- **Revisión crítica:** hecha en la misma sesión, sin un segundo revisor. Corregido: anular una venta ya bonificada con nota devolvía dos veces la bonificación.
+- **Sin probar:** crear un comprobante o una venta con marca en la base real (Facturación está apagada); dos personas facturando a la vez con conexiones reales (la copia usa una sola; se probaron los turnos uno detrás de otro); 768 y 1024 px.
+- **Para la sesión 10:** resolver H-V11 en su cambio de base (026); confirmar con el servicio los códigos de alícuota (3, 4, 5, 6, 8 y 9). Usar `facturacion_iniciar_envio` (fija número y fecha; si ya estaba enviado, hay que consultar) y `facturacion_registrar_respuesta` (autorizado, rechazado o no_enviado).
+- **Para la sesión 11:** `facturacion_opciones`, `_revisar`, `_crear`, `_pagina_por_facturar`, `_pagina_comprobantes`, `_detalle` (trae las leyendas) y `_marcas` (hasta 500 por vez).
+
+### Sesión 10 (30/12/2026): cerrada
+Construida y probada con el ARCA de prueba verdadero (facturas y notas C) desde la computadora. La función está en Supabase; el primer comprobante enviado desde ahí queda para la sesión 11.
+- **Base:** `cambios/026_facturacion_conexion_con_arca.sql`, con deshacer y 6 comprobaciones. **Aplicado por el dueño el 30/12:** 6 comprobaciones correctas y 9 huellas iguales. Anota cada intento de envío, guarda el pase de ARCA solo para el servidor y resuelve H-V11 (con Facturación activa no se vende «con factura» sin la condición de IVA de la empresa).
+- **Función del servidor:** `supabase/functions/facturar-arca/`. **Publicada por el dueño el 30/12;** responde y rechaza pedidos sin sesión, con sesión falsa o desde otro sitio. Comprueba sesión, empresa y permiso; firma; pide número y autorización; traduce los errores. Solo conoce las direcciones de prueba de ARCA.
+- **Reglas:**
+  - El número se fija y se guarda antes de salir. Sin respuesta, se consulta ese número; si ARCA no lo tiene, se repite el mismo: solo uno puede entrar.
+  - Un rechazo o un «no lo recibí» no es definitivo si otro envío quedó sin respuesta hace menos de 10 minutos.
+  - Problema de la empresa (sin autorización, punto de venta mal): vuelve a pendiente. Problema del comprobante: queda rechazado, con el motivo.
+  - ARCA da un solo pase cada 12 horas aproximadamente. Si `arca:probar` lo pidió desde la computadora, Supabase puede tener que esperar a que venza.
+- **Comandos del dueño** (`scripts/arca.mjs`): `arca:pedido`, `arca:certificado`, `arca:probar`, `arca:subir`. La clave queda en su carpeta de usuario, fuera del proyecto, y no se muestra.
+- **Probado:** `arca.mjs` sin fallas (1138 y 1263 comprobaciones en dos corridas; parte es al azar) con cortes antes y después de llegar, respuestas tardías, varios a la vez, permisos, otra empresa y deshacer igual. `base:probar` completo sin fallas. `base:frontend` sin errores y compila. La firma la acepta OpenSSL y el ARCA de prueba verdadero la lee bien (rechazó, como corresponde, un certificado inventado). Comandos ensayados con una carpeta de mentira, salvo la carga en Supabase.
+- **ARCA de prueba verdadero (`arca:probar`, 30/12):** autorizó factura, nota de crédito y nota de débito C. Corte después de autorizar y corte antes de llegar: una sola factura en los dos. Rechazó a una empresa que no autorizó a Dromux. Códigos de IVA 3, 4, 5, 6, 8 y 9 confirmados. **Dato:** autorizó una C a un cliente con un CUIT que no existe, sin avisar: ARCA no controla eso por nosotros.
+- **Revisión de seguridad:** hecha en la misma sesión, sin un segundo revisor. Hallazgo nuevo H-V12, que bloquea la sesión 17.
+- **Sin probar:** facturas y notas A y B con el ARCA verdadero (solo simuladas); un comprobante enviado desde la función en Supabase, con su certificado guardado ahí; dos personas a la vez con conexiones reales.
+- **Límite:** un monotributista solo emite C. Para A y B con el ARCA de prueba hace falta el CUIT de una empresa Responsable Inscripto, con permiso de su dueño: `npm run arca:probar -- CUIT`.
+- **Para la sesión 11:** empezar enviando una factura C desde Supabase en «Empresa de prueba» (después del 31/12 a las 02:36, cuando vence el pase de la computadora; no correr `arca:probar` antes de esa prueba). La pantalla llama a `facturar-arca` con `empresa_id` y `comprobante_id`, y vuelve a consultar lo que quedó esperando.

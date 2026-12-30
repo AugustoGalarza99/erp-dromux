@@ -45,3 +45,5 @@ Lo que el dueño ya decidió. No volver a discutirlo salvo que él lo pida. Form
 
 ## Ventas: permisos y módulos
 - **D-018 (29/12) — Ventas, Facturación y cobros.** Facturación es un módulo aparte, aunque lo habitual sea contratarlo con Ventas; las comisiones van dentro de Ventas con interruptor. Los cobros a clientes son de Ventas y al empezar los registra Administración. Cada vendedor ve solo sus ventas; «Ver las ventas de todos» es un permiso aparte. Sin Finanzas se cobra sin elegir cuenta.
+- **D-019 (30/12) — La marca se calcula.** «Facturado» sale solo de comprobantes autorizados por ARCA; no se guarda ni se escribe. Vender mitad y mitad es facturar una parte de un Presupuesto. Facturarlo suma el IVA a la cuenta del cliente, con aviso previo. Es una elección técnica de la sesión 9: el dueño puede cambiarla antes de la 11.
+- **D-020 (30/12) — Conexión con ARCA por delegación.** Cada empresa autoriza a Dromux en la página de ARCA y no entrega claves. Hay un solo certificado, el de Dromux, guardado únicamente en el servidor.

@@ -26,20 +26,24 @@ Ventas directas y entregas de pedidos (una por cada entrega).
 | total_impuesto | numeric(18,2) | sí | 0 |  | ver |
 | impuestos_detalle | jsonb | sí | '[]'::jsonb |  | ver |
 | total_a_cobrar | numeric(18,2) | no | (total + total_impuesto) |  | ver |
+| marca | text | no |  |  | ver |
+| clase | text | sí | 'mercaderia'::text |  | ver |
 
 Reglas:
+- `CHECK ((clase = ANY (ARRAY['mercaderia'::text, 'cargo'::text])))`
 - `UNIQUE (empresa_id, id)`
 - `UNIQUE (empresa_id, numero)`
 - `UNIQUE (empresa_id, solicitud_id)`
 - `CHECK (((pedido_id IS NULL) = (entregado_por IS NULL)))`
 - `CHECK (((total_impuesto >= (0)::numeric) AND (jsonb_typeof(impuestos_detalle) = 'array'::text)))`
+- `CHECK (((marca = ANY (ARRAY['con_factura'::text, 'presupuesto'::text])) AND ((marca IS NULL) OR (pedido_id IS NULL))))`
 - `CHECK (((length(btrim(nota)) >= 3) AND (length(btrim(nota)) <= 500)))`
 - `CHECK ((numero > 0))`
 - `CHECK ((total >= (0)::numeric))`
 
 Seguridad por filas: ventas_read (SELECT).
 
-Automatismos: sales_immutable → reject_stock_history_mutation.
+Automatismos: sales_immutable → reject_stock_history_mutation, ventas_exigir_condicion → facturacion_exigir_condicion.
 
 ## ventas_ajustes
 
@@ -59,6 +63,7 @@ Anulaciones y devoluciones de ventas.
 | credito_impuesto | numeric(18,2) | sí | 0 |  | ver |
 | impuestos_detalle | jsonb | sí | '[]'::jsonb |  | ver |
 | credito_a_cobrar | numeric(18,2) | no | (credito_total + credito_impuesto) |  | ver |
+| comprobante_id | uuid | no |  | → facturacion_comprobantes | ver |
 
 Reglas:
 - `CHECK ((credito_total >= (0)::numeric))`
@@ -488,7 +493,7 @@ Reglas:
 
 Seguridad por filas: ventas_pedidos_read (SELECT).
 
-Automatismos: ventas_pedidos_protegido → ventas_pedido_protegido.
+Automatismos: ventas_pedidos_exigir_condicion → facturacion_exigir_condicion, ventas_pedidos_protegido → ventas_pedido_protegido.
 
 ## ventas_pedidos_estados
 
