@@ -1,6 +1,6 @@
 # Plan maestro: cargar las fórmulas del cliente y mejorar la hoja de producción
 
-- **Estado:** aprobado el 22/12/2026. Sesión 1 cerrada. Sesión 2 cerrada. Sesión 3 cerrada. Sesión 4 cerrada. Sigue la sesión 5, con Sonnet, cuando estén las respuestas del dueño del negocio y la revisión de las 6 fórmulas.
+- **Estado:** aprobado el 22/12/2026. Sesión 1 cerrada. Sesión 2 cerrada. Sesión 3 cerrada. Sesión 4 cerrada. Sesión 5 cerrada el 30/12: cargado en «Colorear»; 7 fórmulas esperan respuesta del dueño del negocio.
 - **Pedido del dueño (22/12/2026):** pasar al sistema las fórmulas del Excel de producción, con sus materiales, procesos e instrucciones; todo en base 100 litros, cuidando los kilos que salen. Sumar al PDF Stormer y temperatura ambiente, con un check para elegir si aplican. Los envases del Excel no se tienen en cuenta.
 - **Versión prevista:** la siguiente a 1.4.0.
 
@@ -46,7 +46,7 @@ Hoy, al fabricar 100 litros de un producto con densidad 1,24, el sistema dice «
 | 2 | Pantallas y PDF | Sonnet | «100 L → 124 kg» y PDF con controles | 1 y 019 aplicado | Cerrada (22/12) |
 | 3 | Importar fórmulas desde Excel | Sonnet | Pantalla con vista previa y errores por fila | 2 | Cerrada (22/12) |
 | 4 | Revisión crítica y ensayo | Opus | 6 fórmulas cargadas en «Empresa de prueba», iguales al Excel | 3 | Cerrada (22/12) |
-| 5 | Carga en Colorear | Sonnet | 56 materiales, 112 fórmulas y stock inicial | 4 | Pendiente |
+| 5 | Carga en Colorear | Sonnet | 56 materiales, 112 fórmulas y stock inicial | 4 | Cerrada (30/12) |
 
 La publicación va aparte. El sitio (1.0.9) usa la misma base: el cambio 019 tiene que convivir con él.
 
@@ -152,3 +152,12 @@ Hacé solo esa sesión. Explicame paso a paso, sin palabras técnicas, y al term
   - Pendiente del dueño: revisar las 6 con quien maneja producción, antes de la sesión 5.
   - Sin probar: dos personas importando a la vez en la base real y operario en la pantalla.
   - La pantalla de importar necesita el 020, ya aplicado.
+- **30/12, sesión 5 (cerrada).** El dueño aprobó las recomendaciones: «cargar lo que esté correcto y anotar el resto».
+  - Cargado en «Colorear» con las pantallas del sistema (copia local contra la base real): unidades kg y L, depósito central, 52 materiales, 109 semielaborados en kg, 109 fórmulas y los controles «Viscosidad Stormer» y «Temperatura ambiente». Stock en 0 (sin movimientos).
+  - Comparado: 109 de 109 iguales a la planilla (productos, procesos, instrucciones, materiales, orden, cantidades, base, unidad de carga y factor; 1.711 renglones) con una huella calculada aparte y leída de la base. Planilla contra Excel original: sesión 4. Césped se pasó a mano desde el original.
+  - Aplicado: uniones de 3 materiales (quedó «Carbonato Alpha 40 #325»); fuera Cera hidrogel y Depol; agua, aguarrás y thinner en litros con el mismo número de la hoja; Marmolina $ 197,15, matizante $ 18.144, Nonilfenol al 20 % $ 2.106; pigmento verde G-136M sin precio.
+  - Sin cargar (7): 4 sellagrietas con agua, Microgoma y 2 Color Vial. Detalle y dudas de lo cargado en `referencias/formulas-cliente/no-cargadas-para-el-dueno.xlsx` (fuera de Git; no se tocó el archivo de respuestas). Archivos usados en `referencias/formulas-cliente/carga/`.
+  - **Cerrada:** el dueño revisó 5 fórmulas y coinciden.
+  - Pedido agregado por el dueño, hecho el 30/12: tipo «Dólar Venta Banco Nación» a $ 1.655, 12 proveedores y 50 precios en dólares (48 materiales con proveedor principal; Marcos como alternativo en las emulsiones 224 y 235). Dowanol y Marmolina 120: precio en dólares en su ficha, sin proveedor. Sin vincular: Agua y pigmento verde G-136M (sin precio). Leído de la base: los 48 costos = USD × 1.655; proveedor y precio iguales a la planilla, salvo 2 decimales (mayor diferencia: Cal hidratada, +3,4 %). El costo queda cerca de 2 % arriba de la lista de costos, que usa dólar 1.620.
+  - El sitio publica 1.0.9.1 (22/12), no 1.4.0; su código trae «Se carga en» y el importador (mirado en los archivos, sin probar en pantalla).
+  - Sin probar: hoja en PDF y órdenes en «Colorear», operario, el sitio publicado.

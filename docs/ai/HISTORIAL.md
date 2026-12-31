@@ -2,6 +2,9 @@
 
 Resumen de lo terminado y de los archivos que se quitaron. El detalle está en Git.
 
+## Fórmulas del cliente (22 al 30/12/2026)
+Cinco sesiones: litros a kilos y controles de la hoja (019, 020), importador desde Excel y carga en «Colorear»: 109 fórmulas, 52 materiales, 12 proveedores y precios en dólares. Quedan 7 fórmulas por respuesta del dueño del negocio. Detalle en `planes/formulas-cliente.md`.
+
 ## Cómo recuperar algo viejo
 Todo lo borrado el 22/12/2026 está en el commit `c8878a8` (versión 1.0.9, subido a GitHub). Para ver un archivo sin cambiar nada:
 ```powershell

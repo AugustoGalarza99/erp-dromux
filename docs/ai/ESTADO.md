@@ -3,7 +3,7 @@
 Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que falta está en `HOJA_DE_RUTA.md`.
 
 ## Resumen
-- El sitio `erp.dromux.com` tiene la **1.0.9**. El rediseño completo (sesiones 0 a 12) está guardado en GitHub (`04c8bdd`), **sin publicar**. Próxima versión: **1.4.0**.
+- El sitio `erp.dromux.com` informa **1.0.9.1** (22/12; confirmar qué se subió). Los archivos locales dicen 1.0.9. El rediseño completo (sesiones 0 a 12) está guardado en GitHub (`04c8bdd`), **sin publicar**. Próxima versión: **1.4.0**.
 - La base real tiene aplicados los cambios 001 a 026 (sin 014 ni 015). Próximo libre: **027**.
 - El código local incluye las sesiones 1 a 10 de Ventas, **sin publicar** (la 9 y la 10, además, sin commit). La 1.0.9 publicada sigue andando para administradores; no crear usuarios Vendedor para usar en el sitio hasta publicar la 1.4.0.
 - Todavía **no apta para datos reales**: faltan respaldos y revisiones (`LANZAMIENTO.md`). El cliente no la usa hasta el visto bueno del dueño.
@@ -16,10 +16,11 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 1. **Dueño:** aprobar `planes/publicar-1.4.0.md` y responder sus 2 decisiones. El commit del rediseño ya lo hizo el dueño el 22/12; falta el del menú lateral.
 2. Sesión 1 de ese plan, con Sonnet: prueba de guardados en «Empresa de prueba».
 3. **Dueño:** responder las 6 decisiones de `planes/compras.md`. Es lo que sigue después de publicar.
-4. `planes/formulas-cliente.md`: sesiones 1 y 2 cerradas; la 3 (importar desde Excel) también; la 4 (revisión y ensayo) cerrada; sigue la 5 (carga en Colorear) con Sonnet, después de que revisen las 6 fórmulas de ensayo. En paralelo, el dueño del negocio responde `referencias/formulas-cliente/revision-para-el-dueno.xlsx` (fuera de Git); hace falta antes de la sesión 5.
+4. `planes/formulas-cliente.md`, cerrado. **Dueño:** pasarle al dueño del negocio `referencias/formulas-cliente/no-cargadas-para-el-dueno.xlsx`; con sus respuestas se cargan las 7 que faltan. El dólar de «Colorear» ($ 1.655) se actualiza a mano en Compras › Proveedores › Cotizaciones del dólar. «Colorear» es la empresa del cliente, con datos reales: no usarla para pruebas.
 5. Finanzas: se espera el Excel del cliente y faltan 5 decisiones del dueño. Las decisiones de Ventas están todas respondidas.
 
 ## Último trabajo
+- **30/12, fórmulas del cliente, sesión 5 cerrada.** En «Colorear»: 109 fórmulas iguales a la planilla (5 revisadas por el dueño), 52 materiales, stock 0, 2 controles, 12 proveedores, 50 precios en dólares y dólar Banco Nación a $ 1.655. 7 fórmulas sin cargar. Sin cambios en la base ni en la aplicación.
 - **30/12, Ventas sesión 10 cerrada.** Conexión con ARCA en modo de prueba construida: cambio 026, función `facturar-arca` y comandos `arca:*`. Probada con ARCA simulado (`arca.mjs` y `base:probar` completo, sin fallas). El ARCA de prueba autorizó factura y notas C, también con cortes. 026 aplicado y verificado (9 huellas iguales). Función publicada en Supabase: responde y rechaza sin sesión; falta enviar un comprobante desde ahí.
 - **30/12, Ventas sesión 9 cerrada.** Cambio 025 aplicado y verificado (9 huellas iguales): comprobantes, notas, puntos de venta y marca calculada; selector de marca en Nueva venta. Normas de ARCA verificadas. `facturacion.mjs` 245/245 y `base:probar` completo.
 - **29/12, Ventas sesión 8 cerrada.** Pantalla Ventas › Cobranzas (reemplaza Cobros a clientes): vencido primero, recibo con varios medios y PDF, resumen de cuenta, anular, saldo a favor y devolución. Probada en copia local (221 deudores) y en «Empresa de prueba» (recibos 7 y 8, anulados; saldos iguales). Sin cambios en la base.
@@ -56,6 +57,7 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 - Rama `main`, último commit `706fe07` (Ventas, sesión 8), igual que GitHub.
 
 ## Usuarios y datos de prueba
+- «Colorear» es la empresa del cliente: datos reales, **no usarla para pruebas** ni crear órdenes de ensayo.
 - `demo@dromuxerp.com` (administrador) y `operario@dromuxerp.com`, en «Empresa de prueba». Dos sesiones a la vez: `localhost` y `127.0.0.1`. Las inicia el dueño; nunca pedir contraseñas.
 - «Empresa de prueba B» es la demostración, con la cuenta personal del dueño: **no modificar sus datos**. Guía en `docs/cliente/demo/`.
 - En «Empresa de prueba»: ventas 1 a 7, rol «Vendedor de prueba» sin personas, órdenes 7 a 21, orden de compra Nº 3 recibida en parte, rol «Compras de prueba» sin personas y materiales `VOL-001` a `VOL-220` (generan muchos avisos), y 16 fichas `ENS-*` con 12 fórmulas del ensayo de importación, y 40 fichas `EF-*` con 6 fórmulas reales, stock de prueba y las órdenes 24 y 25 terminadas.

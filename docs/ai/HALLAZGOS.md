@@ -33,6 +33,8 @@ Problemas conocidos de la base nueva y la aplicación. P0: fuga entre empresas, 
 | H-P01 | P2 | Producción | `create_production_plan`: el costo previsto del plan multiplica el costo por unidad de salida por la cantidad a cargar, sin el factor. Con factor 1,24 da 19 % de menos. No afecta órdenes, stock ni costo real | Fórmulas del cliente, sesión 4 |
 | H-P02 | P2 | Producción | `post_production_run` y `complete_production_plan` ingresan la cantidad cargada sin aplicar el factor. Ninguna pantalla las usa, pero se pueden llamar con sesión: corregir o cerrar | Fórmulas del cliente, sesión 4 |
 | H-P03 | P3 | Producción | El menú de la orden «Envasado y controles» edita los campos de observación, no los «Controles de la hoja» de Ajustes (se anotan a mano): el nombre confunde | Fórmulas del cliente, sesión 4 |
+| H-S02 | P3 | Stock | Un material con stock 0 y mínimo 0 cuenta como «por acabarse»: recién cargada, «Colorear» avisa 161, productos incluidos (visto el 30/12) | Suelto |
+| H-C01 | P3 | Compras | La pantalla antepone «dólar» al nombre del tipo de dólar: con «Dólar Venta Banco Nación» se lee «dólar Dólar Venta Banco Nación» | Suelto |
 | H-S01 | P3 | Stock | `ItemEditor.jsx:258`: la limpieza del texto «Fila N» no funciona (expresión mal escrita) | Suelto |
 | H-010 | P2 | Permisos | Precios y márgenes de Ventas miran el rol administrador, no un permiso; tampoco consultan si el módulo está contratado. **Resuelto: 021 aplicado el 29/12.** Superar el tope de descuento y reabrir presupuestos siguen solo para el administrador | Ventas |
 | H-012 | P2 | Accesos | Si se habilitan invitaciones, exigir administrador y registrar el alta. En la base nueva no existen | Alta comercial |

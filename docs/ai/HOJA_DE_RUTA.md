@@ -16,7 +16,7 @@ El dueño estima que el sistema va por un 30 %. No es una medición: las funcion
 | 5 | Orden interno | Nombres en español, importar desde Excel, eliminar o archivar | Opus | Sin plan |
 | 6 | Lanzamiento con datos reales | Cumplir `LANZAMIENTO.md` | Opus | Sin plan |
 | 7 | Alta comercial | Página web, alta de empresas y empleados, suscripciones | Opus | Sin plan; después del lanzamiento |
-| A definir | [Fórmulas del cliente](planes/formulas-cliente.md) | 112 fórmulas cargadas, litros a kilos y PDF con controles | Sonnet | En curso: 4 de 5 |
+| A definir | [Fórmulas del cliente](planes/formulas-cliente.md) | 109 fórmulas cargadas (7 esperan respuesta), litros a kilos y PDF con controles | Sonnet | 5 de 5; faltan 7 fórmulas, esperan respuesta |
 | — | [Borrar una empresa](planes/baja-de-empresa.md) | Baja completa con todo lo suyo | Opus | En pausa |
 
 El orden 1 a 3 es el acordado. Entre 4 y 5 se recomendó hacer primero Ventas; lo decide el dueño. Recomendado el 23/12: Ventas antes que Finanzas; las sesiones 1, 2 y 5 de Compras antes de la 7 de Finanzas; y Protecciones antes de la primera factura real.
