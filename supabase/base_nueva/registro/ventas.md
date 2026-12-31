@@ -11,8 +11,8 @@ Ventas directas y entregas de pedidos (una por cada entrega).
 | id | uuid | sí | gen_random_uuid() | clave | ver |
 | empresa_id | uuid | sí |  |  | ver |
 | numero | bigint | sí |  |  | ver |
-| solicitud_id | uuid | sí |  |  | ver |
-| solicitud_datos | jsonb | sí |  |  | ver |
+| solicitud_id | uuid | sí |  |  | — |
+| solicitud_datos | jsonb | sí |  |  | — |
 | cliente_id | uuid | sí |  | → ventas_clientes | ver |
 | cliente_nombre | text | sí |  |  | ver |
 | cliente_identificacion_fiscal | text | sí |  |  | ver |
@@ -28,9 +28,12 @@ Ventas directas y entregas de pedidos (una por cada entrega).
 | total_a_cobrar | numeric(18,2) | no | (total + total_impuesto) |  | ver |
 | marca | text | no |  |  | ver |
 | clase | text | sí | 'mercaderia'::text |  | ver |
+| mostrador | boolean | sí | false |  | ver |
+| cliente_documento_tipo | text | no |  |  | ver |
 
 Reglas:
 - `CHECK ((clase = ANY (ARRAY['mercaderia'::text, 'cargo'::text])))`
+- `CHECK ((cliente_documento_tipo = ANY (ARRAY['cuit'::text, 'cuil'::text, 'dni'::text])))`
 - `UNIQUE (empresa_id, id)`
 - `UNIQUE (empresa_id, numero)`
 - `UNIQUE (empresa_id, solicitud_id)`
@@ -43,7 +46,7 @@ Reglas:
 
 Seguridad por filas: ventas_read (SELECT).
 
-Automatismos: sales_immutable → reject_stock_history_mutation, ventas_exigir_condicion → facturacion_exigir_condicion.
+Automatismos: sales_immutable → reject_stock_history_mutation, ventas_anotar_comision → ventas_anotar_comision, ventas_exigir_condicion → facturacion_exigir_condicion.
 
 ## ventas_ajustes
 
@@ -154,6 +157,7 @@ Clientes, con su lista de precios.
 | direcciones | jsonb | sí | '[]'::jsonb |  | ver |
 | actualizado_en | timestamp with time zone | no |  |  | ver |
 | actualizado_por | uuid | no |  |  | ver |
+| mostrador | boolean | sí | false |  | — |
 
 Reglas:
 - `CHECK (((anticipo_porcentaje >= (0)::numeric) AND (anticipo_porcentaje <= (100)::numeric)))`
@@ -173,7 +177,7 @@ Reglas:
 
 Seguridad por filas: ventas_clientes_insert (INSERT), ventas_clientes_read (SELECT), ventas_clientes_update (UPDATE).
 
-Automatismos: ventas_clientes_documento → ventas_cliente_documento.
+Automatismos: ventas_clientes_documento → ventas_cliente_documento, ventas_clientes_mostrador → ventas_mostrador_protegido.
 
 ## ventas_clientes_listas
 
@@ -281,6 +285,154 @@ Seguridad por filas: ventas_cobros_reversiones_read (SELECT).
 
 Automatismos: sale_payment_reversals_immutable → reject_stock_history_mutation.
 
+## ventas_comisiones
+
+De quién es cada venta con comisión y si se gana al cobrar o al vender.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| empresa_id | uuid | sí |  | clave | — |
+| venta_id | uuid | sí |  | clave → ventas | — |
+| vendedor_id | uuid | no |  | → users | — |
+| momento | text | sí |  |  | — |
+| correcciones | jsonb | sí | '[]'::jsonb |  | — |
+| creado_en | timestamp with time zone | sí | clock_timestamp() |  | — |
+
+Reglas:
+- `CHECK ((jsonb_typeof(correcciones) = 'array'::text))`
+- `CHECK ((momento = ANY (ARRAY['cobrado'::text, 'vendido'::text])))`
+
+## ventas_comisiones_liquidaciones
+
+Liquidaciones de comisiones: a quién, hasta qué día y cuánto. Se anulan, no se borran.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| id | uuid | sí | gen_random_uuid() | clave | — |
+| empresa_id | uuid | sí |  | → empresas | — |
+| numero | bigint | sí |  |  | — |
+| solicitud_id | uuid | sí |  |  | — |
+| persona_id | uuid | sí |  | → users | — |
+| persona_nombre | text | sí |  |  | — |
+| desde | date | no |  |  | — |
+| hasta | date | sí |  |  | — |
+| pagar_desde | date | no |  |  | — |
+| importe | numeric(18,2) | sí |  |  | — |
+| autor_id | uuid | sí |  | → users | — |
+| autor_nombre | text | sí | ''::text |  | — |
+| creado_en | timestamp with time zone | sí | clock_timestamp() |  | — |
+| anulada_en | timestamp with time zone | no |  |  | — |
+| anulada_por | uuid | no |  | → users | — |
+| anulada_por_nombre | text | no |  |  | — |
+| motivo_anulacion | text | no |  |  | — |
+
+Reglas:
+- `CHECK (((num_nonnulls(anulada_en, anulada_por, motivo_anulacion) = ANY (ARRAY[0, 3])) AND ((length(btrim(motivo_anulacion)) >= 5) AND (length(btrim(motivo_anulacion)) <= 300))))`
+- `UNIQUE (empresa_id, id)`
+- `CHECK ((importe > (0)::numeric))`
+- `UNIQUE (empresa_id, numero)`
+- `UNIQUE (empresa_id, solicitud_id, persona_id)`
+
+Automatismos: ventas_comisiones_liquidaciones_protegido → ventas_comision_protegida.
+
+## ventas_comisiones_liquidaciones_lineas
+
+Detalle por venta de cada liquidación. Un importe negativo descuenta algo pagado de más.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| empresa_id | uuid | sí |  | clave | — |
+| liquidacion_id | uuid | sí |  | clave → ventas_comisiones_liquidaciones | — |
+| venta_id | uuid | sí |  | clave → ventas | — |
+| papel | text | sí |  | clave | — |
+| venta_neto | numeric(18,2) | sí |  |  | — |
+| base | numeric(18,2) | sí |  |  | — |
+| porcentaje | numeric(5,2) | no |  |  | — |
+| importe | numeric(18,2) | sí |  |  | — |
+
+Reglas:
+- `CHECK ((importe <> (0)::numeric))`
+- `CHECK ((papel = ANY (ARRAY['vendedor'::text, 'gerente'::text, 'participacion'::text])))`
+
+Automatismos: ventas_comisiones_liquidaciones_lineas_protegido → ventas_comision_protegida.
+
+## ventas_comisiones_pagos
+
+Pagos de liquidaciones, con su salida de caja si hay Finanzas.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| id | uuid | sí | gen_random_uuid() | clave | — |
+| empresa_id | uuid | sí |  |  | — |
+| liquidacion_id | uuid | sí |  | → ventas_comisiones_liquidaciones | — |
+| solicitud_id | uuid | sí |  |  | — |
+| fecha | date | sí |  |  | — |
+| medio_pago | text | sí |  |  | — |
+| importe | numeric(18,2) | sí |  |  | — |
+| nota | text | sí | ''::text |  | — |
+| cuenta_id | uuid | no |  | → finanzas_cuentas | — |
+| movimiento_finanzas_id | uuid | no |  | → finanzas_movimientos | — |
+| autor_id | uuid | sí |  | → users | — |
+| autor_nombre | text | sí | ''::text |  | — |
+| creado_en | timestamp with time zone | sí | clock_timestamp() |  | — |
+| anulado_en | timestamp with time zone | no |  |  | — |
+| anulado_por | uuid | no |  | → users | — |
+| anulado_por_nombre | text | no |  |  | — |
+| motivo_anulacion | text | no |  |  | — |
+| movimiento_anulacion_id | uuid | no |  | → finanzas_movimientos | — |
+
+Reglas:
+- `CHECK (((num_nonnulls(anulado_en, anulado_por, motivo_anulacion) = ANY (ARRAY[0, 3])) AND ((length(btrim(motivo_anulacion)) >= 5) AND (length(btrim(motivo_anulacion)) <= 300)) AND ((movimiento_anulacion_id IS NULL) OR (anulado_en IS NOT NULL))))`
+- `CHECK (((cuenta_id IS NULL) = (movimiento_finanzas_id IS NULL)))`
+- `CHECK ((importe > (0)::numeric))`
+- `CHECK ((medio_pago = ANY (ARRAY['efectivo'::text, 'transferencia'::text, 'otro'::text])))`
+- `CHECK ((length(nota) <= 300))`
+- `UNIQUE (empresa_id, solicitud_id)`
+
+Automatismos: ventas_comisiones_pagos_protegido → ventas_comision_protegida.
+
+## ventas_comisiones_partes
+
+Quién cobra por cada venta y con qué porcentaje, según la lista usada.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| id | uuid | sí | gen_random_uuid() | clave | — |
+| empresa_id | uuid | sí |  |  | — |
+| venta_id | uuid | sí |  | → ventas_comisiones | — |
+| persona_id | uuid | sí |  | → users | — |
+| papel | text | sí |  |  | — |
+| lista_precio_id | uuid | no |  | → ventas_listas_precios | — |
+| porcentaje | numeric(5,2) | sí |  |  | — |
+
+Reglas:
+- `CHECK ((papel = ANY (ARRAY['vendedor'::text, 'gerente'::text, 'participacion'::text])))`
+- `CHECK (((porcentaje > (0)::numeric) AND (porcentaje <= (100)::numeric)))`
+- `UNIQUE NULLS NOT DISTINCT (empresa_id, venta_id, persona_id, papel, lista_precio_id)`
+
+## ventas_comisiones_porcentajes
+
+Porcentajes por persona, por lista y general, con la fecha desde la que rigen. Solo se agregan.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| id | uuid | sí | gen_random_uuid() | clave | — |
+| empresa_id | uuid | sí |  | → empresas | — |
+| papel | text | sí |  |  | — |
+| persona_id | uuid | no |  | → users | — |
+| lista_precio_id | uuid | no |  | → ventas_listas_precios | — |
+| porcentaje | numeric(5,2) | no |  |  | — |
+| vigente_desde | date | sí |  |  | — |
+| orden | bigint | sí | automático |  | — |
+| autor_id | uuid | sí |  | → users | — |
+| creado_en | timestamp with time zone | sí | clock_timestamp() |  | — |
+
+Reglas:
+- `CHECK (((papel = ANY (ARRAY['vendedor'::text, 'gerente'::text])) AND ((papel = 'vendedor'::text) OR (persona_id IS NOT NULL))))`
+- `CHECK (((porcentaje >= (0)::numeric) AND (porcentaje <= (100)::numeric)))`
+
+Automatismos: ventas_comisiones_porcentajes_protegido → ventas_comision_protegida.
+
 ## ventas_items_config
 
 Impuesto y contenido de venta por producto.
@@ -311,7 +463,7 @@ Productos de cada venta o entrega, con su depósito y lote.
 | empresa_id | uuid | sí |  | clave | ver |
 | venta_id | uuid | sí |  | clave → ventas | ver |
 | linea | smallint | sí |  | clave | ver |
-| item_id | uuid | sí |  | → stock_items | ver |
+| item_id | uuid | no |  | → stock_items | ver |
 | item_codigo | text | sí |  |  | ver |
 | item_nombre | text | sí |  |  | ver |
 | unidad_simbolo | text | sí |  |  | ver |
@@ -328,6 +480,7 @@ Productos de cada venta o entrega, con su depósito y lote.
 | descuento_porcentaje | numeric(5,2) | sí | 0 |  | ver |
 | descuento_motivo | text | no |  |  | ver |
 | impuesto_porcentaje | numeric(5,2) | no |  |  | ver |
+| pedido_linea | smallint | no |  |  | — |
 
 Reglas:
 - `CHECK ((cantidad > (0)::numeric))`
@@ -337,6 +490,7 @@ Reglas:
 - `CHECK (((linea >= 1) AND (linea <= 500)))`
 - `CHECK ((precio_unitario >= (0)::numeric))`
 - `CHECK (((precio_unitario_lista IS NULL) OR (precio_unitario_lista >= (0)::numeric)))`
+- `CHECK (((item_id IS NOT NULL) OR ((item_codigo = ''::text) AND (deposito_id IS NULL) AND (lote_codigo IS NULL) AND (operacion_stock_id IS NULL) AND (costo_unitario_estimado IS NULL) AND (lista_precio_id IS NULL))))`
 - `CHECK ((total_linea >= (0)::numeric))`
 
 Seguridad por filas: ventas_lineas_read (SELECT).
@@ -546,7 +700,7 @@ Productos de cada pedido, con el precio guardado y lo apartado.
 | empresa_id | uuid | sí |  | clave | ver |
 | pedido_id | uuid | sí |  | clave → ventas_pedidos | ver |
 | linea | smallint | sí |  | clave | ver |
-| item_id | uuid | sí |  | → stock_items | ver |
+| item_id | uuid | no |  | → stock_items | ver |
 | item_codigo | text | sí |  |  | ver |
 | item_nombre | text | sí |  |  | ver |
 | unidad_simbolo | text | sí |  |  | ver |
@@ -575,6 +729,7 @@ Reglas:
 - `CHECK ((length(descuento_motivo) <= 200))`
 - `CHECK (((precio_unitario > (0)::numeric) AND (precio_unitario_lista > (0)::numeric) AND (total_linea >= (0)::numeric)))`
 - `CHECK (((cantidad_reservada >= (0)::numeric) AND (cantidad_reservada <= cantidad_pendiente) AND (cantidad_pendiente <= cantidad)))`
+- `CHECK (((item_id IS NOT NULL) OR ((item_codigo = ''::text) AND (lista_precio_id IS NULL) AND (cantidad_reservada = (0)::numeric))))`
 
 Seguridad por filas: ventas_pedidos_lineas_read (SELECT).
 
@@ -617,10 +772,15 @@ Impuesto, márgenes y descuentos por defecto.
 | anticipo_habitual_porcentaje | numeric(5,2) | sí | 0 |  | — |
 | marca_requiere_autorizacion | boolean | sí | false |  | — |
 | iva_sin_marca | boolean | sí | false |  | — |
+| comisiones_activas | boolean | sí | false |  | — |
+| comisiones_momento | text | sí | 'cobrado'::text |  | — |
+| comisiones_en_presupuesto | boolean | sí | true |  | — |
+| comisiones_dia_pago | integer | no |  |  | — |
 
 Reglas:
 - `CHECK (((anticipo_habitual_porcentaje >= (0)::numeric) AND (anticipo_habitual_porcentaje <= (100)::numeric)))`
 - `CHECK (((comision_porcentaje >= (0)::numeric) AND (comision_porcentaje <= (100)::numeric)))`
+- `CHECK (((comisiones_momento = ANY (ARRAY['cobrado'::text, 'vendido'::text])) AND ((comisiones_dia_pago >= 1) AND (comisiones_dia_pago <= 28))))`
 - `CHECK (((descuento_maximo_porcentaje >= (0)::numeric) AND (descuento_maximo_porcentaje < (100)::numeric)))`
 - `CHECK (((estructura_porcentaje >= (0)::numeric) AND (estructura_porcentaje <= (100)::numeric)))`
 - `CHECK (((impuesto_porcentaje_predeterminado >= (0)::numeric) AND (impuesto_porcentaje_predeterminado <= (100)::numeric)))`
@@ -707,7 +867,7 @@ Productos de cada presupuesto.
 | empresa_id | uuid | sí |  | clave | ver |
 | presupuesto_id | uuid | sí |  | clave → ventas_presupuestos | ver |
 | linea | smallint | sí |  | clave | ver |
-| item_id | uuid | sí |  | → stock_items | ver |
+| item_id | uuid | no |  | → stock_items | ver |
 | item_codigo | text | sí |  |  | ver |
 | item_nombre | text | sí |  |  | ver |
 | unidad_simbolo | text | sí |  |  | ver |
@@ -729,6 +889,7 @@ Reglas:
 - `CHECK (((linea >= 1) AND (linea <= 200)))`
 - `CHECK ((precio_unitario >= (0)::numeric))`
 - `CHECK ((precio_unitario_lista >= (0)::numeric))`
+- `CHECK (((item_id IS NOT NULL) OR ((item_codigo = ''::text) AND (lista_precio_id IS NULL))))`
 - `CHECK ((total_linea >= (0)::numeric))`
 
 Seguridad por filas: ventas_presupuestos_lineas_read (SELECT).
@@ -804,3 +965,34 @@ Reglas:
 Seguridad por filas: ventas_reintegros_read (SELECT).
 
 Automatismos: sale_refunds_immutable → reject_stock_history_mutation.
+
+## ventas_vendedores
+
+Personas que cobran comisión: si venden, si son gerentes y sobre qué.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| empresa_id | uuid | sí |  | clave → empresas | — |
+| usuario_id | uuid | sí |  | clave → users | — |
+| vende | boolean | sí | false |  | — |
+| gerente | boolean | sí | false |  | — |
+| alcance | text | sí | 'equipo'::text |  | — |
+| incluye_propias | boolean | sí | false |  | — |
+| actualizado_en | timestamp with time zone | sí | clock_timestamp() |  | — |
+| actualizado_por | uuid | sí |  |  | — |
+
+Reglas:
+- `CHECK ((alcance = ANY (ARRAY['equipo'::text, 'empresa'::text])))`
+
+## ventas_vendedores_equipos
+
+Qué vendedores tiene a cargo cada gerente.
+
+| Columna | Tipo | Obligatoria | Por defecto | Relación | La aplicación puede |
+|---|---|---|---|---|---|
+| empresa_id | uuid | sí |  | clave | — |
+| gerente_id | uuid | sí |  | clave → ventas_vendedores | — |
+| vendedor_id | uuid | sí |  | clave → users | — |
+
+Reglas:
+- `CHECK ((gerente_id <> vendedor_id))`

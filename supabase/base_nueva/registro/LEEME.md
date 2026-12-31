@@ -2,7 +2,7 @@
 
 _Generado por `documentar.mjs`; no editar a mano._
 
-96 tablas, 331 funciones, 90 reglas de acceso por fila, 74 automatismos.
+104 tablas, 365 funciones, 90 reglas de acceso por fila, 80 automatismos.
 
 Detalle por módulo en cada archivo; funciones en [funciones.md](funciones.md); historial en [BITACORA.md](BITACORA.md).
 Solo describe la estructura: los datos de las empresas no se guardan en el proyecto.
@@ -72,6 +72,12 @@ Solo describe la estructura: los datos de las empresas no se guardan en el proye
 | [ventas_cobros](ventas.md) | Cada medio de pago de un recibo. |
 | [ventas_cobros_antiduplicado](ventas.md) | Evita registrar dos veces una venta con cobro. |
 | [ventas_cobros_reversiones](ventas.md) | Cobros anulados. |
+| [ventas_comisiones](ventas.md) | De quién es cada venta con comisión y si se gana al cobrar o al vender. |
+| [ventas_comisiones_liquidaciones](ventas.md) | Liquidaciones de comisiones: a quién, hasta qué día y cuánto. Se anulan, no se borran. |
+| [ventas_comisiones_liquidaciones_lineas](ventas.md) | Detalle por venta de cada liquidación. Un importe negativo descuenta algo pagado de más. |
+| [ventas_comisiones_pagos](ventas.md) | Pagos de liquidaciones, con su salida de caja si hay Finanzas. |
+| [ventas_comisiones_partes](ventas.md) | Quién cobra por cada venta y con qué porcentaje, según la lista usada. |
+| [ventas_comisiones_porcentajes](ventas.md) | Porcentajes por persona, por lista y general, con la fecha desde la que rigen. Solo se agregan. |
 | [ventas_items_config](ventas.md) | Impuesto y contenido de venta por producto. |
 | [ventas_lineas](ventas.md) | Productos de cada venta o entrega, con su depósito y lote. |
 | [ventas_listas_items](ventas.md) | Precio de cada producto en cada lista. |
@@ -89,6 +95,8 @@ Solo describe la estructura: los datos de las empresas no se guardan en el proye
 | [ventas_presupuestos_lineas](ventas.md) | Productos de cada presupuesto. |
 | [ventas_recibos](ventas.md) | Recibos: lo que pagó un cliente de una vez, con uno o varios medios. |
 | [ventas_reintegros](ventas.md) | Dinero devuelto a clientes. |
+| [ventas_vendedores](ventas.md) | Personas que cobran comisión: si venden, si son gerentes y sobre qué. |
+| [ventas_vendedores_equipos](ventas.md) | Qué vendedores tiene a cargo cada gerente. |
 | [facturacion_comprobantes](facturacion.md) | Facturas y notas de crédito o débito. No se modifican ni se borran: solo avanzan de estado. |
 | [facturacion_comprobantes_lineas](facturacion.md) | Productos o conceptos de cada comprobante. |
 | [facturacion_config](facturacion.md) | Datos fiscales de cada empresa: condición de IVA, cuándo factura y si está en prueba o en real. |

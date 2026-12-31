@@ -48,6 +48,12 @@ export const listsForCustomer = (companyId, customerId) =>
 export const saveSalesOptions = (companyId, opciones) =>
   rpc('ventas_guardar_opciones', { p_empresa: companyId, p_opciones: opciones });
 
+/* Un renglón guardado de un producto sin cargar, como se vuelve a enviar. */
+export const sueltoDe = (l) => ({
+  descripcion: l.item_nombre, unidad: l.unidad_simbolo || 'un', precio: Number(l.precio_unitario),
+  impuesto_porcentaje: Number(l.impuesto_porcentaje ?? 21),
+});
+
 /* Una cotización con sus productos por identificador, para pasarla a pedido o copiarla. */
 export async function getQuoteSource(companyId, quoteId) {
   const [cabecera, lineas, pedidos] = await Promise.all([
@@ -55,7 +61,7 @@ export async function getQuoteSource(companyId, quoteId) {
       .select('id, numero, cliente_id, estado, vigente_hasta')
       .eq('empresa_id', companyId).eq('id', quoteId).maybeSingle(),
     supabase.from('ventas_presupuestos_lineas')
-      .select('linea, item_id, item_nombre, cantidad, descuento_porcentaje, descuento_motivo, precio_unitario, precio_unitario_lista')
+      .select('linea, item_id, item_nombre, unidad_simbolo, impuesto_porcentaje, cantidad, descuento_porcentaje, descuento_motivo, precio_unitario, precio_unitario_lista')
       .eq('empresa_id', companyId).eq('presupuesto_id', quoteId).order('linea').limit(200),
     supabase.from('ventas_pedidos')
       .select('id, numero, estado')

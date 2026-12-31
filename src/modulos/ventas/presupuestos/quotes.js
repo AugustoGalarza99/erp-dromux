@@ -32,7 +32,7 @@ export async function createQuote(companyId, q, requestId) {
       p_show_tax: q.showTax,
       // Solo se envía cuando se usa: el servidor anterior a la migración 042 no conoce este parámetro.
       ...(q.taxIncluded ? { p_tax_included: true } : {}),
-      p_lines: q.lines.map((line) => ({
+      p_lines: q.lines.map((line) => (line.suelto ? { quantity: line.quantity, suelto: line.suelto } : {
         item_id: line.itemId,
         quantity: line.quantity,
         ...(Number(line.discount) > 0

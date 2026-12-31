@@ -54,6 +54,7 @@ Escritos como habla el cliente: sustantivo corto en la pestaña, frase con verbo
 | Registrar venta | Ventas › Ventas | Registrá una venta y consultá las anteriores. |
 | Clientes | Ventas › Clientes | Los datos de cada cliente. |
 | Listas de precios | Ventas › Precios | Cuánto cobrás cada producto en cada lista. |
+| Comisiones | Ventas › Vendedores | Cuánta comisión le toca a cada uno y qué falta pagar. |
 | Resumen de compras | Compras › Resumen | Qué esperás recibir y qué hay que responder. |
 | Pedidos internos | Compras › Pedidos del equipo | Lo que tu gente pide que se compre. |
 | Órdenes de compra | Compras › Órdenes de compra | Lo que le pediste a cada proveedor y lo que ya llegó. |

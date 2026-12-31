@@ -60,7 +60,9 @@ export default function NuevoRecibo({ cuenta, ventaId, pedidoId, cuentas, onCerr
     return texto && !(centavos(texto) <= aCentavos(v.pendiente));
   });
   const sobra = total - aplicado;
-  const listo = total > 0 && medios.every((m) => medioCompleto(m, eligeCuenta)) && !conError.length && sobra >= 0
+  // Sin ficha no hay a quién dejarle saldo a favor.
+  const sinFicha = Boolean(cuenta.cliente.mostrador);
+  const listo = !(sinFicha && sobra !== 0) && total > 0 && medios.every((m) => medioCompleto(m, eligeCuenta)) && !conError.length && sobra >= 0
     && elegidas.length <= 200 && (sobra === 0 || confirmado) && !(pedido && sobra <= 0);
 
   // La venta desde la que se llegó va primera, para que no quede escondida en una lista larga.
@@ -99,7 +101,7 @@ export default function NuevoRecibo({ cuenta, ventaId, pedidoId, cuentas, onCerr
       ancho
       ocupado={busy}
       titulo="Registrar cobro"
-      descripcion={cuenta.cliente.nombre}
+      descripcion={sinFicha ? `${cuenta.pendientes[0]?.cliente_nombre ?? cuenta.cliente.nombre} · venta de mostrador` : cuenta.cliente.nombre}
       onCerrar={onCerrar}
       pie={(
         <>
@@ -164,7 +166,8 @@ export default function NuevoRecibo({ cuenta, ventaId, pedidoId, cuentas, onCerr
         </dl>
         {sobra < 0 && <p role="alert" className="vta-aviso">Estás repartiendo más de lo que cobrás.</p>}
         {elegidas.length > 200 && <p role="alert" className="vta-aviso">Un recibo cubre hasta 200 ventas.</p>}
-        {sobra > 0 && (
+        {sinFicha && sobra > 0 && <p role="alert" className="vta-aviso">Cobrás más de lo que falta de esta venta.</p>}
+        {sobra > 0 && !sinFicha && (
           <div className="vta-confirmar">
             {(cuenta.pedidos ?? []).length > 0 && (
               <Campo etiqueta="¿Es la seña de un pedido?" como="select" value={pedido}

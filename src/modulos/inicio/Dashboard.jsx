@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { Lock, Plus, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../compartido/contextos/AuthContext';
 import { friendlyError } from '../../compartido/utilidades/notifications';
-import { dinero } from '../../compartido/utilidades/formato';
+import { dinero, fecha, hoy } from '../../compartido/utilidades/formato';
+import { diasHasta, URGENTE_DIAS } from '../facturacion/compartido/estados';
+import { paginaPorFacturar } from '../facturacion/compartido/facturacion';
 import AvisoError from '../../compartido/componentes/AvisoError';
 import Boton from '../../compartido/componentes/Boton';
 import Datos from '../../compartido/componentes/Datos';
@@ -20,6 +22,7 @@ import {
   atrasadas,
   faltantes,
   ordenar,
+  facturarAntesDeFinDeMes,
   pedidosDelEquipo,
   porRecibir,
 } from '../../compartido/pendientes/pendientes';
@@ -64,8 +67,21 @@ export default function Dashboard() {
     staleTime: 60_000,
   });
 
+  const veFacturacion = can('facturacion', 'ver') && can('facturacion', 'crear');
+  const porFacturar = useQuery({
+    queryKey: ['por-facturar', user?.id, activeCompanyId, 'inicio'],
+    queryFn: () => paginaPorFacturar(activeCompanyId),
+    enabled: Boolean(activeCompanyId) && veFacturacion,
+    staleTime: 60_000, retry: false,
+  });
+  // Vienen ordenadas por fecha límite: las urgentes están al principio.
+  const urgentes = (porFacturar.data?.filas ?? [])
+    .filter((f) => f.limite && diasHasta(f.limite, hoy()) <= URGENTE_DIAS);
+
   const datos = tablero.data ?? {};
   const lista = ordenar([
+    veFacturacion && facturarAntesDeFinDeMes(urgentes.length, fecha(urgentes.at(-1)?.limite),
+      urgentes.length === porFacturar.data?.filas.length && porFacturar.data?.total > urgentes.length),
     atrasadas(Number(produccion.data?.overdue ?? 0)),
     faltantes(pronostico.data),
     pedidosDelEquipo(pedidos.cuantos, pedidos.urgentes),

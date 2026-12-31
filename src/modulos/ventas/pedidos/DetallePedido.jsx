@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { Ban, Banknote, Copy, FileDown, PackageX, ShoppingCart, Truck } from 'lucide-react';
+import { Ban, Banknote, Copy, FileDown, PackageX, ReceiptText, ShoppingCart, Truck } from 'lucide-react';
 import AvisoError from '../../../compartido/componentes/AvisoError';
 import Boton from '../../../compartido/componentes/Boton';
 import Datos from '../../../compartido/componentes/Datos';
@@ -16,6 +16,7 @@ import { cantidad, dinero, fecha, fechaHora } from '../../../compartido/utilidad
 import { friendlyError, notifyError } from '../../../compartido/utilidades/notifications';
 import { contar } from '../../../compartido/utilidades/plural';
 import { getCustomerSituation } from '../clientes/clientes';
+import { InsigniaMarca, useMarcas } from '../../facturacion/compartido/marcas';
 import EntregasHechas from '../entregas/EntregasHechas';
 import { ventaDeEntrega } from '../entregas/entregaDocumento';
 import AjustarVenta from '../registrar-venta/AjustarVenta';
@@ -51,6 +52,7 @@ export default function DetallePedido({ pedidoId, opciones, onCambio }) {
     retry: false,
   });
   const pedido = detalle.data;
+  const marca = useMarcas({ pedidos: [pedidoId] })[pedidoId];
   const espera = pedido?.estado === 'por_autorizar';
   const superaLimite = Boolean(pedido?.motivos_autorizacion.some((m) => m.tipo === 'limite'));
   const cliente = useQuery({
@@ -132,12 +134,15 @@ export default function DetallePedido({ pedidoId, opciones, onCambio }) {
           <p>{pedido.cliente_nombre}</p>
         </div>
         <div className="dx-grupo">
-          {opciones?.usa_marca && pedido.marca && <Insignia>{MARCAS[pedido.marca]}</Insignia>}
+          {marca ? <InsigniaMarca marca={marca} />
+            : opciones?.usa_marca && pedido.marca && <Insignia>{MARCAS[pedido.marca]}</Insignia>}
           <Insignia estado={estado.insignia}>{estado.nombre}</Insignia>
           <MasAcciones grupos={[
             [
               can('ventas_cobranzas', 'ver') && { nombre: 'Cobrar seña o ver la cuenta', icono: <Banknote size={16} />,
                 a: `/sales/cobranzas?cliente=${pedido.cliente_id}&pedido=${pedido.id}${espera || confirmado ? '&cobrar=1' : ''}` },
+              marca && marca.situacion !== 'facturado' && !espera && can('facturacion', 'crear')
+                && { nombre: 'Facturar', icono: <ReceiptText size={16} />, a: `/facturacion?pedido=${pedido.id}` },
               can('ventas_pedidos', 'crear') && { nombre: 'Duplicar como cotización', icono: <Copy size={16} />,
                 onClick: () => navigate(`/sales/pedidos?vista=cotizaciones&new=1&copiar=pedido:${pedido.id}`) },
               conCotizacion && { nombre: 'PDF de la cotización', icono: <FileDown size={16} />, onClick: pdf },

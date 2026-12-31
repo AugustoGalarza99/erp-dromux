@@ -14,6 +14,7 @@ import { getTreasuryBalances } from '../../finanzas/tesoreria/treasury';
 import { listProductionBalances, listProductionWarehouses } from '../../produccion/compartido/production';
 import { getSalesOptions } from '../clientes/clientes';
 import { isMissingFunction } from '../compartido/pricing';
+import { refrescarVentas } from '../compartido/refrescarVentas';
 import { getDiscountPolicy, getSalePrices, listCustomers, listSaleProducts, postSale } from '../compartido/sales';
 import { MARCAS } from '../pedidos/estadoPedido';
 import { discountOf, finalPrice, lineTotal, newLine, taxTotal, toCents } from './calculoVenta';
@@ -193,22 +194,7 @@ export default function NuevaVenta({ abierto, onCerrar, onRegistrada }) {
       setNote(NOTA);
       setMarca('con_factura');
       setPaso(0);
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['sales-history', user?.id, activeCompanyId] }),
-        client.invalidateQueries({ queryKey: ['sale-balances', activeCompanyId] }),
-        client.invalidateQueries({ queryKey: ['sale-lots', activeCompanyId] }),
-        client.invalidateQueries({ queryKey: ['stock'] }),
-        client.invalidateQueries({ queryKey: ['deudores'] }),
-        client.invalidateQueries({ queryKey: ['treasury-balances'] }),
-        client.invalidateQueries({ queryKey: ['treasury-entries'] }),
-        client.invalidateQueries({ queryKey: ['erp-dashboard'] }),
-        client.invalidateQueries({ queryKey: ['operational-alerts'] }),
-        client.invalidateQueries({ queryKey: ['production-reservations'] }),
-        client.invalidateQueries({ queryKey: ['planning-availability'] }),
-        client.invalidateQueries({ queryKey: ['sales-profit'] }),
-        client.invalidateQueries({ queryKey: ['sales-profit-detail'] }),
-        client.invalidateQueries({ queryKey: ['operational-report'] }),
-      ]);
+      await refrescarVentas(client);
       notifySuccess('Venta registrada', [
         conStock && 'El stock se descontó.',
         paymentMode === 'pendiente' ? 'Quedó pendiente de cobro.' : 'El cobro quedó registrado.',

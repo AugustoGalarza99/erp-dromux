@@ -17,7 +17,9 @@ import { fecha, hoy } from '../../../compartido/utilidades/formato';
 import { friendlyError } from '../../../compartido/utilidades/notifications';
 import { contar } from '../../../compartido/utilidades/plural';
 import { isMissingFunction } from '../compartido/pricing';
-import { MARCAS, numeroPedido } from '../pedidos/estadoPedido';
+import { numeroPedido } from '../pedidos/estadoPedido';
+import { situacionMarca } from '../../facturacion/compartido/estados';
+import { useMarcas } from '../../facturacion/compartido/marcas';
 import DetalleEntrega from './DetalleEntrega';
 import { pageDeliveries } from './entregas';
 
@@ -40,7 +42,7 @@ function estadoEntrega(row) {
 
 /* Entregas: pedidos con algo por entregar, lo más urgente primero. El abierto se recuerda con ?id=. */
 export default function EntregasPage() {
-  const { activeCompanyId, user, planIncluye } = useAuth();
+  const { activeCompanyId, user } = useAuth();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
@@ -58,6 +60,7 @@ export default function EntregasPage() {
   });
 
   const rows = query.data ?? [];
+  const marcas = useMarcas({ pedidos: rows.map((r) => r.id) });
   const total = Number(rows[0]?.total_filas ?? 0);
   const elegidoId = params.get('id') ?? rows[0]?.id;
   const hasFilters = Boolean(search || filtro !== 'todos');
@@ -96,7 +99,8 @@ export default function EntregasPage() {
       <ul className="dx-renglones">
         {rows.map((row) => {
           const estado = estadoEntrega(row);
-          const marca = planIncluye('facturacion') && row.marca ? ` · ${MARCAS[row.marca]}` : '';
+          const situacion = situacionMarca(marcas[row.id]);
+          const marca = situacion ? ` · ${situacion.nombre}` : '';
           return (
             <li key={row.id}>
               <Fila

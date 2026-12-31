@@ -14,6 +14,10 @@ const nombreDe = ({ sale, receipt }) => (sale
   ? `Venta Nº ${sale.number} · ${sale.customer_name}`
   : `Recibo Nº ${receipt?.number} · ${receipt?.customer_name}`);
 
+/* El efectivo entra solo en una caja, igual que al cobrar. */
+const cuentasPara = (payment, accounts) =>
+  (payment.method === 'efectivo' ? accounts.filter((row) => row.kind === 'caja') : accounts);
+
 /* Cobros viejos que todavía no tienen cuenta: se asignan una sola vez. */
 export default function CobrosSinCuenta({ payments, accounts, onAsignado }) {
   const { activeCompanyId, can } = useAuth();
@@ -54,7 +58,7 @@ export default function CobrosSinCuenta({ payments, accounts, onAsignado }) {
                   value={allocation[payment.id] ?? ''}
                   onChange={(event) => setAllocation({ ...allocation, [payment.id]: event.target.value })}>
                   <option value="">Elegí una cuenta</option>
-                  {accounts.map((row) => <option key={row.account_id} value={row.account_id}>{row.name}</option>)}
+                  {cuentasPara(payment, accounts).map((row) => <option key={row.account_id} value={row.account_id}>{row.name}</option>)}
                 </select>
                 <Boton disabled={busy || !allocation[payment.id]} onClick={() => assign(payment.id)}>Asignar</Boton>
               </span>

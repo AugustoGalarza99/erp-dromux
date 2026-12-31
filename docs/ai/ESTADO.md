@@ -1,18 +1,20 @@
-# Estado — 30/12/2026
+# Estado — 31/12/2026
 
 Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que falta está en `HOJA_DE_RUTA.md`.
 
 ## Resumen
 - El sitio `erp.dromux.com` informa **1.0.9.1** (22/12; confirmar qué se subió). Los archivos locales dicen 1.0.9. El rediseño completo (sesiones 0 a 12) está guardado en GitHub (`04c8bdd`), **sin publicar**. Próxima versión: **1.4.0**.
-- La base real tiene aplicados los cambios 001 a 026 (sin 014 ni 015). Próximo libre: **027**.
-- El código local incluye las sesiones 1 a 10 de Ventas, **sin publicar** (la 9 y la 10, además, sin commit). La 1.0.9 publicada sigue andando para administradores; no crear usuarios Vendedor para usar en el sitio hasta publicar la 1.4.0.
+- La base real tiene aplicados los cambios 001 a 030 (sin 014 ni 015). El 027 (comisiones) y el 028 (mostrador) se aplicaron el 31/12. El 029 (Libro IVA y estadísticas) se aplicó y verificó el 31/12. El 030 (revisión crítica) se aplicó y verificó el 31/12. Próximo libre: 031.
+- El código local incluye las sesiones 1 a 16 de Ventas, **sin publicar** (11 a 16, además, sin commit). La 1.0.9 publicada sigue andando para administradores; no crear usuarios Vendedor para usar en el sitio hasta publicar la 1.4.0.
 - Todavía **no apta para datos reales**: faltan respaldos y revisiones (`LANZAMIENTO.md`). El cliente no la usa hasta el visto bueno del dueño.
 - Desde hoy se trabaja con un plan por pedido: `docs/COMO_TRABAJAMOS.md`.
 
 ## Próximo paso
 0. **Dueño:** imprimir un remito (Ventas › Pedidos, pedido Nº 2, botón PDF) y mirar Entregas por si algo no se entiende.
-0. **Dueño:** hacer el commit de las sesiones 9 y 10 de Ventas.
-0. **Ventas, sesión 11** (Sonnet): pantallas de facturación y PDF. Mensaje en `planes/ventas/sesiones.md`. Empezar con una factura C enviada desde Supabase, después del 31/12 a las 02:36 (antes, el pase de ARCA lo tiene la computadora). No correr `arca:probar` antes de esa prueba.
+0. **Dueño:** hacer el commit de las sesiones 11 a 16 de Ventas.
+0. Vendedores ya se recorrió en la base real («Empresa de prueba») sin errores. **Dueño:** mirarlo si quiere.
+0. **Dueño:** devolver a la cuenta operario el rol «Operario de prueba 2».
+0. **Protecciones** (Opus): armar el plan con `erp-planificar`, con respaldos y prueba de restaurar. Es lo que falta para **Ventas, sesión 17** (ARCA real y publicación, Opus).
 1. **Dueño:** aprobar `planes/publicar-1.4.0.md` y responder sus 2 decisiones. El commit del rediseño ya lo hizo el dueño el 22/12; falta el del menú lateral.
 2. Sesión 1 de ese plan, con Sonnet: prueba de guardados en «Empresa de prueba».
 3. **Dueño:** responder las 6 decisiones de `planes/compras.md`. Es lo que sigue después de publicar.
@@ -20,6 +22,13 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 5. Finanzas: se espera el Excel del cliente y faltan 5 decisiones del dueño. Las decisiones de Ventas están todas respondidas.
 
 ## Último trabajo
+- **31/12, Ventas sesión 16 cerrada.** Revisión crítica: fallas de permisos y dinero corregidas en el cambio 030 (aplicado) y listado de ventas sin vendedor. `revision_ventas.mjs` 362/362 y `base:probar` completo; recorrida como administrador y como vendedor en «Empresa de prueba». Detalle en el plan.
+- **31/12, Ventas sesión 15 cerrada.** Facturación › Libro IVA y Reportes › Ventas, con Excel. Cambio 029 aplicado (9 huellas iguales); `libro.mjs` 33/33, `base:probar` completo y recorrido en «Empresa de prueba». Detalle en el plan.
+- **31/12, Ventas sesión 14b cerrada.** Vista «Mostrador» en Ventas › Ventas y productos sin cargar en cotización, pedido, entrega, cobranza y factura. Probada en «Empresa de prueba» (ventas Nº 14 a 17), con lotes, dos cajas a la vez, permisos limitados y sin Finanzas. Falta: impresora y lector físicos.
+- **31/12, Ventas sesión 14a cerrada.** Cambio 028 aplicado y verificado (8 controles, 9 huellas iguales): vender y cobrar sin cliente cargado, y productos sin cargar en venta, cotización, pedido, entrega y factura. `mostrador.mjs` 147/147 y `base:probar` completo. Permiso nuevo en Ajustes › Roles.
+- **31/12, Ventas sesión 13 cerrada.** Pantalla Ventas › Vendedores (comisiones, liquidaciones con PDF y configuración) y «Comisión» en el detalle de la venta. Probada en copia local con 53 personas; sin cambios en la base. Falta verla contra la base real.
+- **31/12, Ventas sesión 12 cerrada.** Comisiones, base: cambio 027 construido, `comisiones.mjs` 278/278 y `base:probar` completo. Aplicado en la base real: 7 controles correctos y 9 huellas iguales. Apagado en todas las empresas. Sin pantalla todavía (sesión 13). Reglas en el plan.
+- **31/12, Ventas sesión 11 cerrada.** Módulo Facturación (Por facturar, Comprobantes, Puntos de venta), PDF con QR y marcas en las demás pantallas. Probado en copia local y en «Empresa de prueba»: factura C y nota de crédito autorizadas por ARCA de prueba desde Supabase, y el QR abre. Sigue la sesión 12 (Opus); detalle en el plan.
 - **30/12, fórmulas del cliente, sesión 5 cerrada.** En «Colorear»: 109 fórmulas iguales a la planilla (5 revisadas por el dueño), 52 materiales, stock 0, 2 controles, 12 proveedores, 50 precios en dólares y dólar Banco Nación a $ 1.655. 7 fórmulas sin cargar. Sin cambios en la base ni en la aplicación.
 - **30/12, Ventas sesión 10 cerrada.** Conexión con ARCA en modo de prueba construida: cambio 026, función `facturar-arca` y comandos `arca:*`. Probada con ARCA simulado (`arca.mjs` y `base:probar` completo, sin fallas). El ARCA de prueba autorizó factura y notas C, también con cortes. 026 aplicado y verificado (9 huellas iguales). Función publicada en Supabase: responde y rechaza sin sesión; falta enviar un comprobante desde ahí.
 - **30/12, Ventas sesión 9 cerrada.** Cambio 025 aplicado y verificado (9 huellas iguales): comprobantes, notas, puntos de venta y marca calculada; selector de marca en Nueva venta. Normas de ARCA verificadas. `facturacion.mjs` 245/245 y `base:probar` completo.
@@ -39,8 +48,6 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 - **22/12, plan de fórmulas del cliente.** Excel de 117 fórmulas leído y controlado: 112 listas y 5 apartadas. Solo documentos; nada cargado.
 - **22/12, menú lateral nuevo.** Cada módulo despliega sus pantallas con línea en árbol; un botón en el borde lo angosta a íconos con panel flotante (se recuerda en el equipo). Mismos permisos y candados. Probado con usuario simulado a 375, 1024 y 1280 px, teclado y toque simulado; falta verlo con sesión real y en tablet física. En computadora ya no hay pestañas de módulo: el título dice módulo › pantalla. El sistema usa todo el ancho del monitor.
 - **22/12, limpieza y método.** 115 archivos viejos quitados (base anterior, evidencias y planes cumplidos), recuperables según `HISTORIAL.md`. Documentos unidos en pocos archivos, plantilla de plan y skills `erp-planificar`, `erp-sesion` y `erp-cerrar`. El código no tenía archivos sin uso. Sin cambios en la aplicación ni en la base.
-- **22/12, sesión 12 del rediseño.** Recorrido de 40 pantallas de 360 a 1440 px, operario real y cinco roles simulados, teclado, red lenta, error de red y 220 filas simuladas. Correcciones de contraste, tamaños, botón de confirmar ilegible y datos que no correspondían al rol.
-- **22/12, recepción de compras.** Cambio 018 aplicado y probado en la app con el rol de compras.
 
 ## Sin probar
 - Guardados con las pantallas nuevas: solo probados importar ítems y fórmulas, y una orden con entrega y cierre.
@@ -54,7 +61,7 @@ Dónde quedamos hoy. Máximo 100 líneas: se reemplaza, no se acumula. Lo que fa
 - Base en uso: `nummzswhycklmzbgacnl` (`.env.local`; conector «Supabase nuevo», solo lectura). La vieja `drcexqsewiwfhiowrgtv` es el conector «Supabase Dromux — lectura»; «DromuxCRM» es otro proyecto. No tocar ninguna de las dos.
 - Autorizado: cambios locales. Commit, publicación y borrado de datos: con confirmación. Los SQL los aplica el dueño en el SQL Editor.
 - Publicar: el dueño sube a mano el contenido de `dist/` (con `.htaccess`) a Hostinger. Un solo número de versión en commit, `public/meta.json` y `public/updates.json`. `scripts/release.mjs` no admite versiones con puntos.
-- Rama `main`, último commit `706fe07` (Ventas, sesión 8), igual que GitHub.
+- Rama `main`, último commit `498500f` (carga de stock).
 
 ## Usuarios y datos de prueba
 - «Colorear» es la empresa del cliente: datos reales, **no usarla para pruebas** ni crear órdenes de ensayo.

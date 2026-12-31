@@ -65,7 +65,21 @@ export const CustomersPage = pantalla('/sales/customers', () => import('../modul
 export const PriceListsPage = pantalla('/sales/lista-precios',
   () => import('../modulos/ventas/listas-precios/PriceListsPage'));
 export const CobranzasPage = pantalla('/sales/cobranzas', () => import('../modulos/ventas/cobranzas/CobranzasPage'));
+export const VendedoresPage = pantalla('/sales/vendedores',
+  () => import('../modulos/ventas/vendedores/VendedoresPage'));
+export const MostradorPage = pantalla('/sales/orders', () => import('../modulos/ventas/mostrador/MostradorPage'));
 export const SalesOrdersPage = pantalla('/sales/orders', () => import('../modulos/ventas/registrar-venta/SalesOrdersPage'));
+
+export const PorFacturarPage = pantalla('/facturacion',
+  () => import('../modulos/facturacion/por-facturar/PorFacturarPage'));
+export const ComprobantesPage = pantalla('/facturacion/comprobantes',
+  () => import('../modulos/facturacion/comprobantes/ComprobantesPage'));
+export const LibroIvaPage = pantalla('/facturacion/libro-iva',
+  () => import('../modulos/facturacion/libro-iva/LibroIvaPage'));
+export const VentasReportPage = pantalla('/reports/sales',
+  () => import('../modulos/reportes/VentasReportPage'));
+export const PuntosVentaPage = pantalla('/facturacion/puntos-de-venta',
+  () => import('../modulos/facturacion/puntos-de-venta/PuntosVentaPage'));
 
 export const TreasuryPage = pantalla('/finance/treasury', () => import('../modulos/finanzas/tesoreria/TreasuryPage'));
 export const CostsPage = pantalla('/finance/costs', () => import('../modulos/finanzas/rentabilidad/CostsPage'));

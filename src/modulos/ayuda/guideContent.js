@@ -16,6 +16,21 @@ export const guideSections = [
     hint: 'El stock cambia con las recepciones, los materiales que se entregan a fabricación, las ventas y los movimientos a mano.',
   },
   {
+    title: 'Facturación',
+    path: '/facturacion',
+    resource: 'facturacion',
+    description: 'Hacé la factura de lo que ya vendiste y mandala a tu cliente.',
+    steps: [
+      'Una sola vez: en Facturación › Puntos de venta completá los datos fiscales de tu empresa y cargá el punto de venta que diste de alta en ARCA.',
+      'En Facturación › Por facturar está lo vendido sin factura. Primero aparece lo que vence antes.',
+      'Tocá «Facturar», revisá la letra y el total, y emití. Podés facturar solo una parte de las cantidades.',
+      'En Facturación › Comprobantes descargá o compartí el PDF cuando ARCA la autorizó.',
+      'Si hay que anular o descontar algo ya facturado, abrí la factura y hacé una nota de crédito desde «Más acciones».',
+    ],
+    routes: ['/facturacion'],
+    hint: 'Una factura autorizada no se borra: se corrige con una nota de crédito. Si ARCA la rechaza, corregí el dato y volvé a facturar desde «Por facturar».',
+  },
+  {
     title: 'Compras',
     path: '/purchases/orders',
     resource: 'compras',
@@ -54,7 +69,7 @@ export const guideSections = [
     steps: [
       'Verificá los precios en Ventas › Precios y el stock del depósito.',
       'Armá una cotización en Ventas › Pedidos: no descuenta stock. Si el cliente acepta, pasala a pedido.',
-      'Registrá la venta en Ventas › Ventas: pendiente, pagada o con cobro parcial.',
+      'Registrá la venta en Ventas › Ventas: pendiente, pagada o con cobro parcial. Para vender y cobrar en el momento usá Mostrador.',
       'Entregá los pedidos en Ventas › Pedidos › Entregas, todo o por partes: ahí se descuenta el stock y sale el remito.',
       'Si algo vuelve, abrí el pedido y usá «Devolver o anular»: decidís si vuelve al stock y si se entrega de nuevo.',
       'En una venta directa, hacé el remito desde la venta. Los pagos se registran en Ventas › Cobranzas.',

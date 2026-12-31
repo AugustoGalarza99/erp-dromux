@@ -21,7 +21,7 @@ export default function LineasPedido({ lineas, conStock, conApartado, conEntrega
   const columnas = [
     { clave: 'item_nombre', titulo: 'Producto', render: (l) => (
       <span>{l.item_nombre}<small className="dx-sub">
-        {l.item_codigo}{Number(l.descuento_porcentaje) > 0 ? ` · descuento ${l.descuento_porcentaje} %` : ''}
+        {l.item_codigo || 'Sin cargar'}{Number(l.descuento_porcentaje) > 0 ? ` · descuento ${l.descuento_porcentaje} %` : ''}
         {l.fuera_de_lista ? ' · fuera de la lista' : ''}
       </small></span>
     ) },

@@ -267,3 +267,23 @@
   box-shadow: var(--sombra-2);
   font-family: var(--letra-texto);
 }
+
+/* Período: atajos y dos fechas */
+.dx .dx-periodo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e3); }
+.dx .dx-periodo > .dx-campo { flex: 1 1 150px; max-width: 210px; }
+.dx .dx-periodo > .dx-error { flex: 1 1 100%; margin: 0; }
+@media (max-width: 560px) {
+  .dx .dx-periodo > .dx-campo { max-width: none; }
+}
+
+/* Datos con importes grandes: de a dos, o cuatro en pantallas anchas, para que los millones no se pisen. */
+.dx .dx-importes > .dx-datos { grid-template-columns: 1fr 1fr; row-gap: var(--e3); }
+.dx .dx-importes > .dx-datos > div:nth-child(odd) { border-left: 0; }
+@media (min-width: 1500px) {
+  .dx .dx-importes > .dx-datos { grid-template-columns: repeat(4, 1fr); }
+  .dx .dx-importes > .dx-datos > div:nth-child(4n + 3) { border-left: 1px solid var(--linea); }
+}
+@media (max-width: 560px) {
+  .dx .dx-importes > .dx-datos { grid-template-columns: 1fr; }
+  .dx .dx-importes > .dx-datos > div { border-left: 0; }
+}

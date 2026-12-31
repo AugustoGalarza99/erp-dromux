@@ -28,7 +28,7 @@ export function repartir(pendientes, totalCentavos) {
 export const saldoEnPalabras = (saldo) => (Number(saldo) < 0
   ? `saldo a favor ${dinero(-Number(saldo))}` : `saldo ${dinero(saldo)}`);
 
-export const MARCAS_COBRO = { con_factura: 'Por facturar', presupuesto: 'Presupuesto', sin_marca: 'Sin marca' };
+export const MARCAS_COBRO = { con_factura: 'Con factura', presupuesto: 'Presupuesto', sin_marca: 'Sin marca' };
 
 export const ESTADOS_CHEQUE = { en_cartera: 'En cartera', cobrado: 'Cobrado', anulado: 'Anulado' };
 

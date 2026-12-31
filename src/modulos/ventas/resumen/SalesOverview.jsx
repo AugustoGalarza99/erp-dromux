@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Plus, ScanBarcode } from "lucide-react";
 import { useAuth } from "../../../compartido/contextos/AuthContext";
 import { friendlyError } from "../../../compartido/utilidades/notifications";
 import { isMissingFunction } from "../compartido/pricing";
@@ -80,9 +80,14 @@ export default function SalesOverview() {
   return (
     <Contenido
       acciones={can("ventas_pedidos", "crear") && (
-        <Link className="dx-boton principal" to="/sales/orders?nueva=1">
-          <Plus size={17} aria-hidden="true" /> Nueva venta
-        </Link>
+        <>
+          <Link className="dx-boton" to="/sales/orders?vista=mostrador">
+            <ScanBarcode size={17} aria-hidden="true" /> Vender en mostrador
+          </Link>
+          <Link className="dx-boton principal" to="/sales/orders?nueva=1">
+            <Plus size={17} aria-hidden="true" /> Nueva venta
+          </Link>
+        </>
       )}
     >
         {error && (

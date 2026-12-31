@@ -283,7 +283,7 @@ Seguridad por filas: stock_remitos_read (SELECT).
 | empresa_id | uuid | sí |  | clave | ver |
 | remito_id | uuid | sí |  | clave → stock_remitos | ver |
 | linea | smallint | sí |  | clave | ver |
-| item_id | uuid | sí |  | → stock_items | ver |
+| item_id | uuid | no |  | → stock_items | ver |
 | item_codigo | text | sí |  |  | ver |
 | item_nombre | text | sí |  |  | ver |
 | unidad_simbolo | text | sí |  |  | ver |
@@ -301,6 +301,7 @@ Reglas:
 - `CHECK (((venta_id IS NULL) = (venta_linea IS NULL)))`
 - `UNIQUE (empresa_id, evento_produccion_id)`
 - `CHECK (((linea >= 1) AND (linea <= 500)))`
+- `CHECK (((item_id IS NOT NULL) OR ((item_codigo = ''::text) AND (venta_id IS NOT NULL) AND (operacion_stock_id IS NULL))))`
 
 Seguridad por filas: stock_remitos_lineas_delivery_lines_read (SELECT).
 

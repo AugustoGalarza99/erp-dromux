@@ -19,6 +19,8 @@ import { dinero, fecha } from '../../../compartido/utilidades/formato';
 import { friendlyError } from '../../../compartido/utilidades/notifications';
 import { getSalesOptions } from '../clientes/clientes';
 import { isMissingFunction } from '../compartido/pricing';
+import { situacionMarca } from '../../facturacion/compartido/estados';
+import { useMarcas } from '../../facturacion/compartido/marcas';
 import DetallePedido from './DetallePedido';
 import EditorPedido from './EditorPedido';
 import OpcionesVentas from './OpcionesVentas';
@@ -61,6 +63,7 @@ export default function PedidosPage() {
 
   const rows = query.data ?? [];
   const total = Number(rows[0]?.total_filas ?? 0);
+  const marcas = useMarcas({ pedidos: rows.map((r) => r.id) });
   const elegidoId = params.get('id') ?? rows[0]?.id;
   const hasFilters = Boolean(search || filtro !== 'abiertos');
   const cambiar = (cambios) => setParams((current) => {
@@ -110,7 +113,8 @@ export default function PedidosPage() {
                 seleccionada={row.id === elegidoId}
                 onClick={() => cambiar({ id: row.id })}
                 titulo={`Nº ${numeroPedido(row.numero)} · ${row.cliente_nombre}`}
-                detalle={`${row.fecha_entrega ? `Entrega ${fecha(row.fecha_entrega)}` : 'Sin fecha de entrega'} · ${dinero(row.total_a_cobrar)}`}
+                detalle={`${row.fecha_entrega ? `Entrega ${fecha(row.fecha_entrega)}` : 'Sin fecha de entrega'} · ${dinero(row.total_a_cobrar)}${
+                  situacionMarca(marcas[row.id]) ? ` · ${situacionMarca(marcas[row.id]).nombre}` : ''}`}
                 fin={<Insignia estado={estado.insignia}>{estado.nombre}</Insignia>}
               />
             </li>

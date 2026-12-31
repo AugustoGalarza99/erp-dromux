@@ -5,13 +5,14 @@
  * Pantalla: { ruta, nombre, frase, icono, recursos, soloAdmin, libre, vistas, palabras, ayuda }
  *  - recursos: basta con el permiso de lectura de uno.
  *  - libre: la ruta no tiene candado (igual que antes); los recursos solo deciden si se muestra.
- *  - vistas: subvistas de la pantalla, cada una con su permiso (?vista=id).
+ *  - vistas: subvistas de la pantalla, cada una con su permiso (?vista=id). `accion` es optativa: si falta, alcanza con ver.
  *  - palabras: incluye los nombres anteriores para que el buscador los siga encontrando.
  */
 import {
   BarChart3,
   Boxes,
   Factory,
+  ReceiptText,
   LayoutDashboard,
   Settings2,
   ShoppingBag,
@@ -254,8 +255,14 @@ export const modulos = [
         frase: 'Registrá una venta y consultá las anteriores.',
         recursos: ['ventas_pedidos'],
         palabras: 'registrar venta nueva venta',
+        vistas: [
+          { id: 'ventas', nombre: 'Ventas', recurso: 'ventas_pedidos', palabras: 'historial de ventas' },
+          { id: 'mostrador', nombre: 'Mostrador', recurso: 'ventas_pedidos', accion: 'crear', palabras: 'caja venta rápida código de barras consumidor final ticket vuelto' },
+        ],
         ayuda: [
-          'Elegí cliente y productos; si llevás stock, también el depósito.',
+          'En Mostrador vendés y cobrás en una sola pantalla: leé el código o escribí el producto y tocá Enter.',
+          'Sin cliente cargado se cobra todo en el momento. Escribí con cuánto te pagan y te dice el vuelto.',
+          'Con «Nueva venta», elegí cliente y productos; si llevás stock, también el depósito.',
           'Al confirmar se descuenta el stock.',
           'Si ya cobraste, cargalo en la venta: no lo registres dos veces.',
         ],
@@ -296,6 +303,75 @@ export const modulos = [
         ayuda: [
           'Elegí una lista y cargá el precio de cada producto.',
           'Para cargar muchos precios usá la importación desde Excel.',
+        ],
+      },
+      {
+        ruta: '/sales/vendedores',
+        nombre: 'Vendedores',
+        frase: 'Cuánta comisión le toca a cada uno y qué falta pagar.',
+        recursos: ['ventas_comisiones'],
+        palabras: 'comisiones comisión vendedor gerente participación liquidar liquidación porcentajes equipo',
+        ayuda: [
+          'Primero, en Configuración: prendé las comisiones, marcá quién cobra y cargá los porcentajes.',
+          'En Comisiones ves cuánto tiene cada persona por liquidar y de qué ventas sale.',
+          'Usá «Liquidar» a fin de mes; después registrá el pago y descargá el PDF en Liquidaciones.',
+          'Para cambiar quién vendió, abrí la venta en Ventas › Ventas y desplegá «Comisión».',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'facturacion',
+    nombre: 'Facturación',
+    icono: ReceiptText,
+    atajo: 'u',
+    guia: 'facturacion',
+    palabras: 'factura arca afip cae',
+    pantallas: [
+      {
+        ruta: '/facturacion',
+        nombre: 'Por facturar',
+        frase: 'Lo vendido que todavía no tiene factura.',
+        recursos: ['facturacion'],
+        palabras: 'facturar pendiente presupuesto nota de crédito',
+        ayuda: [
+          'Arriba está lo que hay que facturar antes de que termine el mes.',
+          'Tocá «Facturar», revisá el total y emití. ARCA contesta en el momento.',
+          'Podés facturar una parte: abrí «cambiar cantidades».',
+        ],
+      },
+      {
+        ruta: '/facturacion/comprobantes',
+        nombre: 'Comprobantes',
+        frase: 'Tus facturas y notas, y en qué quedó cada una.',
+        recursos: ['facturacion'],
+        palabras: 'factura nota de crédito débito pdf cae qr',
+        ayuda: [
+          'Abrí un comprobante para descargarlo o enviarlo.',
+          'Una factura no se borra: se corrige con una nota, desde «Más acciones».',
+          'Si quedó esperando a ARCA, consultalo; no hagas otro.',
+        ],
+      },
+      {
+        ruta: '/facturacion/libro-iva',
+        nombre: 'Libro IVA',
+        frase: 'Lo facturado en un período, listo para el contador.',
+        recursos: ['facturacion'],
+        palabras: 'libro iva ventas contador exportar excel alícuota',
+        ayuda: [
+          'Elegí el período: arriba ves los totales y el IVA por alícuota.',
+          'Solo entran los comprobantes autorizados. Las notas de crédito restan.',
+          'Con «Descargar Excel» le mandás el archivo al contador.',
+        ],
+      },
+      {
+        ruta: '/facturacion/puntos-de-venta',
+        nombre: 'Puntos de venta',
+        frase: 'Desde dónde facturás y con qué datos.',
+        recursos: ['facturacion'],
+        palabras: 'datos fiscales cuit ingresos brutos condición de iva',
+        ayuda: [
+          'Completá los datos de la empresa y cargá el punto de venta que diste de alta en ARCA.',
         ],
       },
     ],
@@ -416,6 +492,18 @@ export const modulos = [
         ayuda: [
           'Elegí un rango de hasta un año.',
           'Cada área muestra solo los datos que tu rol puede ver.',
+        ],
+      },
+      {
+        ruta: '/reports/sales',
+        nombre: 'Ventas',
+        frase: 'Cuánto se vendió, a quién y qué, comparado con antes.',
+        recursos: ['reportes'],
+        palabras: 'estadísticas de ventas por cliente vendedor producto lista exportar excel',
+        ayuda: [
+          'Elegí el período. Se compara con el período anterior.',
+          'Cambiá entre clientes, vendedores, productos y listas.',
+          'Los importes no llevan IVA y ya descuentan devoluciones.',
         ],
       },
       {
@@ -582,7 +670,7 @@ export function entradasBusqueda({ can, role, planIncluye }) {
           nombre: vista.nombre,
           ruta: `${pantalla.ruta}?vista=${vista.id}`,
           area: `${modulo.nombre} · ${pantalla.nombre}`,
-          bloqueada: !can(vista.recurso, 'ver'),
+          bloqueada: !can(vista.recurso, vista.accion ?? 'ver'),
           fueraDelPlan: fueraDelPlan([vista.recurso], planIncluye),
           palabras: `${modulo.nombre} ${vista.palabras ?? ''}`,
         });

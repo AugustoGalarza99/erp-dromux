@@ -1,17 +1,22 @@
 import { useState } from "react";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { PackagePlus, Plus, Search, Trash2 } from "lucide-react";
 import Boton from "../../../compartido/componentes/Boton";
 import Paginas from "../../../compartido/componentes/Paginas";
 import { usePagedList } from "../../../compartido/componentes/ListPager";
 import { dinero } from "../../../compartido/utilidades/formato";
+import ProductoSinCargar from "../compartido/ProductoSinCargar";
 import { discountOf, lineTotal, unitPrice } from "./calculoPresupuesto";
 
 const POR_PAGINA = 25;
 
-/* Buscador para agregar productos y las líneas cargadas (hasta 200). */
+/*
+ * Buscador para agregar productos y las líneas cargadas (hasta 200). onSuelto: quien puede, agrega productos
+ * sin cargar. precioFijo(linea): el precio viene de una cotización vigente y no se cambia.
+ */
 export default function ProductosPresupuesto({
-  lines, productos, byId, priceById, pricesReady, baseOf, policy, canDiscount, onAdd, onChange, onRemove,
+  lines, productos, byId, priceById, pricesReady, baseOf, policy, canDiscount, onAdd, onChange, onRemove, onSuelto, precioFijo = () => false,
 }) {
+  const [escribiendo, setEscribiendo] = useState(false);
   const [search, setSearch] = useState("");
   const ids = lines.map((line) => line.itemId);
   const term = search.trim().toLowerCase();
@@ -42,12 +47,21 @@ export default function ProductosPresupuesto({
         </ul>
       )}
       {term && !matches.length && <p className="dx-nota">No se encontró ese producto (o ya está agregado).</p>}
+      {onSuelto && lines.length < 200 && (escribiendo ? (
+        <ProductoSinCargar onCerrar={() => setEscribiendo(false)}
+          onAgregar={(nuevo) => { onSuelto({ key: crypto.randomUUID(), ...nuevo }); setEscribiendo(false); }} />
+      ) : (
+        <div className="dx-grupo">
+          <Boton onClick={() => setEscribiendo(true)}><PackagePlus size={16} aria-hidden="true" /> Producto sin cargar</Boton>
+        </div>
+      ))}
       {!lines.length && <p className="dx-nota">Todavía no agregaste productos.</p>}
 
       <ul className="dx-renglones holgados">
         {pager.visible.map((line) => {
-          const item = byId[line.itemId];
-          const base = baseOf(line.itemId);
+          const item = line.suelto
+            ? { name: line.suelto.descripcion, code: "Sin cargar", units: { symbol: line.suelto.unidad } } : byId[line.itemId];
+          const base = line.suelto ? Number(line.suelto.precio) || null : baseOf(line.itemId);
           const unit = unitPrice(base, line);
           const overCap = discountOf(line) > Number(policy.max_discount_percent);
           return (
@@ -55,17 +69,24 @@ export default function ProductosPresupuesto({
               <div>
                 <strong>{item?.name}</strong>
                 <span className="dx-sub">
-                  {item?.code} · {priceById[line.itemId]?.list_name ?? "Precio del producto"}
+                  {item?.code}{!line.suelto && ` · ${priceById[line.itemId]?.list_name ?? "Precio del producto"}`}
                   {unit != null && ` · ${dinero(unit)} c/u`}
                 </span>
-                {base == null && pricesReady && <span className="dx-sub dx-error">Sin precio de venta</span>}
+                {base == null && (line.suelto || pricesReady) && <span className="dx-sub dx-error">Sin precio de venta</span>}
               </div>
               <label>
                 Cantidad ({item?.units?.symbol})
                 <input inputMode="decimal" value={line.quantity} aria-label={`Cantidad de ${item?.name}`}
                   onChange={(event) => onChange(line.key, { quantity: event.target.value })} />
               </label>
-              {canDiscount && (
+              {line.suelto && !precioFijo(line) && (
+                <label>
+                  Precio sin IVA
+                  <input type="number" min="0.01" step="0.01" value={line.suelto.precio} aria-label={`Precio de ${item.name}`}
+                    onChange={(event) => onChange(line.key, { suelto: { ...line.suelto, precio: event.target.value } })} />
+                </label>
+              )}
+              {canDiscount && !line.suelto && (
                 <label>
                   Descuento %
                   <input inputMode="decimal" value={line.discount} placeholder="0" aria-label={`Descuento de ${item?.name}`}

@@ -23,11 +23,18 @@ export async function listCustomers(companyId) {
   }
 }
 
+/* Todos los productos terminados, de a 1000 (el tope de cada consulta). */
 export async function listSaleProducts(companyId) {
-  return unwrap(await supabase.from('stock_items')
-    .select('id, code:codigo, name:nombre, active:activo, track_lots:usa_lotes, infinite_stock:stock_infinito, sale_unit_price:precio_venta_unitario, units:stock_unidades!stock_items_unit_company_fk(symbol:simbolo)')
-    .eq('empresa_id', companyId).eq('tipo_item', 'producto_terminado')
-    .order('nombre').limit(500));
+  const todos = [];
+  for (;;) {
+    const tanda = unwrap(await supabase.from('stock_items')
+      .select('id, code:codigo, barcode:codigo_barras, name:nombre, active:activo, track_lots:usa_lotes, infinite_stock:stock_infinito, sale_unit_price:precio_venta_unitario, units:stock_unidades!stock_items_unit_company_fk(symbol:simbolo)')
+      .eq('empresa_id', companyId).eq('tipo_item', 'producto_terminado')
+      .order('nombre').order('id')
+      .range(todos.length, todos.length + 999));
+    todos.push(...tanda);
+    if (tanda.length < 1000) return todos;
+  }
 }
 
 export async function listPublicPrices(companyId, search = '') {
@@ -46,7 +53,7 @@ export async function saveSalePrice(companyId, itemId, price) {
    que nacen de una factura: no tienen productos y se ven en la cuenta del cliente. */
 export async function listSales(companyId) {
   return unwrap(await supabase.from('ventas')
-    .select('id, number:numero, customer_id:cliente_id, customer_name:cliente_nombre, customer_tax_id:cliente_identificacion_fiscal, note:nota, total:total_a_cobrar, impuesto:total_impuesto, created_at:creado_en, pedido_id, sale_adjustments:ventas_ajustes(id, kind:tipo, credit_total:credito_a_cobrar, reason:motivo, created_at:creado_en, sale_adjustment_lines:ventas_ajustes_lineas(sale_line_no:venta_linea, quantity:cantidad, restocked:reingresado)), sale_lines:ventas_lineas!inner(line_no:linea, item_id, warehouse_id:deposito_id, item_name:item_nombre, item_code:item_codigo, unit_symbol:unidad_simbolo, warehouse_code:deposito_codigo, lot_code:lote_codigo, quantity:cantidad, unit_price:precio_unitario, line_total:total_linea)')
+    .select('id, number:numero, customer_id:cliente_id, customer_name:cliente_nombre, customer_tax_id:cliente_identificacion_fiscal, note:nota, total:total_a_cobrar, impuesto:total_impuesto, created_at:creado_en, pedido_id, mostrador, sale_adjustments:ventas_ajustes(id, kind:tipo, credit_total:credito_a_cobrar, reason:motivo, created_at:creado_en, sale_adjustment_lines:ventas_ajustes_lineas(sale_line_no:venta_linea, quantity:cantidad, restocked:reingresado)), sale_lines:ventas_lineas!inner(line_no:linea, item_id, warehouse_id:deposito_id, item_name:item_nombre, item_code:item_codigo, unit_symbol:unidad_simbolo, warehouse_code:deposito_codigo, lot_code:lote_codigo, quantity:cantidad, unit_price:precio_unitario, line_total:total_linea)')
     .eq('empresa_id', companyId)
     .order('creado_en', { ascending: false })
     .limit(60));
@@ -98,17 +105,6 @@ export async function getSaleCredit(companyId, saleId) {
     p_sale: saleId,
   }));
   return rows?.[0] ?? null;
-}
-
-export async function refundSaleCredit(companyId, saleId, accountId, amount, reason, requestId) {
-  return unwrap(await supabase.rpc('refund_sale_credit', {
-    p_company: companyId,
-    p_sale: saleId,
-    p_account: accountId,
-    p_amount: amount,
-    p_reason: reason.trim(),
-    p_request_id: requestId,
-  }));
 }
 
 export async function findSalesByIds(companyId, ids) {

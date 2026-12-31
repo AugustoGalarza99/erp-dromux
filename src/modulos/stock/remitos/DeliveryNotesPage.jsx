@@ -39,7 +39,8 @@ import { formatQuantity } from "../compartido/stockNumber";
 import { listSales } from "../../ventas/compartido/sales";
 import ComponerRemito from "./ComponerRemito";
 import StockShell from "../compartido/StockShell";
-import { MARCAS } from "../../ventas/pedidos/estadoPedido";
+import { situacionMarca } from "../../facturacion/compartido/estados";
+import { useMarcas } from "../../facturacion/compartido/marcas";
 import { lotLabel } from "../../../compartido/utilidades/display";
 import { logoDocumentos } from "../../../compartido/servicios/logoDocumentos";
 
@@ -51,7 +52,7 @@ const kinds = {
 };
 
 export default function DeliveryNotesPage() {
-  const { activeCompanyId, activeCompany, user, can, planIncluye } = useAuth();
+  const { activeCompanyId, activeCompany, user, can } = useAuth();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const linkedJobId = params.get("job") ?? "";
@@ -104,6 +105,7 @@ export default function DeliveryNotesPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [kindFilter, setKindFilter] = useState("all");
   const allNotes = notesQuery.data ?? [];
+  const marcas = useMarcas({ ventas: allNotes.map((entry) => entry.sale_id) });
   const rows = allNotes.filter(
     (entry) =>
       (statusFilter === "all" ||
@@ -210,8 +212,8 @@ export default function DeliveryNotesPage() {
     }
   }
 
-  // La marca de la venta se ve solo con Facturación y a quien puede ver el pedido.
-  const marcaDe = (note) => (planIncluye("facturacion") ? MARCAS[note.sale?.sales_order?.mark] : "");
+  // Marca al día de cada venta, también para quien despacha y no ve el pedido.
+  const marcaDe = (note) => situacionMarca(marcas[note.sale_id])?.nombre ?? "";
   const actual = allNotes.find((entry) => entry.id === ver);
   const puedeCrear = can("stock", "crear") && can("items", "ver");
   const fallo = notesQuery.error || itemsQuery.error || jobsQuery.error;

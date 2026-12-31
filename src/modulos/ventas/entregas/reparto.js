@@ -41,7 +41,8 @@ export function repartir(linea, ajuste, { usaStock, depositoPorDefecto = '' }) {
     linea: linea.linea, cantidad: aTexto(cantidad), deposito_id: deposito, lote,
   });
 
-  if (!usaStock) return { partes: [parte(total, null, null)], error: '' };
+  // Un producto sin cargar no está en ningún depósito.
+  if (!usaStock || linea.suelto) return { partes: [parte(total, null, null)], error: '' };
   if (linea.sin_control_de_stock) {
     const deposito = ajuste?.deposito || depositoPorDefecto;
     return deposito

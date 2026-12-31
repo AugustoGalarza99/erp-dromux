@@ -47,3 +47,38 @@
 .dx .vta-imputar input { width: 140px; min-height: 44px; padding: 0 var(--e3); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); background: var(--superficie); text-align: right; }
 .dx label.vta-marcar { display: flex; align-items: center; gap: var(--e2); min-height: 44px; }
 .dx label.vta-marcar input { flex: none; width: 20px; min-height: 20px; }
+
+/* Mostrador: productos a la izquierda y cobro a la derecha; en una columna, el total queda abajo a la vista. */
+.vta-mostrador { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); gap: var(--e4); align-items: start; }
+/* El panel entra siempre en la pantalla: si no alcanza el alto, se desliza por dentro y el botón queda fijo. */
+.vta-cobro { position: sticky; top: var(--e4); max-height: max(400px, calc(100dvh - 240px)); overflow-y: auto; scroll-margin-top: var(--e4); }
+.dx-tarjeta.vta-cobro { padding-bottom: 0; }
+.vta-cobro :is(input, select) { scroll-margin-block: 80px 180px; }
+.vta-cobro-pie { position: sticky; z-index: 1; bottom: 0; display: grid; gap: var(--e2); padding: var(--e3) 0 var(--e4); border-top: 1px solid var(--linea); background: var(--superficie); }
+.dx .vta-mostrador .vta-linea { justify-content: flex-start; }
+.vta-mostrador .vta-linea > div { flex: 1 1 calc(100% - 200px); }
+.dx .vta-sin-marco { min-width: 0; margin: 0; padding: 0; border: 0; }
+.vta-mostrador .vta-linea > label { display: grid; gap: var(--e1); width: 120px; font-weight: 600; }
+.vta-mostrador .vta-linea > label.ancho { width: 180px; }
+.vta-mostrador .vta-linea > label.vta-motivo { flex: 1 0 100%; width: auto; }
+.vta-mostrador .vta-linea > label > span { color: var(--tinta-suave); font-size: var(--t-chico); }
+.dx .vta-mostrador .vta-linea > label :is(input, select) { width: 100%; min-height: 44px; padding: 0 var(--e3); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); background: var(--superficie); }
+.dx .vta-subtitulo { font-size: var(--t-medio); font-weight: 700; }
+.dx .vta-total-venta { display: grid; gap: var(--e1); margin: 0; }
+.vta-total-venta > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e3); }
+.vta-total-venta dt { color: var(--tinta-suave); }
+.vta-total-venta dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vta-total-venta .total dd { font: 700 var(--t-titulo)/1.25 var(--letra-titulo); }
+.vta-documento { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--e2); }
+.vta-vuelto { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--e2); padding: var(--e3) var(--e4); border-radius: var(--r-control); background: var(--acento-suave); }
+.vta-vuelto strong { font: 700 var(--t-titulo)/1.25 var(--letra-titulo); font-variant-numeric: tabular-nums; }
+.vta-suelto { display: grid; gap: var(--e3); padding: var(--e4); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); background: var(--superficie-suave); }
+.vta-suelto-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--e3); }
+.vta-barra { display: none; }
+@media (max-width: 1100px) {
+  .vta-mostrador { grid-template-columns: minmax(0, 1fr); }
+  .vta-cobro { position: static; max-height: none; overflow: visible; }
+  .vta-barra { position: sticky; z-index: 5; bottom: var(--e2); display: flex; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e2) var(--e4); border: 1px solid var(--linea); border-radius: var(--r-tarjeta); background: var(--superficie); box-shadow: var(--sombra-2); }
+  .vta-barra strong { font-size: var(--t-grande); font-variant-numeric: tabular-nums; }
+}
+@media (max-width: 820px) { .vta-teclas { display: none; } }

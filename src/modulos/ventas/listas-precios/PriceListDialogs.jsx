@@ -165,7 +165,7 @@ export function SettingsDialog({ open, onClose, onSaved }) {
         </div>
         <div className="dx-pares">
           <label>Comisión de venta (%)<input inputMode="decimal" value={form.commission} onChange={set("commission")} />
-            <small>Sobre el precio neto; resta de la ganancia.</small></label>
+            <small>Solo para calcular precios. Lo que cobra cada vendedor se carga en Ventas › Vendedores.</small></label>
           <label>Estructura / gastos (%)<input inputMode="decimal" value={form.structure} onChange={set("structure")} />
             <small>Porcentaje del precio que cubre gastos fijos.</small></label>
         </div>

@@ -16,7 +16,9 @@ import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { dinero, fecha } from '../../../compartido/utilidades/formato';
 import { friendlyError } from '../../../compartido/utilidades/notifications';
 import { contar } from '../../../compartido/utilidades/plural';
-import { aCentavos, comoPaga, MARCAS_COBRO, nombreMovimiento, pesos, saldoEnPalabras } from './calculoCobranza';
+import { situacionMarca } from '../../facturacion/compartido/estados';
+import { useMarcas } from '../../facturacion/compartido/marcas';
+import { aCentavos, comoPaga, nombreMovimiento, pesos, saldoEnPalabras } from './calculoCobranza';
 import { getAccount } from './cobranzas';
 import DetalleRecibo from './DetalleRecibo';
 import { DevolverSaldo, ResumenCuenta, UsarSaldo } from './DialogosCuenta';
@@ -39,6 +41,7 @@ export default function CuentaCliente({ clienteId, cuentas, onCambio }) {
     placeholderData: (previa) => previa,
   });
   const cuenta = consulta.data;
+  const marcas = useMarcas({ ventas: (cuenta?.pendientes ?? []).map((v) => v.venta_id) });
   const puedeCobrar = can('ventas_cobranzas', 'crear');
   // La venta o el pedido desde donde se llegó valen solo para ese cobro: los siguientes reparten solos.
   const [preparado, setPreparado] = useState({});
@@ -66,7 +69,9 @@ export default function CuentaCliente({ clienteId, cuentas, onCambio }) {
   const pendiente = Number(cuenta.pendiente);
   const vencido = Number(cuenta.vencido);
   // Las señas de pedidos abiertos están reservadas: no se usan ni se devuelven desde acá.
-  const libre = completa ? pesos(Math.max(0, aCentavos(cuenta.a_favor) - aCentavos(cuenta.senas))) : 0;
+  // Ventas de mostrador: cada una es de otra persona, así que se cobra y se devuelve por venta.
+  const mostrador = Boolean(cliente.mostrador);
+  const libre = completa && !mostrador ? pesos(Math.max(0, aCentavos(cuenta.a_favor) - aCentavos(cuenta.senas))) : 0;
   const puedeUsar = puedeCobrar && libre > 0 && pendiente > 0;
   const usaCuentas = planIncluye('finanzas');
   const puedeDevolver = libre > 0 && can('ventas_cobranzas', 'gestionar')
@@ -78,7 +83,11 @@ export default function CuentaCliente({ clienteId, cuentas, onCambio }) {
   };
 
   let sigue;
-  if (vencido > 0) sigue = { titulo: 'Cobrar lo vencido', texto: `Hay ${dinero(vencido)} vencidos de ${dinero(pendiente)} pendientes.` };
+  if (mostrador) {
+    sigue = pendiente > 0
+      ? { titulo: 'Cobrar una venta', texto: 'Son de distintas personas: elegí abajo cuál se cobra.' }
+      : { titulo: 'No queda nada por cobrar', texto: 'Las ventas sin ficha están cobradas.' };
+  } else if (vencido > 0) sigue = { titulo: 'Cobrar lo vencido', texto: `Hay ${dinero(vencido)} vencidos de ${dinero(pendiente)} pendientes.` };
   else if (pendiente > 0) sigue = { titulo: 'Registrar un cobro', texto: `Faltan cobrar ${dinero(pendiente)}, sin nada vencido.` };
   else sigue = { titulo: 'No debe nada', texto: 'Podés registrar una seña o un pago por adelantado.' };
   if (!puedeCobrar) sigue = { titulo: pendiente > 0 ? 'Falta cobrar' : 'No debe nada', texto: 'Cobra alguien con permiso para registrar cobros.' };
@@ -88,21 +97,21 @@ export default function CuentaCliente({ clienteId, cuentas, onCambio }) {
       <header className="dx-ficha-cabeza">
         <div>
           <h2>{cliente.nombre}</h2>
-          <p>{[cliente.identificacion, cliente.telefono, `Plazo ${cliente.plazo_dias} días`].filter(Boolean).join(' · ')}</p>
+          <p>{mostrador ? 'Ventas de mostrador, sin cliente cargado' : [cliente.identificacion, cliente.telefono, `Plazo ${cliente.plazo_dias} días`].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="dx-grupo">
           {vencido > 0 && <Insignia estado="urgente">Con deuda vencida</Insignia>}
           <MasAcciones grupos={[[
-            completa && { nombre: 'Resumen de cuenta (PDF)', icono: <FileDown size={16} />, onClick: () => setDialogo('resumen') },
+            completa && !mostrador && { nombre: 'Resumen de cuenta (PDF)', icono: <FileDown size={16} />, onClick: () => setDialogo('resumen') },
             puedeUsar && { nombre: 'Usar el saldo a favor', icono: <PiggyBank size={16} />, onClick: () => setDialogo('usar') },
             puedeDevolver && { nombre: 'Devolver dinero', icono: <HandCoins size={16} />, onClick: () => setDialogo('devolver') },
-            can('ventas_clientes', 'ver') && { nombre: 'Ver el cliente', icono: <UserRound size={16} />, a: `/sales/customers?id=${cliente.id}` },
+            !mostrador && can('ventas_clientes', 'ver') && { nombre: 'Ver el cliente', icono: <UserRound size={16} />, a: `/sales/customers?id=${cliente.id}` },
           ]]} />
         </div>
       </header>
 
       <LoQueSigue titulo={sigue.titulo} texto={sigue.texto}>
-        {puedeCobrar && (
+        {puedeCobrar && !mostrador && (
           <Boton variante="principal" onClick={() => { setPreparado({}); setDialogo('cobro'); }}>
             <Banknote size={16} aria-hidden="true" /> Registrar cobro
           </Boton>
@@ -115,7 +124,7 @@ export default function CuentaCliente({ clienteId, cuentas, onCambio }) {
             { nombre: 'Debe', valor: dinero(cuenta.pendiente) },
             { nombre: 'Vencido', valor: dinero(cuenta.vencido), urgente: vencido > 0 },
             { nombre: 'A favor', valor: dinero(cuenta.a_favor) },
-            ...(cuenta.limite === undefined ? [] : [{ nombre: 'Límite de crédito', valor: dinero(cuenta.limite, { vacio: 'Sin límite' }) }]),
+            ...(cuenta.limite === undefined || mostrador ? [] : [{ nombre: 'Límite de crédito', valor: dinero(cuenta.limite, { vacio: 'Sin límite' }) }]),
           ]} />
         </div>
       ) : (
@@ -124,7 +133,7 @@ export default function CuentaCliente({ clienteId, cuentas, onCambio }) {
       {completa && Number(cuenta.senas) > 0 && (
         <p className="dx-nota">De lo que tiene a favor, {dinero(cuenta.senas)} son señas de pedidos abiertos.</p>
       )}
-      {completa && <p className="dx-nota">{comoPaga(cuenta.pagos)}</p>}
+      {completa && !mostrador && <p className="dx-nota">{comoPaga(cuenta.pagos)}</p>}
 
       <section className="dx-bloque">
         <h3>Ventas pendientes ({cuenta.ventas_pendientes})</h3>
@@ -133,13 +142,18 @@ export default function CuentaCliente({ clienteId, cuentas, onCambio }) {
           {cuenta.pendientes.slice(0, visibles).map((venta) => (
             <li key={venta.venta_id}>
               <Fila
-                titulo={`Venta Nº ${venta.numero} · falta ${dinero(venta.pendiente)}`}
+                titulo={`Venta Nº ${venta.numero}${mostrador ? ` · ${venta.cliente_nombre}` : ''} · falta ${dinero(venta.pendiente)}`}
                 detalle={`${fecha(venta.creado_en)} · ${venta.vencida ? 'venció' : 'vence'} ${fecha(venta.vence_en)}${
                   Number(venta.pagado) > 0 ? ` · pagado ${dinero(venta.pagado)}` : ''}${
-                  planIncluye('facturacion') && venta.marca ? ` · ${MARCAS_COBRO[venta.marca]}` : ''}`}
+                  situacionMarca(marcas[venta.venta_id]) ? ` · ${situacionMarca(marcas[venta.venta_id]).nombre}` : ''}`}
                 fin={<Insignia estado={venta.vencida ? 'urgente' : 'atencion'}>{venta.vencida ? 'Vencida' : 'Por vencer'}</Insignia>}
                 a={can('ventas_pedidos', 'ver') ? `/sales/orders?id=${venta.venta_id}` : undefined}
               />
+              {mostrador && puedeCobrar && (
+                <Boton onClick={() => { setPreparado({ ventaId: venta.venta_id }); setDialogo('cobro'); }}>
+                  <Banknote size={16} aria-hidden="true" /> Cobrar la venta Nº {venta.numero}
+                </Boton>
+              )}
             </li>
           ))}
         </ul>
@@ -182,7 +196,8 @@ export default function CuentaCliente({ clienteId, cuentas, onCambio }) {
       )}
 
       {dialogo === 'cobro' && (
-        <NuevoRecibo cuenta={cuenta} ventaId={preparado.ventaId} pedidoId={preparado.pedidoId} cuentas={cuentas}
+        <NuevoRecibo ventaId={preparado.ventaId} pedidoId={preparado.pedidoId} cuentas={cuentas}
+          cuenta={mostrador ? { ...cuenta, pendientes: cuenta.pendientes.filter((v) => v.venta_id === preparado.ventaId) } : cuenta}
           onCerrar={() => setDialogo('')}
           onRegistrado={async (nuevo) => {
             setDialogo('');

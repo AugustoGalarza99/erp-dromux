@@ -7,7 +7,7 @@ import { useAuth } from "../../../compartido/contextos/AuthContext";
 import { dinero } from "../../../compartido/utilidades/formato";
 import { friendlyError, notifyError, notifySuccess } from "../../../compartido/utilidades/notifications";
 import { createQuote, getCompanyProfile, getQuote } from "./quotes";
-import { getOrder, getQuoteSource } from "../pedidos/pedidos";
+import { getOrder, getQuoteSource, sueltoDe } from "../pedidos/pedidos";
 import { getDiscountPolicy, getSalePrices, listCustomers, listSaleProducts } from "../compartido/sales";
 import { addDays, discountOf, lineTotal, totales, unitPrice } from "./calculoPresupuesto";
 import ProductosPresupuesto from "./ProductosPresupuesto";
@@ -22,7 +22,8 @@ const nuevoInteresado = () => ({ name: "", taxId: "", email: "", phone: "", addr
  * no se pierde hasta crearlo.
  */
 export default function QuoteEditor({ abierto, copiar, onCancel, onCreated }) {
-  const { activeCompanyId, user } = useAuth();
+  const { activeCompanyId, user, can } = useAuth();
+  const puedeSuelto = can("ventas_productos_sueltos", "ver");
   const scope = [user?.id, activeCompanyId];
   const [paso, setPaso] = useState(0);
   const [customerId, setCustomerId] = useState("");
@@ -49,11 +50,15 @@ export default function QuoteEditor({ abierto, copiar, onCancel, onCreated }) {
   useEffect(() => {
     if (!abierto || !copiar || !copia.data || copiada === copiar) return;
     setCustomerId(copia.data.cliente_id ?? "");
-    setLines(copia.data.lineas.map((line) => ({
+    const copiables = copia.data.lineas.filter((line) => line.item_id || puedeSuelto);
+    if (copiables.length < copia.data.lineas.length) {
+      notifyError(new Error("Los productos sin cargar no se copiaron: tu rol no los puede vender."));
+    }
+    setLines(copiables.map((line) => (line.item_id ? {
       key: crypto.randomUUID(), itemId: line.item_id, quantity: String(Number(line.cantidad)),
       discount: Number(line.descuento_porcentaje) ? String(Number(line.descuento_porcentaje)) : "",
       discountReason: line.descuento_motivo ?? "",
-    })));
+    } : { key: crypto.randomUUID(), quantity: String(Number(line.cantidad)), suelto: sueltoDe(line) })));
     setPaso(0);
     setRequestId(crypto.randomUUID());
     setCopiada(copiar);
@@ -68,7 +73,7 @@ export default function QuoteEditor({ abierto, copiar, onCancel, onCreated }) {
   const policy = policyQuery.data ?? { max_discount_percent: 0, can_exceed: false };
   const canDiscount = Number(policy.max_discount_percent) > 0 || policy.can_exceed;
 
-  const ids = lines.map((line) => line.itemId);
+  const ids = lines.filter((line) => line.itemId).map((line) => line.itemId);
   const prices = useQuery({
     queryKey: ["quote-prices", ...scope, customerId, [...ids].sort().join(",")],
     queryFn: () => getSalePrices(activeCompanyId, customerId || null, ids),
@@ -78,6 +83,7 @@ export default function QuoteEditor({ abierto, copiar, onCancel, onCreated }) {
   const priceById = useMemo(() => Object.fromEntries((prices.data ?? []).map((row) => [row.item_id, row])), [prices.data]);
   const pricesReady = prices.isSuccess && !prices.isFetching;
   const baseOf = (itemId) => (pricesReady ? priceById[itemId]?.net_price ?? null : null);
+  const baseDe = (line) => (line.suelto ? Number(line.suelto.precio) || null : baseOf(line.itemId));
 
   const activeProducts = (products.data ?? []).filter((item) => item.active);
   const byId = Object.fromEntries(activeProducts.map((item) => [item.id, item]));
@@ -96,17 +102,17 @@ export default function QuoteEditor({ abierto, copiar, onCancel, onCreated }) {
   };
 
   const computed = lines.map((line) => {
-    const unit = unitPrice(baseOf(line.itemId), line);
-    return { line, unit, total: lineTotal(line.quantity, unit), tax: priceById[line.itemId]?.tax_percent ?? null };
+    const unit = unitPrice(baseDe(line), line);
+    return { line, unit, total: lineTotal(line.quantity, unit), tax: line.suelto?.impuesto_porcentaje ?? priceById[line.itemId]?.tax_percent ?? null };
   });
   const { net, breakdown, taxTotal } = totales(computed, taxIncluded);
   const total = showTax || taxIncluded ? net + taxTotal : net;
 
-  const discountsOk = lines.every((line) => discountOf(line) <= Number(policy.max_discount_percent)
+  const discountsOk = lines.every((line) => line.suelto || discountOf(line) <= Number(policy.max_discount_percent)
     || (policy.can_exceed && line.discountReason.trim().length >= 3));
   const qtyOk = lines.every((line) => /^\d{1,12}(\.\d{1,6})?$/.test(line.quantity) && Number(line.quantity) > 0);
   const customerOk = customerId || prospect.name.trim().length >= 2;
-  const productsOk = lines.length > 0 && lines.length <= 200 && pricesReady && lines.every((l) => baseOf(l.itemId) != null)
+  const productsOk = lines.length > 0 && lines.length <= 200 && (!ids.length || pricesReady) && lines.every((l) => baseDe(l) != null)
     && discountsOk && qtyOk;
   const ready = productsOk && customerOk && validUntil >= hoy();
   const puedeSeguir = paso === 0 ? Boolean(customerOk) : paso === 1 ? productsOk : ready;
@@ -156,10 +162,10 @@ export default function QuoteEditor({ abierto, copiar, onCancel, onCreated }) {
       const customer = (customers.data ?? []).find((c) => c.id === customerId);
       const [profile, pdf] = await Promise.all([getCompanyProfile(activeCompanyId), import("./quotePdf")]);
       const rows = computed.map(({ line, unit, total: lineAmount, tax }, index) => {
-        const item = byId[line.itemId];
+        const item = line.suelto ? { name: line.suelto.descripcion, units: { symbol: line.suelto.unidad } } : byId[line.itemId];
         return {
           line_no: index + 1, item_code: item?.code ?? "", item_name: item?.name ?? "", unit_symbol: item?.units?.symbol ?? "",
-          quantity: Number(line.quantity), list_unit_price: baseOf(line.itemId), discount_percent: discountOf(line),
+          quantity: Number(line.quantity), list_unit_price: baseDe(line), discount_percent: discountOf(line),
           unit_price: unit, line_total: lineAmount, tax_percent: tax ?? 0,
         };
       });
@@ -243,6 +249,7 @@ export default function QuoteEditor({ abierto, copiar, onCancel, onCreated }) {
             <ProductosPresupuesto
               lines={lines} productos={activeProducts} byId={byId} priceById={priceById} pricesReady={pricesReady}
               baseOf={baseOf} policy={policy} canDiscount={canDiscount} onAdd={add} onChange={change} onRemove={remove}
+              onSuelto={puedeSuelto ? (line) => { setLines((current) => [...current, line]); setRequestId(crypto.randomUUID()); } : undefined}
             />
           </div>
 

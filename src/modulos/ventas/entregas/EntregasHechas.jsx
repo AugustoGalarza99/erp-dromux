@@ -9,7 +9,8 @@ import { logoDocumentos } from '../../../compartido/servicios/logoDocumentos';
 import { cantidad, dinero, fechaHora } from '../../../compartido/utilidades/formato';
 import { friendlyError, notifyError, notifySuccess } from '../../../compartido/utilidades/notifications';
 import { contar } from '../../../compartido/utilidades/plural';
-import { MARCAS } from '../pedidos/estadoPedido';
+import { situacionMarca } from '../../facturacion/compartido/estados';
+import { getMarcas } from '../../facturacion/compartido/facturacion';
 import { confirmReceipt } from './entregas';
 import { remitoDeEntrega } from './entregaDocumento';
 
@@ -20,7 +21,8 @@ export function useRemitoPdf() {
   const { activeCompanyId, activeCompany, planIncluye } = useAuth();
   return async (entrega, pedido) => {
     try {
-      const marca = planIncluye('facturacion') ? MARCAS[pedido.marca] : '';
+      const vigentes = planIncluye('facturacion') ? await getMarcas(activeCompanyId, [pedido.id], []) : {};
+      const marca = situacionMarca(vigentes[pedido.id])?.nombre ?? '';
       const { downloadDeliveryNotePdf } = await import('../../stock/remitos/deliveryNotePdf');
       downloadDeliveryNotePdf(remitoDeEntrega(entrega, pedido, marca), activeCompany?.name, '',
         await logoDocumentos(activeCompanyId));

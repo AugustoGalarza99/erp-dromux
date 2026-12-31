@@ -17,7 +17,10 @@ import { dinero, fecha } from '../../../compartido/utilidades/formato';
 import { friendlyError } from '../../../compartido/utilidades/notifications';
 import { listDeliveryNotes } from '../../stock/remitos/deliveryNotes';
 import { entregaDe, estaAnulada } from '../compartido/estadoVenta';
+import { refrescarVentas } from '../compartido/refrescarVentas';
 import { listSales } from '../compartido/sales';
+import { situacionMarca } from '../../facturacion/compartido/estados';
+import { useMarcas } from '../../facturacion/compartido/marcas';
 import DetalleVenta from './DetalleVenta';
 import NuevaVenta from './NuevaVenta';
 
@@ -57,6 +60,7 @@ export default function SalesOrdersPage() {
   const visibles = filtradas.slice(page * POR_PAGINA, (page + 1) * POR_PAGINA);
   const pedida = todas.find((sale) => sale.id === params.get('id'));
   const elegida = pedida ?? visibles[0];
+  const marcas = useMarcas({ ventas: [...visibles.map((v) => v.id), elegida?.id] });
   const hasFilters = Boolean(search || filtro);
 
   function cambiar(cambios) {
@@ -77,23 +81,7 @@ export default function SalesOrdersPage() {
     cambiar({ id: null });
   }
 
-  const actualizar = () => Promise.all([
-    client.invalidateQueries({ queryKey: ['sales-history', user?.id, activeCompanyId] }),
-    client.invalidateQueries({ queryKey: ['delivery-notes', user?.id, activeCompanyId] }),
-    client.invalidateQueries({ queryKey: ['deudores'] }),
-    client.invalidateQueries({ queryKey: ['sale-balances'] }),
-    client.invalidateQueries({ queryKey: ['sale-lots'] }),
-    client.invalidateQueries({ queryKey: ['stock'] }),
-    client.invalidateQueries({ queryKey: ['treasury-balances'] }),
-    client.invalidateQueries({ queryKey: ['treasury-entries'] }),
-    client.invalidateQueries({ queryKey: ['erp-dashboard'] }),
-    client.invalidateQueries({ queryKey: ['operational-alerts'] }),
-    client.invalidateQueries({ queryKey: ['production-reservations'] }),
-    client.invalidateQueries({ queryKey: ['planning-availability'] }),
-    client.invalidateQueries({ queryKey: ['sales-profit'] }),
-    client.invalidateQueries({ queryKey: ['sales-profit-detail'] }),
-    client.invalidateQueries({ queryKey: ['operational-report'] }),
-  ]);
+  const actualizar = () => refrescarVentas(client);
 
   const nueva = puedeVender && (
     <Boton variante="principal" onClick={() => cambiar({ nueva: '1' })}>
@@ -129,7 +117,8 @@ export default function SalesOrdersPage() {
                 seleccionada={sale.id === elegida?.id}
                 onClick={() => cambiar({ id: sale.id })}
                 titulo={`Nº ${sale.number} · ${sale.customer_name}`}
-                detalle={`${fecha(sale.created_at)} · ${dinero(sale.total)}`}
+                detalle={`${fecha(sale.created_at)} · ${dinero(sale.total)}${
+                  situacionMarca(marcas[sale.id]) ? ` · ${situacionMarca(marcas[sale.id]).nombre}` : ''}`}
                 fin={estaAnulada(sale)
                   ? <Insignia estado="urgente">Anulada</Insignia>
                   : entrega && <Insignia estado={entrega.insignia}>{entrega.nombre}</Insignia>}
@@ -165,7 +154,7 @@ export default function SalesOrdersPage() {
           onVolver={() => cambiar({ id: null })}
           lista={lista}
           detalle={elegida ? (
-            <DetalleVenta key={elegida.id} sale={elegida} notes={notes} onActualizar={actualizar} />
+            <DetalleVenta key={elegida.id} sale={elegida} marca={marcas[elegida.id]} notes={notes} onActualizar={actualizar} />
           ) : (
             <Vacio titulo="Nada en este filtro" texto="Elegí otro filtro o buscá por número o cliente." />
           )}

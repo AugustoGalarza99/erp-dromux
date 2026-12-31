@@ -27,6 +27,8 @@ export function cantidadSinRemito(sale, line, notes) {
  * y la venta es anterior al más viejo de ellos.
  */
 export function entregaDe(sale, notes) {
+  // En el mostrador la persona se lleva la mercadería: el remito es optativo.
+  if (sale.mostrador) return { nombre: 'Entregada en el acto', insignia: 'bien', completas: 0, total: 0, completa: true, enElActo: true };
   if (!notes) return null;
   if (notes.length >= 100 && sale.created_at < notes.at(-1).created_at) return null;
   const vigentes = sale.sale_lines.filter((line) => cantidadVigente(sale, line) > 0.000001);

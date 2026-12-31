@@ -38,7 +38,7 @@ function Renglon({ linea, ajuste, reparto, pedido, depositoPorDefecto, onCambiar
       <div className="vta-entrega-datos">
         <strong>{linea.item_nombre}</strong>
         <span className="dx-sub">
-          {linea.item_codigo} · quedan {enUnidad(linea.pendiente)}
+          {linea.item_codigo || 'Sin cargar'} · quedan {enUnidad(linea.pendiente)}
           {pedido.usa_stock && !linea.sin_control_de_stock
             ? ` · se pueden entregar ${enUnidad(linea.se_puede_entregar)}` : ''}
         </span>
@@ -55,7 +55,7 @@ function Renglon({ linea, ajuste, reparto, pedido, depositoPorDefecto, onCambiar
         value={cantidadElegida(linea, ajuste)}
         onChange={(e) => onCambiar({ texto: e.target.value })}
       />
-      {pedido.usa_stock && linea.sin_control_de_stock && pedido.depositos.length > 1 && (
+      {pedido.usa_stock && linea.sin_control_de_stock && !linea.suelto && pedido.depositos.length > 1 && (
         <Campo etiqueta="Depósito" como="select" value={ajuste?.deposito || depositoPorDefecto}
           onChange={(e) => onCambiar({ deposito: e.target.value })}>
           {pedido.depositos.map((d) => <option key={d.id} value={d.id}>{d.nombre}</option>)}

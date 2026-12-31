@@ -14,11 +14,11 @@ export default function ConVistas({ ruta, contenidos }) {
   const { can, planIncluye } = useAuth();
   const [parametros, setParametros] = useSearchParams();
   const pantalla = pantallaDe(ruta);
-  const permitidas = pantalla.vistas.filter((vista) => can(vista.recurso, 'ver'));
+  const permitidas = pantalla.vistas.filter((vista) => can(vista.recurso, vista.accion ?? 'ver'));
   const pedida = pantalla.vistas.find((vista) => vista.id === parametros.get('vista'));
   const vista = pedida ?? permitidas[0] ?? pantalla.vistas[0];
 
-  if (!can(vista.recurso, 'ver')) {
+  if (!can(vista.recurso, vista.accion ?? 'ver')) {
     return <Restringida fueraDelPlan={!planIncluye(vista.recurso)} />;
   }
 

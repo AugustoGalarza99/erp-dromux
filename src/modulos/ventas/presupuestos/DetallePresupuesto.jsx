@@ -23,7 +23,7 @@ const authorOf = (label) => (!label || hasInternalId(label) ? "Usuario" : label)
 
 const COLUMNAS = [
   { clave: "item_name", titulo: "Producto", render: (line) => (
-    <span>{line.item_name}<small className="dx-sub">{line.item_code}{Number(line.discount_percent) > 0 ? ` · descuento ${line.discount_percent} %` : ""}</small></span>
+    <span>{line.item_name}<small className="dx-sub">{line.item_code || "Sin cargar"}{Number(line.discount_percent) > 0 ? ` · descuento ${line.discount_percent} %` : ""}</small></span>
   ) },
   { clave: "quantity", titulo: "Cantidad", numero: true, render: (line) => cantidad(line.quantity, { unidad: line.unit_symbol }) },
   { clave: "unit_price", titulo: "Precio c/u", numero: true, render: (line) => dinero(line.unit_price) },

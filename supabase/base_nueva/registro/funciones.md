@@ -10,7 +10,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | activate_item_lots | Aplicación | p_company uuid, p_item uuid | empresas, stock_depositos, stock_items, stock_lotes, stock_lotes_aperturas, stock_lotes_saldos, stock_saldos |
 | add_exchange_rate | Aplicación | p_company uuid, p_type uuid, p_rate numeric, p_date date | empresas, finanzas_cotizaciones, finanzas_tipos_cambio |
 | add_exchange_rate_type | Aplicación | p_company uuid, p_name text | finanzas_tipos_cambio |
-| adjust_sale | Aplicación | p_company uuid, p_sale uuid, p_kind text, p_reason text, p_lines jsonb, p_request_id uuid | stock_lotes, stock_remitos, ventas, ventas_ajustes, ventas_ajustes_lineas, ventas_lineas, ventas_pedidos, ventas_pedidos_lineas |
+| adjust_sale | Aplicación | p_company uuid, p_sale uuid, p_kind text, p_reason text, p_lines jsonb, p_request_id uuid | facturacion_comprobantes, stock_lotes, stock_remitos, ventas, ventas_ajustes, ventas_ajustes_lineas, ventas_lineas, ventas_pedidos, ventas_pedidos_lineas |
 | adjust_supplier_prices | Aplicación | p_company uuid, p_supplier uuid, p_item uuid, p_percent numeric, p_request_id uuid | compras_proveedores, compras_proveedores_ajustes_precio, compras_proveedores_items, empresas, stock_items |
 | archived_records | Aplicación | p_company uuid, p_resource text, p_search text, p_page integer | finanzas_cotizaciones, stock_items |
 | assign_customer_price_list | Aplicación | p_company uuid, p_customer uuid, p_list uuid | ventas_clientes, ventas_clientes_listas, ventas_listas_precios |
@@ -45,7 +45,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | erp_admin_price_list_rows | Aplicación | p_company uuid, p_list uuid, p_search text, p_filter text, p_page integer, p_page_size integer | ventas_listas_precios, ventas_precios_config |
 | erp_admin_product_costs | Aplicación | p_company uuid, p_search text |  |
 | erp_admin_sales_profit_detail | Aplicación | p_company uuid, p_from date, p_to date, p_search text, p_page integer | ventas, ventas_ajustes, ventas_ajustes_lineas, ventas_lineas |
-| erp_admin_sales_profit_summary | Aplicación | p_company uuid | ventas_ajustes_lineas, ventas_lineas |
+| erp_admin_sales_profit_summary | Aplicación | p_company uuid | ventas_ajustes, ventas_ajustes_lineas, ventas_lineas |
 | erp_can_manufacture | Aplicación | p_company uuid, p_product uuid, p_quantity numeric | produccion_formulas, produccion_formulas_lineas, produccion_ordenes, produccion_reservas_ubicaciones, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_saldos, stock_unidades |
 | erp_company_profile | Aplicación | p_company uuid | empresas, empresas_perfil |
 | erp_dashboard | Aplicación | p_company uuid | compras_ordenes, produccion_formulas, stock_items, ventas |
@@ -75,7 +75,8 @@ _Generado por `documentar.mjs`; no editar a mano._
 | facturacion_guardar_acceso | Interna | p_entorno text, p_token text, p_firma text, p_vence timestamp with time zone | private.facturacion_accesos |
 | facturacion_guardar_opciones | Aplicación | p_empresa uuid, p_datos jsonb | empresas, facturacion_config |
 | facturacion_guardar_punto_venta | Aplicación | p_empresa uuid, p_punto uuid, p_datos jsonb | empresas, facturacion_comprobantes, facturacion_puntos_venta |
-| facturacion_iniciar_envio | Interna | p_empresa uuid, p_comprobante uuid, p_numero bigint | empresas, facturacion_comprobantes, facturacion_comprobantes_lineas |
+| facturacion_iniciar_envio | Interna | p_empresa uuid, p_comprobante uuid, p_numero bigint | empresas, facturacion_comprobantes, facturacion_comprobantes_lineas, ventas, ventas_pedidos |
+| facturacion_libro_iva | Aplicación | p_empresa uuid, p_desde date, p_hasta date | facturacion_comprobantes |
 | facturacion_marcas | Aplicación | p_empresa uuid, p_pedidos uuid[], p_ventas uuid[] | ventas, ventas_pedidos |
 | facturacion_opciones | Aplicación | p_empresa uuid | empresas_perfil, facturacion_comprobantes, facturacion_config, facturacion_puntos_venta |
 | facturacion_pagina_comprobantes | Aplicación | p_empresa uuid, p_busqueda text, p_estado text, p_desde date, p_hasta date, p_pagina integer, p_tamano integer | facturacion_comprobantes |
@@ -101,7 +102,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | list_production_runs | Aplicación | p_company uuid | produccion_fabricaciones, produccion_fabricaciones_lineas |
 | my_company_access | Aplicación |  | ajustes_roles, empresas, empresas_usuarios, private.soporte_operadores |
 | post_production_run | Aplicación | p_company uuid, p_product uuid, p_request_id uuid, p_quantity numeric, p_warehouse uuid, p_output_lot text, p_expires_on date, p_note text, p_inputs jsonb | produccion_fabricaciones, produccion_fabricaciones_lineas, produccion_formulas, produccion_formulas_lineas, stock_items |
-| post_sale | Aplicación | p_company uuid, p_customer uuid, p_note text, p_lines jsonb, p_request_id uuid, p_mark text | empresas, empresas_numeradores, produccion_fabricaciones, stock_depositos, stock_items, stock_unidades, ventas, ventas_clientes, ventas_lineas, ventas_precios_config |
+| post_sale | Aplicación | p_company uuid, p_customer uuid, p_note text, p_lines jsonb, p_request_id uuid, p_mark text |  |
 | post_sale_payment | Aplicación | p_company uuid, p_sale uuid, p_amount numeric, p_method text, p_paid_on date, p_reference text, p_note text, p_request_id uuid | ventas, ventas_cobros |
 | post_sale_payment_to_account | Aplicación | p_company uuid, p_sale uuid, p_amount numeric, p_method text, p_paid_on date, p_reference text, p_note text, p_request_id uuid, p_account uuid | finanzas_cobros_cuentas, finanzas_cuentas |
 | post_sale_with_payment | Aplicación | p_company uuid, p_customer uuid, p_note text, p_lines jsonb, p_request_id uuid, p_payment_request_id uuid, p_payment_mode text, p_amount numeric, p_method text, p_account uuid, p_mark text | finanzas_cuentas, ventas, ventas_cobros_antiduplicado |
@@ -140,7 +141,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | return_production_material | Aplicación | p_company uuid, p_job uuid, p_issue uuid, p_quantity numeric, p_note text, p_request_id uuid | produccion_ordenes, produccion_ordenes_eventos, stock_lotes |
 | reverse_sale_payment | Aplicación | p_company uuid, p_payment uuid, p_reason text | ventas, ventas_cobros, ventas_cobros_reversiones |
 | rls_auto_enable | Aplicación |  |  |
-| sale_credit_balance | Aplicación | p_company uuid, p_sale uuid | ventas, ventas_aplicaciones, ventas_recibos, ventas_reintegros |
+| sale_credit_balance | Aplicación | p_company uuid, p_sale uuid | ventas, ventas_ajustes, ventas_aplicaciones, ventas_recibos, ventas_reintegros |
 | sale_receivables | Aplicación | p_company uuid, p_page integer, p_search text |  |
 | save_company_profile | Aplicación | p_company uuid, p_legal_name text, p_tax_id text, p_tax_condition text, p_address text, p_phone text, p_email text, p_website text, p_logo text | empresas_perfil |
 | save_item_sale_settings | Aplicación | p_company uuid, p_item uuid, p_tax numeric, p_content numeric, p_content_unit uuid | stock_items, ventas_items_config |
@@ -174,34 +175,52 @@ _Generado por `documentar.mjs`; no editar a mano._
 | treasury_activity | Aplicación | p_company uuid | finanzas_cobros_cuentas, finanzas_movimientos, ventas, ventas_cobros, ventas_cobros_reversiones, ventas_recibos |
 | treasury_balances | Aplicación | p_company uuid | finanzas_cobros_cuentas, finanzas_cuentas, finanzas_movimientos, ventas_cobros, ventas_cobros_reversiones |
 | update_company_role | Aplicación | p_company uuid, p_role uuid, p_name text, p_permissions jsonb | ajustes_roles, ajustes_roles_permisos |
+| ventas_anular_liquidacion | Aplicación | p_empresa uuid, p_liquidacion uuid, p_motivo text | ventas_comisiones_liquidaciones, ventas_comisiones_pagos |
+| ventas_anular_pago_liquidacion | Aplicación | p_empresa uuid, p_liquidacion uuid, p_motivo text | finanzas_movimientos, ventas_comisiones_liquidaciones, ventas_comisiones_pagos |
 | ventas_anular_recibo | Aplicación | p_empresa uuid, p_recibo uuid, p_motivo text | ventas_recibos |
-| ventas_aplicar_a_favor | Aplicación | p_empresa uuid, p_cliente uuid, p_aplicaciones jsonb, p_solicitud uuid | empresas, ventas, ventas_aplicaciones |
+| ventas_aplicar_a_favor | Aplicación | p_empresa uuid, p_cliente uuid, p_aplicaciones jsonb, p_solicitud uuid | empresas, ventas, ventas_aplicaciones, ventas_clientes |
 | ventas_autorizar_pedido | Aplicación | p_empresa uuid, p_pedido uuid, p_aprobar boolean, p_motivo text, p_confirma_limite boolean | empresas, ventas_clientes, ventas_pedidos, ventas_pedidos_estados |
 | ventas_cancelar_pedido | Aplicación | p_empresa uuid, p_pedido uuid, p_motivo text | empresas, ventas_pedidos, ventas_pedidos_estados, ventas_pedidos_lineas |
+| ventas_comision_de_venta | Aplicación | p_empresa uuid, p_venta uuid | ventas_comisiones, ventas_comisiones_partes |
 | ventas_confirmar_recepcion | Aplicación | p_empresa uuid, p_remito uuid, p_recibio text | empresas, stock_remitos, ventas |
+| ventas_corregir_comision | Aplicación | p_empresa uuid, p_venta uuid, p_vendedor uuid, p_motivo text | empresas, ventas, ventas_comisiones, ventas_comisiones_partes, ventas_precios_config, ventas_vendedores |
 | ventas_crear_pedido | Aplicación | p_empresa uuid, p_datos jsonb, p_solicitud uuid | empresas, empresas_numeradores, ventas_clientes, ventas_pedidos, ventas_pedidos_estados, ventas_pedidos_lineas, ventas_presupuestos, ventas_presupuestos_estados |
 | ventas_cuenta_cliente | Aplicación | p_empresa uuid, p_cliente uuid, p_desde date, p_hasta date, p_pagina integer | ventas_aplicaciones, ventas_clientes, ventas_pedidos, ventas_recibos |
 | ventas_dar_de_baja_apartado | Aplicación | p_empresa uuid, p_item uuid, p_deposito uuid, p_cantidad numeric, p_motivo text, p_solicitud uuid, p_lote text, p_vencimiento date |  |
+| ventas_datos_de_remitos | Aplicación | p_empresa uuid, p_ventas uuid[] | ventas |
+| ventas_detalle_comisiones | Aplicación | p_empresa uuid, p_persona uuid, p_hasta date, p_filtro text, p_busqueda text, p_pagina integer, p_tamano integer | ventas, ventas_pedidos |
+| ventas_detalle_liquidacion | Aplicación | p_empresa uuid, p_liquidacion uuid | finanzas_cuentas, ventas, ventas_comisiones_liquidaciones, ventas_comisiones_liquidaciones_lineas, ventas_comisiones_pagos, ventas_pedidos |
 | ventas_detalle_pedido | Aplicación | p_empresa uuid, p_pedido uuid | produccion_ordenes, ventas_listas_precios, ventas_pedidos, ventas_pedidos_estados, ventas_pedidos_fabricaciones, ventas_pedidos_lineas, ventas_presupuestos |
 | ventas_detalle_recibo | Aplicación | p_empresa uuid, p_recibo uuid | finanzas_cheques, finanzas_cobros_cuentas, finanzas_cuentas, ventas, ventas_aplicaciones, ventas_cobros, ventas_pedidos, ventas_recibos |
-| ventas_devolver_dinero | Aplicación | p_empresa uuid, p_cliente uuid, p_datos jsonb, p_solicitud uuid | empresas, finanzas_cuentas, ventas_clientes, ventas_reintegros |
+| ventas_devolver_dinero | Aplicación | p_empresa uuid, p_cliente uuid, p_datos jsonb, p_solicitud uuid | empresas, finanzas_cuentas, ventas, ventas_clientes, ventas_reintegros |
 | ventas_eliminar_cliente | Aplicación | p_empresa uuid, p_cliente uuid | ventas_clientes |
 | ventas_eliminar_tipo_cliente | Aplicación | p_empresa uuid, p_tipo uuid | ventas_clientes_tipos |
 | ventas_entregar_pedido | Aplicación | p_empresa uuid, p_pedido uuid, p_datos jsonb, p_solicitud uuid | empresas, empresas_numeradores, produccion_fabricaciones, stock_depositos, stock_items, stock_lotes, stock_remitos, stock_remitos_lineas, ventas, ventas_lineas, ventas_pedidos, ventas_pedidos_lineas |
+| ventas_estadisticas | Aplicación | p_empresa uuid, p_desde date, p_hasta date | ventas, ventas_ajustes, ventas_ajustes_lineas, ventas_clientes, ventas_lineas, ventas_listas_precios |
 | ventas_fabricar_faltante | Aplicación | p_empresa uuid, p_pedido uuid, p_lineas jsonb, p_deposito uuid, p_fecha date, p_solicitud uuid | produccion_ordenes, stock_items, ventas_pedidos, ventas_pedidos_fabricaciones, ventas_pedidos_lineas |
 | ventas_guardar_cliente | Aplicación | p_empresa uuid, p_cliente uuid, p_datos jsonb | empresas, empresas_usuarios, ventas_clientes, ventas_clientes_listas, ventas_clientes_tipos, ventas_listas_precios |
 | ventas_guardar_opciones | Aplicación | p_empresa uuid, p_opciones jsonb | ventas_pedidos_lineas, ventas_precios_config |
+| ventas_guardar_opciones_comisiones | Aplicación | p_empresa uuid, p_datos jsonb | empresas, ventas_precios_config |
+| ventas_guardar_porcentajes | Aplicación | p_empresa uuid, p_porcentajes jsonb | empresas, ventas_comisiones_porcentajes, ventas_listas_precios, ventas_vendedores |
 | ventas_guardar_tipo_cliente | Aplicación | p_empresa uuid, p_tipo uuid, p_nombre text, p_lista uuid, p_activo boolean | ventas_clientes_tipos, ventas_listas_precios |
+| ventas_guardar_vendedor | Aplicación | p_empresa uuid, p_persona uuid, p_datos jsonb | empresas, empresas_usuarios, ventas_vendedores, ventas_vendedores_equipos |
+| ventas_liquidar_comisiones | Aplicación | p_empresa uuid, p_hasta date, p_personas jsonb, p_solicitud uuid | empresas, empresas_numeradores, ventas_comisiones_liquidaciones, ventas_comisiones_liquidaciones_lineas, ventas_precios_config |
 | ventas_listas_para_cliente | Aplicación | p_empresa uuid, p_cliente uuid | ventas_clientes, ventas_listas_precios |
 | ventas_opciones | Aplicación | p_empresa uuid |  |
+| ventas_opciones_comisiones | Aplicación | p_empresa uuid | empresas_usuarios, ventas_comisiones_porcentajes, ventas_listas_precios, ventas_precios_config, ventas_vendedores, ventas_vendedores_equipos |
+| ventas_pagar_liquidacion | Aplicación | p_empresa uuid, p_liquidacion uuid, p_datos jsonb, p_solicitud uuid | empresas, finanzas_cuentas, ventas_comisiones_liquidaciones, ventas_comisiones_pagos |
 | ventas_pagina_deudores | Aplicación | p_empresa uuid, p_busqueda text, p_filtro text, p_marca text, p_vendedor uuid, p_pagina integer, p_tamano integer | ventas_clientes |
 | ventas_pagina_entregas | Aplicación | p_empresa uuid, p_busqueda text, p_filtro text, p_pagina integer, p_tamano integer | stock_items, ventas_pedidos, ventas_pedidos_lineas |
+| ventas_pagina_liquidaciones | Aplicación | p_empresa uuid, p_persona uuid, p_estado text, p_pagina integer, p_tamano integer | ventas_comisiones_liquidaciones, ventas_comisiones_pagos |
 | ventas_pagina_pedidos | Aplicación | p_empresa uuid, p_busqueda text, p_filtro text, p_pagina integer, p_tamano integer | produccion_ordenes, stock_items, ventas_pedidos, ventas_pedidos_fabricaciones, ventas_pedidos_lineas |
 | ventas_personas | Aplicación | p_empresa uuid | empresas_usuarios |
 | ventas_preparar_entrega | Aplicación | p_empresa uuid, p_pedido uuid | produccion_ordenes, produccion_reservas_ubicaciones, stock_depositos, stock_items, stock_lotes, stock_lotes_saldos, stock_saldos, ventas_pedidos, ventas_pedidos_lineas |
 | ventas_registrar_recibo | Aplicación | p_empresa uuid, p_datos jsonb, p_solicitud uuid | compras_proveedores, empresas, finanzas_cuentas, ventas, ventas_clientes, ventas_pedidos, ventas_recibos |
+| ventas_resumen_comisiones | Aplicación | p_empresa uuid, p_hasta date, p_busqueda text, p_pagina integer, p_tamano integer | ventas_comisiones, ventas_comisiones_liquidaciones, ventas_comisiones_pagos, ventas_comisiones_partes, ventas_vendedores |
 | ventas_revisar_pedido | Aplicación | p_empresa uuid, p_datos jsonb | stock_items |
+| ventas_sin_vendedor | Aplicación | p_empresa uuid, p_busqueda text, p_pagina integer, p_tamano integer | ventas, ventas_comisiones |
 | ventas_situacion_cliente | Aplicación | p_empresa uuid, p_cliente uuid | ventas_clientes |
+| ventas_vender_mostrador | Aplicación | p_empresa uuid, p_datos jsonb, p_solicitud uuid | ventas |
 | void_delivery_note | Aplicación | p_company uuid, p_note uuid, p_reason text | produccion_ordenes, produccion_ordenes_eventos, stock_lotes, stock_remitos, stock_remitos_lineas, stock_remitos_reversiones, ventas |
 | private.access_audit_immutable | Interna |  |  |
 | private.autor_de_ventas_visible | Interna | p_company uuid |  |
@@ -232,7 +251,7 @@ _Generado por `documentar.mjs`; no editar a mano._
 | private.facturacion_numero | Interna | p_punto integer, p_numero bigint |  |
 | private.facturacion_parametro | Interna | p_codigo text, p_fecha date | private.facturacion_parametros |
 | private.facturacion_pasar_a_cuenta | Interna | p_empresa uuid, p_comprobante uuid | facturacion_comprobantes |
-| private.facturacion_receptor | Interna | p_empresa uuid, p_cliente uuid, p_emisor text | ventas_clientes |
+| private.facturacion_receptor | Interna | p_empresa uuid, p_cliente uuid, p_emisor text, p_venta uuid, p_dato jsonb | ventas, ventas_clientes |
 | private.facturacion_repartir_credito | Interna | p_empresa uuid, p_pedido uuid, p_venta uuid, p_lineas jsonb, p_suma_iva boolean | ventas, ventas_ajustes, ventas_ajustes_lineas, ventas_lineas |
 | private.facturacion_saldos | Interna | p_empresa uuid, p_pedidos uuid[], p_ventas uuid[] | facturacion_comprobantes, facturacion_comprobantes_lineas, ventas, ventas_ajustes_lineas, ventas_lineas, ventas_pedidos_lineas |
 | private.facturacion_situaciones | Interna | p_empresa uuid, p_pedidos uuid[], p_ventas uuid[] | facturacion_comprobantes, ventas, ventas_pedidos |
@@ -304,15 +323,26 @@ _Generado por `documentar.mjs`; no editar a mano._
 | private.support_session_active | Interna | p_company uuid | empresas, private.soporte_operadores, private.soporte_sesiones |
 | private.sync_preferred_material_cost | Interna | p_company uuid, p_item uuid | compras_proveedores_items, stock_items |
 | private.touch_item_updated_at | Interna |  |  |
+| private.venta_visible | Interna | p_empresa uuid, p_venta uuid | ventas |
 | private.ventas_ajustar_reservas | Interna | p_empresa uuid, p_item uuid | stock_items, ventas_pedidos, ventas_pedidos_lineas |
+| private.ventas_anotar_comision | Interna |  | empresas_usuarios, ventas_clientes, ventas_comisiones, ventas_pedidos, ventas_precios_config, ventas_vendedores |
 | private.ventas_anotar_estado | Interna | p_empresa uuid, p_pedido uuid, p_anterior text, p_nuevo text, p_motivo text | ventas_pedidos, ventas_pedidos_estados |
+| private.ventas_anotar_partes | Interna | p_empresa uuid, p_venta uuid, p_vendedor uuid, p_solo_vendedor boolean | empresas_usuarios, ventas, ventas_comisiones_partes, ventas_lineas, ventas_vendedores, ventas_vendedores_equipos |
 | private.ventas_apartar_pedido | Interna | p_empresa uuid, p_pedido uuid | ventas_pedidos_lineas |
 | private.ventas_aplicacion_controlada | Interna |  | ventas, ventas_aplicaciones, ventas_recibos, ventas_reintegros |
 | private.ventas_asignar_fabricado | Interna |  | ventas_pedidos_fabricaciones, ventas_pedidos_lineas |
 | private.ventas_calcular_pedido | Interna | p_empresa uuid, p_datos jsonb | empresas_usuarios, stock_items, stock_unidades, ventas_clientes, ventas_listas_precios, ventas_pedidos, ventas_presupuestos, ventas_presupuestos_lineas |
 | private.ventas_cliente_documento | Interna |  |  |
+| private.ventas_cliente_mostrador | Interna | p_empresa uuid | ventas_clientes |
+| private.ventas_comision_porcentaje | Interna | p_empresa uuid, p_papel text, p_persona uuid, p_lista uuid, p_fecha date | ventas_comisiones_porcentajes |
+| private.ventas_comision_protegida | Interna |  |  |
+| private.ventas_comisiones_a_cargo | Interna | p_empresa uuid, p_persona uuid | ventas_vendedores, ventas_vendedores_equipos |
+| private.ventas_comisiones_de_todos | Interna | p_empresa uuid |  |
+| private.ventas_comisiones_ganadas | Interna | p_empresa uuid, p_hasta date, p_persona uuid, p_venta uuid | ventas, ventas_ajustes, ventas_ajustes_lineas, ventas_aplicaciones, ventas_comisiones, ventas_comisiones_partes, ventas_lineas, ventas_recibos |
+| private.ventas_comisiones_saldos | Interna | p_empresa uuid, p_hasta date, p_persona uuid | ventas_comisiones_liquidaciones, ventas_comisiones_liquidaciones_lineas |
 | private.ventas_completar_reservas | Interna | p_empresa uuid, p_item uuid | stock_items, ventas_pedidos, ventas_pedidos_lineas |
 | private.ventas_configuracion | Interna | p_empresa uuid | ventas_precios_config |
+| private.ventas_contacto | Interna | p_dato jsonb |  |
 | private.ventas_cuenta_completa | Interna | p_empresa uuid, p_cliente uuid | ventas_clientes |
 | private.ventas_de_persona_visible | Interna | p_empresa uuid, p_vendedor uuid |  |
 | private.ventas_descontar_entrega | Interna | p_empresa uuid, p_pedido uuid, p_item uuid, p_cantidad numeric | ventas_pedidos_lineas |
@@ -320,20 +350,24 @@ _Generado por `documentar.mjs`; no editar a mano._
 | private.ventas_deuda | Interna | p_empresa uuid, p_cliente uuid | ventas_pedidos, ventas_pedidos_lineas |
 | private.ventas_entregas_de_pedido | Interna | p_empresa uuid, p_pedido uuid, p_con_importes boolean | stock_remitos, ventas, ventas_ajustes, ventas_ajustes_lineas, ventas_lineas |
 | private.ventas_faltantes | Interna | p_empresa uuid, p_pedido uuid | produccion_formulas, produccion_ordenes, stock_items, ventas_pedidos_fabricaciones, ventas_pedidos_lineas |
-| private.ventas_guardar_recibo | Interna | p_empresa uuid, p_cliente uuid, p_pedido uuid, p_fecha date, p_nota text, p_medios jsonb, p_aplicaciones jsonb, p_solicitud uuid, p_envio jsonb | empresas_numeradores, finanzas_cheques, finanzas_cobros_cuentas, ventas_aplicaciones, ventas_clientes, ventas_cobros, ventas_recibos |
+| private.ventas_guardar_recibo | Interna | p_empresa uuid, p_cliente uuid, p_pedido uuid, p_fecha date, p_nota text, p_medios jsonb, p_aplicaciones jsonb, p_solicitud uuid, p_envio jsonb | empresas_numeradores, finanzas_cheques, finanzas_cobros_cuentas, ventas, ventas_aplicaciones, ventas_clientes, ventas_cobros, ventas_recibos |
 | private.ventas_guardar_reintegro | Interna | p_empresa uuid, p_cliente uuid, p_venta uuid, p_cuenta uuid, p_medio text, p_importe numeric, p_motivo text, p_solicitud uuid | ventas_aplicaciones, ventas_reintegros |
 | private.ventas_liberar_sobrante | Interna | p_empresa uuid, p_venta uuid, p_autor uuid | ventas_aplicaciones, ventas_recibos |
 | private.ventas_lista_de_datos | Interna | p_lista jsonb, p_campos text[], p_obligatorio text, p_nombre text |  |
 | private.ventas_listas_permitidas | Interna | p_empresa uuid, p_cliente uuid | ventas_clientes, ventas_clientes_listas, ventas_clientes_tipos, ventas_listas_precios |
+| private.ventas_mostrador_protegido | Interna |  |  |
 | private.ventas_movimientos_cuenta | Interna | p_empresa uuid, p_cliente uuid | ventas, ventas_ajustes, ventas_pedidos, ventas_recibos, ventas_reintegros |
 | private.ventas_pedido_en_entrega | Interna | p_empresa uuid | ventas |
 | private.ventas_pedido_protegido | Interna |  |  |
 | private.ventas_pedido_visible | Interna | p_empresa uuid, p_autor uuid, p_vendedor uuid |  |
 | private.ventas_pendiente | Interna | p_empresa uuid, p_venta uuid | ventas, ventas_ajustes, ventas_aplicaciones |
+| private.ventas_producto_suelto | Interna | p_empresa uuid, p_dato jsonb | ventas_precios_config |
 | private.ventas_recibo_protegido | Interna |  |  |
 | private.ventas_recibos_disponibles | Interna | p_empresa uuid, p_cliente uuid | ventas_aplicaciones, ventas_pedidos, ventas_recibos |
 | private.ventas_reserva_activa | Interna | p_empresa uuid |  |
 | private.ventas_reservado | Interna | p_empresa uuid, p_item uuid | ventas_pedidos_lineas |
 | private.ventas_saldos | Interna | p_empresa uuid, p_cliente uuid | ventas, ventas_ajustes, ventas_aplicaciones, ventas_pedidos |
+| private.ventas_tomar_comisiones | Interna | p_empresa uuid, p_persona uuid |  |
 | private.ventas_tomar_cuenta | Interna | p_empresa uuid, p_cliente uuid |  |
 | private.ventas_usar_disponible | Interna | p_empresa uuid, p_cliente uuid, p_venta uuid, p_importe numeric, p_origen text, p_pedido uuid, p_solicitud uuid | ventas_aplicaciones |
+| private.ventas_vender | Interna | p_company uuid, p_customer uuid, p_contacto jsonb, p_note text, p_lines jsonb, p_request_id uuid, p_mark text, p_cobro text | empresas, empresas_numeradores, produccion_fabricaciones, stock_depositos, stock_items, stock_unidades, ventas, ventas_clientes, ventas_lineas, ventas_precios_config |

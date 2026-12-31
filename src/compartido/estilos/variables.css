@@ -84,6 +84,7 @@
 [data-modulo="stock"] { --acento: #1d4ed8; }
 [data-modulo="produccion"] { --acento: #b45309; }
 [data-modulo="ventas"] { --acento: #15803d; }
+[data-modulo="facturacion"] { --acento: #9d174d; }
 [data-modulo="compras"] { --acento: #6d28d9; }
 [data-modulo="finanzas"] { --acento: #0f766e; }
 [data-modulo="reportes"] { --acento: #4a6078; }

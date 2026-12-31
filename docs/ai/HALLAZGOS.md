@@ -9,8 +9,8 @@ Problemas conocidos de la base nueva y la aplicación. P0: fuga entre empresas, 
 | H-V02 | P2 | Ventas | La venta directa no mira el límite de crédito ni deja elegir lista, y no puede usar lo apartado para ese mismo cliente. **Resuelto en la base, cambio 023 aplicado el 29/12:** la entrega de un pedido resuelve los tres casos; la venta directa sigue igual | `planes/ventas/plan.md`, sesión 5 |
 | H-V03 | P3 | Ventas | Si vence un lote apartado, o se contrata Stock con pedidos ya cargados, el pedido muestra lo apartado viejo hasta el próximo movimiento del producto o hasta fabricar lo que falta. **Resuelto en la base, 023 aplicado el 29/12:** también se corrige al preparar la entrega | Sesión 5 |
 | H-V04 | P3 | Ventas | Algunos mensajes de error del servidor todavía dicen «presupuesto» cuando hablan de una cotización. **Resuelto: 023 aplicado el 29/12** | Próximo cambio de base de Ventas (sesión 5) |
-| H-V05 | P3 | Ventas | Quien solo tiene el permiso de Entregas puede leer el total de una venta (no los precios por producto) si consulta la base directo. Las pantallas de entrega no lo muestran | Sesión 16 |
-| H-V06 | P3 | Ventas | La marca de la venta (Presupuesto o Por facturar) en remitos la ve solo quien puede ver el pedido: quien despacha no la ve en Stock. No afecta hasta tener Facturación. **Resuelto en la base, 025 aplicado el 30/12:** falta mostrarla | Sesión 11 |
+| H-V05 | P3 | Ventas | Quien solo tiene el permiso de Entregas puede leer el total de una venta (no los precios por producto) si consulta la base directo. Las pantallas de entrega no lo muestran. **Resuelto: 030 aplicado el 31/12** (también se veían los precios por producto) | Sesión 16 |
+| H-V06 | P3 | Ventas | La marca de la venta (Presupuesto o Por facturar) en remitos la ve solo quien puede ver el pedido: quien despacha no la ve en Stock. No afecta hasta tener Facturación. **Resuelto: se muestra desde la sesión 11** (31/12), sin recorrer con un usuario de despacho | Sesión 11 |
 | H-V07 | P3 | Ventas | La venta directa no lleva marca (Presupuesto o Por facturar): suma o no IVA según una opción de la empresa. **Resuelto, 025 aplicado el 30/12:** con Facturación activa se elige al vender | Sesión 9 |
 | H-V08 | P3 | Ventas | Ventas › Ventas muestra solo las últimas 60: el enlace a una venta más vieja (desde Cobranzas) no la abre | Suelto |
 | H-V09 | P2 | Ventas | El remito del sistema no lleva CAI: según la RG 5678/2025, el que viaja con la mercadería lo exige, también en digital. Consultar con el contador antes de usarlo en la calle | Sesión 17 |
@@ -19,6 +19,14 @@ Problemas conocidos de la base nueva y la aplicación. P0: fuga entre empresas, 
 | H-V12 | P0 antes de facturar de verdad | Facturación | Cada empresa escribe su propio CUIT y nadie lo verifica. Como el certificado de Dromux sirve para todas las que lo autorizaron, una podría facturar con el CUIT de otra. En modo de prueba no tiene efecto. Hace falta que Dromux verifique y fije el CUIT al pasar a real, y que no se repita entre empresas | Sesión 17 |
 | H-V13 | P2 | Facturación | El servidor real de ARCA (`servicios1`) rechaza la conexión segura con los ajustes habituales de Node. Falta comprobarlo desde Supabase | Sesión 17 |
 | H-V14 | P2 | Facturación | El certificado queda a nombre del CUIT personal del dueño. Si Dromux pasa a ser una sociedad, cada empresa tendría que autorizar de nuevo. Decidirlo antes del primer cliente real | Sesión 17 |
+| H-V15 | P3 | Facturación | Al emitir, «El CUIT no es válido» no dice de quién es (cliente o empresa). Mejorar el mensaje en el próximo cambio de base. **Resuelto: 030 aplicado el 31/12** | Sesión 16 |
+| H-V16 | P3 | Comisiones | La pantalla dice cuántas ventas quedaron sin vendedor, pero no cuáles: hay que abrirlas una por una. Agregar el listado en el próximo cambio de base. **Resuelto: 030 aplicado el 31/12** | Sesión 16 |
+| H-V17 | P3 | Ventas | Si hubo una bonificación por nota de crédito y después devuelven una parte, se devuelve el precio entero hasta agotar lo que queda. Decidir si conviene en proporción; cambia también la nota de crédito | Decisión del dueño |
+| H-V18 | P3 | Comisiones | Corregir el vendedor de una venta reasigna la parte del gerente según el equipo de hoy, no el del día de la venta. «Hipótesis» | Suelto |
+| H-V19 | P3 | Stock | Cargar una cotización del dólar mientras se venden varios productos con costo en dólares podría cancelar una de las dos operaciones; no daña datos. «Hipótesis» | Suelto |
+| H-V20 | P3 | Ventas | Anular una venta directa no anula sus remitos: la pantalla lo avisa, pero hay que hacerlo a mano | Suelto |
+| H-V21 | P3 | Ventas | Quien cobra en el mostrador sin «ventas de todos» no puede anular un recibo con varios medios; y un vendedor puede ver en Cobranzas una venta ajena que no puede abrir. «Hipótesis» | Suelto |
+| H-S01 | P3 | Stock | Al crear un material, un error puede mostrarse con «Fila 1:» adelante: el reemplazo de texto de `ItemEditor.jsx` perdió las barras invertidas. Solo afecta al mensaje | Suelto |
 | H-C03 | P2 | Compras | Importes visibles sin permiso de costos en órdenes, recepciones, estadística y PDF («Solo consulta»). Incluye a H-011b | `planes/compras.md`, sesión 1 |
 | H-C04 | P2 | Compras | Compras no puede ver Deudas y pagos: exige Finanzas | Sesión 1 |
 | H-C06 | P2 | Compras | Cancelar una orden ignora borradores y anticipos; varios borradores quedan trabados | Sesión 2 |
@@ -72,7 +80,7 @@ Funciones de dinero de Ventas, Compras y Finanzas; importación con nombres repe
 | H-001, H-011 | Costos solo por funciones con permiso; probado con operario y vendedor reales (25/11) |
 | H-002 | La base se arma desde el proyecto: `supabase/base_nueva/`, con huellas iguales |
 | H-005 | Código muerto eliminado |
-| H-006 | Topes: fórmulas y remitos 500, compras 200. Ventas y órdenes de pago siguen en 40 |
+| H-006 | Topes: fórmulas y remitos 500, compras 200. Ventas: 200 en la base desde el 028 (Mostrador también; «Nueva venta» sigue en 40). Órdenes de pago: 40 |
 | H-007, H-009 | Usuarios y roles solo para el administrador, con historial |
 | H-008 | Pantallas y permisos en un solo mapa (`aplicacion/mapa.js`), recorrido por rol el 22/12 |
 | H-047b, H-O1, H-E1, H-048a | Costos con valor nulo, stock parcial, entrega reservada y escritura de Stock: corregidos o decididos entre el 24 y el 25/11 |

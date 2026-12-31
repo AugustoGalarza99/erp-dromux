@@ -1,6 +1,6 @@
 # Plan maestro: Ventas y Facturación
 
-- **Estado:** aprobado por el dueño el 29/12/2026. Sesión 1 cerrada (cambio 021 aplicado). Sesión 2 cerrada (cambio 022 aplicado). Sesión 3 cerrada (pantalla de Clientes; falta el recorrido del dueño). Sesión 4 cerrada (pantalla de Pedidos, probada también en la base real). Sesión 5 cerrada (cambio 023 aplicado). Sesión 6 cerrada (pantalla de Entregas, probada en la base real). Sesión 7 cerrada (cambio 024 aplicado). Sesión 8 cerrada (pantalla de Cobranzas; falta el recorrido del dueño). Sesión 9 cerrada (cambio 025 aplicado). Sigue la 10.
+- **Estado:** aprobado por el dueño el 29/12/2026. Sesión 1 cerrada (cambio 021 aplicado). Sesión 2 cerrada (cambio 022 aplicado). Sesión 3 cerrada (pantalla de Clientes; falta el recorrido del dueño). Sesión 4 cerrada (pantalla de Pedidos, probada también en la base real). Sesión 5 cerrada (cambio 023 aplicado). Sesión 6 cerrada (pantalla de Entregas, probada en la base real). Sesión 7 cerrada (cambio 024 aplicado). Sesión 8 cerrada (pantalla de Cobranzas; falta el recorrido del dueño). Sesiones 9 a 12 cerradas (cambios 025, 026 y 027 aplicados). Sesión 13 cerrada (pantalla de Vendedores; falta el recorrido del dueño). Sesión 14a cerrada (cambio 028 aplicado). Sesión 14b cerrada (pantalla de Mostrador, probada en la base real; faltan impresora y lector físicos). Sesión 15 cerrada (cambio 029 aplicado; Libro IVA y estadísticas probados en la base real). Sesión 16 cerrada (cambio 030 aplicado). Sigue la 17, con respaldos probados antes.
 - **Pedido del dueño (23/12/2026):** el proceso de venta completo, al nivel de Fidel o Contabilium: facturación en ARCA, puntos de venta, cuentas, pagos, listas por tipo de cliente, comisiones de vendedores y gerentes, y toda venta marcada «Facturado» o «Presupuesto». Los módulos se conectan, y si falta uno el resto sigue andando.
 - **Versión prevista:** después de la 1.4.0; se publica por bloques.
 - **Archivos:** sesiones y mensajes en [sesiones.md](sesiones.md); cómo cargar las respuestas en [correcciones.md](correcciones.md); PDF y Excel en `para-el-cliente/`. Sigue con [Finanzas](../finanzas/plan.md).
@@ -93,7 +93,9 @@ Como el sistema es multirrubro, lo particular de este cliente se resuelve con op
 
 **Presupuesto sin IVA (17), respondido por el dueño el 29/12/2026:** una venta marcada Presupuesto no lleva IVA; se cobra el neto. Para la sesión 7: el total a cobrar, la cuenta corriente, el límite y el PDF usan el neto en los Presupuesto y el total con IVA en las ventas con factura; hoy el pedido muestra «Total con IVA» también en los Presupuesto y hay que corregirlo. Facturar después un Presupuesto (sesión 9) suma el IVA: definir ahí cómo se avisa.
 
-**Falta responder:** antes de la 12, qué gerentes cobran y cuánto (31). Vacías sin urgencia: 10, 11, 21, 24, 25, 26, 33, 37 y las hojas «Listas y comisiones» y «Quiero agregar».
+**Gerentes (31), respondido por el dueño el 31/12/2026:** nada fijo, cada empresa trabaja distinto. Puede no tener gerente, tener uno o varios, y cada uno con su porcentaje. Cada gerente se prende o se apaga; quién es y cuánto cobra lo carga la empresa. Sin cantidades, nombres ni porcentajes en el código.
+
+**Falta responder:** nada para la 12. Vacías sin urgencia: 10, 11, 21, 24, 25, 26, 33, 37 y las hojas «Listas y comisiones» y «Quiero agregar».
 
 ## 5. Principios aplicados a este plan
 - **Buenas prácticas:** se amplían `ventas`, `ventas_clientes`, `ventas_presupuestos`, `stock_remitos` y los cobros actuales; no se crean ventas paralelas. Un solo cálculo de precio, IVA y saldo, en el servidor. Prueba nueva `pruebas/ventas.mjs` sumada a `base:probar`. Número de cambio: el próximo libre en `cambios/` al empezar cada sesión.
@@ -126,12 +128,13 @@ Como el sistema es multirrubro, lo particular de este cliente se resuelve con op
 | 8 | Cobranzas: pantalla y recibo | Sonnet | Pendientes primero, recibo y resumen | 7 | **Cerrada** (29/12/2026) |
 | 9 | Facturación: base y puntos de venta | Opus | Comprobantes y marcas, sin ARCA | 5 | **Cerrada** (30/12/2026) |
 | 10 | Conexión con ARCA, modo de prueba | Opus | Comprobante autorizado en pruebas | 9 | **Cerrada** (30/12/2026) |
-| 11 | Facturación: pantallas y PDF | Sonnet | Factura, notas y QR | 10 | Pendiente |
-| 12 | Comisiones: base | Opus | Cálculo por lista, cobro y gerente | 7 | Pendiente |
-| 13 | Vendedores y comisiones: pantalla | Sonnet | Liquidación del mes en PDF | 12 | Pendiente |
-| 14 | Venta rápida de mostrador | Sonnet | Vender y cobrar en una pantalla | 8, 11 | Pendiente |
-| 15 | Libro IVA, estadísticas y exportación | Sonnet | Excel para el contador | 11, 13 | Pendiente |
-| 16 | Revisión crítica completa | Opus | Matriz de roles y módulos aprobada | todas | Pendiente |
+| 11 | Facturación: pantallas y PDF | Sonnet | Factura, notas y QR | 10 | **Cerrada** (31/12/2026) |
+| 12 | Comisiones: base | Opus | Cálculo por lista, cobro y gerente | 7 | **Cerrada** (31/12/2026) |
+| 13 | Vendedores y comisiones: pantalla | Sonnet | Liquidación del mes en PDF | 12 | **Cerrada** (31/12/2026) |
+| 14a | Mostrador: base (cliente y producto sin cargar) | Opus | Vender y cobrar en un solo paso, sin ficha | 8, 11 | **Cerrada** (31/12/2026) |
+| 14b | Mostrador: pantalla | Sonnet | Vender y cobrar en una pantalla | 14a | **Cerrada** (31/12/2026) |
+| 15 | Libro IVA, estadísticas y exportación | Sonnet | Excel para el contador | 11, 13 | **Cerrada** (31/12/2026) |
+| 16 | Revisión crítica completa | Opus | Matriz de roles y módulos aprobada | todas | **Cerrada** (31/12/2026) |
 | 17 | ARCA real y publicación | Opus | Primera factura real | 16 y respaldos | Pendiente |
 
 Las sesiones 1 a 8 sirven aunque el cliente no use Facturación. Antes de la 17 hace falta el plan de Protecciones (respaldos probados).
@@ -139,7 +142,7 @@ Las sesiones 1 a 8 sirven aunque el cliente no use Facturación. Antes de la 17 
 ## 7. Reglas que se construyen
 - **Precio:** se elige una de las listas del cliente (la principal viene marcada); si no tiene, la de su tipo o la general. Usar otra más barata la autoriza el dueño o el gerente. El precio y la lista quedan guardados en el pedido.
 - **Comisión:** el porcentaje se busca por vendedor y lista; si no hay, por lista; si no hay, el general. Se guarda en la venta: cambiar la regla no toca lo anterior. Recomendado: sobre el neto y a medida que se cobra. Una devolución la descuenta.
-- **Gerente:** porcentaje propio sobre su equipo, que se prende o apaga por gerente. No se le quita al vendedor.
+- **Gerente:** opcional. Una empresa puede no tener, o tener uno o varios; cada uno con porcentaje propio sobre su equipo, que se prende o apaga. No se le quita al vendedor.
 - **Cobro:** un recibo puede tener varios medios y cubrir varias ventas; lo que sobra queda a favor. Un cheque se guarda en su registro definitivo, que Finanzas después completa.
 - **ARCA sin respuesta:** antes de reintentar se consulta si el comprobante ya salió. Mientras tanto queda «Por facturar», nunca «Facturado».
 
@@ -290,3 +293,92 @@ Construida y probada con el ARCA de prueba verdadero (facturas y notas C) desde 
 - **Sin probar:** facturas y notas A y B con el ARCA verdadero (solo simuladas); un comprobante enviado desde la función en Supabase, con su certificado guardado ahí; dos personas a la vez con conexiones reales.
 - **Límite:** un monotributista solo emite C. Para A y B con el ARCA de prueba hace falta el CUIT de una empresa Responsable Inscripto, con permiso de su dueño: `npm run arca:probar -- CUIT`.
 - **Para la sesión 11:** empezar enviando una factura C desde Supabase en «Empresa de prueba» (después del 31/12 a las 02:36, cuando vence el pase de la computadora; no correr `arca:probar` antes de esa prueba). La pantalla llama a `facturar-arca` con `empresa_id` y `comprobante_id`, y vuelve a consultar lo que quedó esperando.
+
+### Sesión 11 (31/12/2026): cerrada
+Pantallas y PDF construidos y probados con la base real en modo de prueba. El dueño leyó el QR con su teléfono: abre la página de ARCA.
+- **Hecho:** `src/modulos/facturacion/` (Por facturar, Comprobantes, Puntos de venta, ventana para emitir, PDF con QR y leyendas), marcas en Pedidos, Ventas, Entregas, Cobranzas y Remitos (H-V06), aviso de fin de mes en Inicio y en Por facturar, ayuda de la pantalla. Sin cambios en la base. Se agregó la biblioteca `qrcode-generator` (aprobada por el dueño).
+- **Probado en una copia local** (base en memoria, función verdadera y ARCA simulado): 230 ventas por facturar, rechazo de ARCA, pedido de 200 renglones, factura A, B y A a monotributista, nota de crédito total, marca del pedido de «Por facturar» a «Facturado», rol que solo mira, 375, 768, 1024 y 1440 px, sin resultados y sin conexión. PDF mirado por dentro (7 hojas con 200 renglones). Compila y `base:frontend` sin errores (6 restos conocidos).
+- **Probado en la base real (31/12, «Empresa de prueba»):** venta 11, factura C 00001-00000005 y nota de crédito C 00001-00000002 autorizadas por ARCA de prueba, enviadas desde la función en Supabase. La marca pasó a «Facturado» en Ventas y Cobranzas, y volvió a «Por facturar» con la nota. El sistema frenó antes de emitir por falta de condición de IVA y por un CUIT inventado del cliente de prueba (se le puso consumidor final sin número).
+- **Corregido al probar:** el resumen de Cobranzas llamaba «Por facturar» a la marca elegida al vender, aun ya facturada; ahora dice «Con factura».
+- **Sin probar:** compartir con el botón; nota de crédito o factura por parte de las cantidades; nota de débito; la marca después de facturar en Ventas, Entregas, Cobranzas y Remitos; Puntos de venta cargando datos desde cero.
+
+### Sesión 12 (31/12/2026): cerrada
+Construida y probada en una copia local. El dueño aplicó el 027 en la base real: 7 comprobaciones correctas y 9 huellas iguales a las del proyecto.
+- **Archivo:** `cambios/027_ventas_comisiones.sql`, con deshacer y 7 comprobaciones. 8 tablas y 23 funciones nuevas (354 en total) y la acción «Gestionar» en el permiso Comisiones. Empieza apagado en todas las empresas: no cambia nada de lo que se ve.
+- **Reglas:**
+  - Al registrar una venta o entrega se guarda quién cobra y con qué porcentaje. Cambiar después un porcentaje, un equipo o una opción no toca lo anterior. Las ventas anteriores a encender las comisiones no generan nada, salvo que alguien las asigne a mano.
+  - Porcentaje, de más a menos específico: persona y lista, persona, lista, general. **Interpretación:** el propio de la persona gana al de la lista. Rige desde hoy o una fecha futura. En un pedido vale el del día de cada entrega.
+  - Gerentes: ninguno, uno o varios, con equipo y porcentaje propios, que se prenden o apagan. «Participación» es lo mismo sobre todas las ventas (los dueños). Un gerente no cobra como gerente por lo que vende él, salvo que la empresa lo elija.
+  - Siempre sobre el neto sin IVA, a medida que se cobra (o al vender, opción por empresa). Presupuesto da comisión salvo que la empresa lo apague. El IVA de facturar después y las notas de débito no dan comisión.
+  - La venta es de quien figura en ella si está cargado como vendedor; si la registró la administración, del vendedor del cliente. Se puede corregir con motivo.
+  - Una liquidación paga lo ganado hasta un día menos lo ya liquidado. Un cobro anulado o una devolución posterior se descuentan solos en la siguiente. Si alguien queda en contra, no se liquida: pasa al período siguiente.
+  - Con Finanzas, el pago sale de una caja o banco; sin Finanzas, queda anotado. Se paga entera y una sola vez; un pago se puede anular y el dinero vuelve a la cuenta.
+  - Cada uno ve lo suyo; el gerente, además, la comisión por ventas de su equipo (no sus pagos). Configurar («Editar») y liquidar («Gestionar») son permisos separados; quien tiene uno de los dos ve las de todos.
+- **Probado en copia local:** `comisiones.mjs` 278/278 (ejemplo del PDF, cobro en partes, cobro anulado después de liquidar, cambio de porcentaje, gerente que vende, listas mezcladas, IVA, doble clic, permisos, otra empresa, 260 operaciones al azar contra una cuenta aparte, 50 vendedores con 6.000 ventas en 0,2 segundos, deshacer igual), `base:probar` completo, `base:frontend` sin errores (6 restos conocidos) y compila.
+- **Revisión crítica:** hecha en la misma sesión, sin un segundo revisor. Corregido: el resumen tardaba 28 segundos con 6.000 ventas.
+- **Sin probar:** los cálculos con datos en la base real (comisiones apagadas; se recorren con la pantalla, sesión 13); dos personas liquidando o pagando a la vez con conexiones reales (la copia usa una sola).
+- **Límites:** solo cobran comisión personas con usuario en la empresa. Corregir una venta vieja usa el equipo de hoy.
+- **Para la sesión 13:** `ventas_opciones_comisiones`, `_guardar_opciones_comisiones`, `_guardar_vendedor`, `_guardar_porcentajes`, `_resumen_comisiones`, `_detalle_comisiones`, `_comision_de_venta`, `_corregir_comision`, `_liquidar_comisiones` (se manda el importe visto: si cambió, no liquida), `_pagina_liquidaciones`, `_detalle_liquidacion` (trae todo para el PDF), `_pagar_liquidacion` y las dos de anular. Sumar Comisiones a las plantillas de rol, corregir el texto del permiso y aclarar que el porcentaje de comisión de Precios es otra cosa: solo sirve para calcular precios.
+
+### Sesión 13 (31/12/2026): cerrada
+- **Base real:** sin cambios; usa lo aplicado con el 027.
+- **Pantalla (`ventas/vendedores/`):** Ventas › Vendedores con Comisiones (lo de cada persona; el gerente, su equipo), Liquidaciones (pagar, anular, PDF) y Configuración (opciones, quién cobra, equipos y porcentajes por lista en una tabla). En el detalle de una venta, «Comisión» muestra quién cobra y deja cambiar el vendedor con motivo.
+- **Además:** plantillas de rol Vendedor y Gerente de ventas ven su comisión; Administración además liquida y paga. Los roles ya creados lo reciben a mano. Texto del permiso corregido y aclarado el porcentaje de comisión de Precios.
+- **Probado en copia local, con el navegador y datos inventados:** 53 personas y 260 ventas; liquidar 53 juntas; pagar una desde un banco; anular una liquidación; cambiar un porcentaje; cambiar el vendedor de una venta; el vendedor ve solo lo suyo y el gerente su equipo; 375, 768, 1024 y 1440 px sin desborde. PDF de 140 ventas generado (5 hojas). Compila y `base:frontend` sin errores (6 restos conocidos).
+- **Corregido al probar:** al pagar, la pantalla saltaba a otra liquidación; quien solo ve lo suyo entra directo a sus ventas; casillas de las ventanas.
+- **Recorrido en la base real (31/12, «Empresa de prueba», usuario Demo):** activar, marcar vendedor, 5 %, venta Nº 12 cobrada ($ 6.530 → $ 326,50), liquidar, pagar desde «Caja de prueba», anular el pago y la liquidación Nº 1; la caja muestra salida y devolución. PDF mirado (armado con los mismos datos). Quedan las comisiones encendidas en esa empresa y $ 326,50 por liquidar.
+- **Sin probar:** pagar sin Finanzas; con datos reales solo se entró como administrador (vendedor y gerente, en la copia local); rol Administración; sin conexión; tablet física; impresión en papel.
+
+### Sesión 14a (31/12/2026): cerrada
+- **Base real:** cambio 028 aplicado por el dueño y verificado: 8 controles correctos y 9 huellas iguales.
+- **Sin cliente cargado:** la venta lleva el nombre y el documento que se escriban, o «Consumidor final», y se cobra entera en el mismo paso. Por dentro usa un cliente oculto por empresa: no aparece en Clientes, no se edita y no admite pedidos, cotizaciones ni saldo a favor. Cada recibo paga una sola venta, para que el dinero de una persona no pague lo de otra.
+- **Si se anula ese cobro,** la venta vuelve a quedar por cobrar, en Cobranzas, como «Consumidor final»; se encuentra por el nombre escrito. El dinero de una devolución se devuelve por venta.
+- **Producto sin cargar:** nombre, unidad, cantidad, precio e IVA (si falta, el habitual de la empresa). Sirve en venta, cotización y pedido, y se entrega y se factura. No descuenta stock ni vuelve al stock, no se fabrica, y la rentabilidad lo cuenta como «sin costo». Da la comisión general o la de la persona.
+- **Permiso nuevo «Vender productos sin cargar»:** al aplicar lo recibe solo el administrador; la plantilla Gerente de ventas lo trae para roles nuevos. Quien no lo tiene puede pasar a pedido una cotización vigente que ya los incluya, sin cambiar el precio.
+- **Factura:** sin ficha siempre es a consumidor final (B o C). Por importe alto pide documento, que se puede indicar al facturar. La Factura A necesita ficha.
+- **Probado en copia local:** `mostrador.mjs` 147/147 (con 20.000 ventas de mostrador, vender tarda menos de 0,1 s), `base:probar` completo sin fallas, deshacer deja la base igual, `base:frontend` con los 6 restos conocidos y compila.
+- **Revisión crítica:** permisos, otra empresa, reintentos, dinero entre personas y costos, sin fallas pendientes. Corregido al construir: consultar el saldo de una venta recorría todas las del cliente.
+- **Sin probar:** dos cajas vendiendo a la vez con conexiones reales (la copia usa una sola); vender en la base real, que se hace con la pantalla (14b).
+- **Límites:** una cotización hecha sin cliente no pasa sola al mostrador: para pedido hace falta ficha. El mostrador usa la lista general. Hasta 200 renglones por venta (antes 40).
+
+### Sesión 14b (31/12/2026): cerrada
+
+- **Qué quedó:** Ventas › Ventas tiene dos vistas, «Ventas» y «Mostrador». Mostrador busca por nombre, código o código de barras, permite escribir un producto sin cargar, cobra con varios medios, muestra el vuelto y ofrece ticket de 80 mm («no válido como factura») y factura. Teclas: F2 buscar, F8 importe, Enter agrega o cobra.
+- **Reglas de pantalla:** sin ficha se cobra todo en el momento; con ficha puede quedar todo o parte por cobrar. El vuelto sale solo del efectivo. Depósito, lote y cuenta se proponen solos y se pueden cambiar. Si se corta la conexión al cobrar, la venta queda bloqueada y solo se puede reintentar la misma.
+- **Adaptado:** cotización, pedido, entrega, detalle de venta, devolución de dinero, Cobranzas (cobro de a una venta, sin saldo a favor) y factura (nombre y documento de quien compró). Los productos para vender ya no se cortan en 500.
+- **Archivos:** `ventas/mostrador/`, `ventas/compartido/{ProductoSinCargar,refrescarVentas,ticketPdf}`. Sin cambios de base.
+- **Pruebas sin guardar (respuestas simuladas):** tres envíos seguidos mandan uno; corte y reintento con datos idénticos; error de la base sin perder lo cargado; 200 renglones y tope; 375, 768, 1280 y 1440 px. Compila; `base:frontend` con los 6 restos conocidos.
+- **Pruebas en «Empresa de prueba»:** venta de mostrador Nº 14 ($ 180, vuelto $ 20, dos Enter: una sola venta), anulación y nuevo cobro, devolución de un producto sin cargar y de su dinero; cotización Nº 5, pedido Nº 3, remito Nº 16 y venta Nº 15 con un producto sin cargar. Stock 45 → 43, correcto. Factura revisada, sin emitir.
+- **Segunda ronda, hecha por Claude a pedido del dueño (31/12/2026):** recorrido completo con teclado y código de barras escrito como lo manda el lector (venta Nº 16, con lote y producto sin cargar); dos pestañas cobrando en el mismo milisegundo las últimas 3 unidades de un lote: entró una (Nº 17) y la otra recibió el aviso, sin stock negativo. «Ver como» Vendedor de prueba. Con permisos y módulos simulados en el navegador: sin cobrar, sin productos sin cargar, sin vender y sin Finanzas. Factura con DNI válido e inválido, sin emitir; 1024 px. `base:probar`: las 21 pruebas bien.
+- **Corregido en esa ronda:** el lote propuesto no cambiaba si dejaba de alcanzar; «Mostrador» se mostraba a quien no puede crear ventas (`accion` optativa por vista en `mapa.js`); el importe podía quedar tapado por el vuelto; el botón decía «Cobrar» a quien no cobra.
+- **Límite conocido:** un producto va en un solo renglón, así que una cantidad repartida en dos lotes se vende en dos ventas.
+- **Datos que quedaron en «Empresa de prueba»:** producto PT-LOTES con código de barras 7790001000015 y precio $ 100 en la lista.
+- **Sin probar:** impresora de tickets y lector físicos; usuarios limitados con su propia sesión en la base real (en la copia local, sí).
+
+### Sesión 15 (31/12/2026): cerrada
+- **Cambio de base (`029_ventas_libro_iva_y_estadisticas.sql`, con deshacer y 3 controles):** dos consultas de solo lectura, sin tablas ni datos modificados. **Aplicado por el dueño el 31/12:** 3 controles correctos y 9 huellas iguales.
+- **Pantallas:** Facturación › Libro IVA (totales, IVA por alícuota, comprobantes y Excel) y Reportes › Ventas (por cliente, vendedor, producto, lista y facturación, comparado con el período anterior, y Excel). En un entorno sin el 029, las dos avisan que todavía no están activas.
+- **Reglas:** el libro incluye solo comprobantes autorizados, por su fecha; las notas de crédito restan; pide ver Facturación y «las ventas de todos». Las estadísticas van sin IVA, por fecha de venta, menos devoluciones; quien no ve las ventas de todos suma solo las suyas. Se compara con los mismos días del mes anterior. Ningún costo. Al descargar se vuelve a consultar al servidor.
+- **Probado en copia local:** `libro.mjs` 33/33 (totales iguales a los comprobantes al centavo, un año con 6.000 ventas en menos de 0,1 s, permisos, otra empresa, deshacer), `base:probar` completo sin fallas, `base:frontend` sin errores (6 restos conocidos) y compila. Navegador con datos inventados: 240 filas, vacío, error y sin el 029; 375, 768, 1024 y 1440 px. Excel abierto con Microsoft Excel.
+- **Revisión crítica:** hecha en la misma sesión, sin un segundo revisor.
+- **Probado en la base real, «Empresa de prueba» (31/12, administrador, solo lectura):** Libro IVA con la factura y la nota de crédito de prueba (total $ 0, igual que la base); Ventas $ 8.610 en 14 ventas contra $ 120 el mes anterior, igual que una consulta directa; los cinco agrupamientos; los dos Excel armados y leídos sin guardarlos; 375 y 1280 px sin desborde.
+- **Sin probar:** roles limitados en la base real (sí en copia local); tablet física; que el contador acepte las columnas del Excel; un libro con IVA (la empresa de prueba emite C).
+- **Límites:** las estadísticas usan el vendedor que figura en la venta, no una corrección hecha después en Comisiones. El archivo del libro no es el de presentación digital de ARCA: es una planilla para el contador.
+
+### Sesión 16 (31/12/2026): cerrada
+- **Cambio de base (`030_ventas_revision_critica.sql`, con deshacer y 6 controles):** **aplicado por el dueño el 31/12:** 6 controles correctos y 9 huellas iguales. No modifica datos guardados.
+- **Fallas reproducidas en copia local y corregidas:**
+  - Permisos: quien solo despacha leía el total y los precios por producto de una venta consultando la base directo (H-V05 decía que los precios no se veían: era incorrecto).
+  - Dinero: devolver un producto después de una bonificación por nota de crédito podía devolver de más (ejemplo: $ 100 de más y el cliente se quedaba con otro producto casi gratis). Ahora el tope es por alícuota.
+  - Dinero: una devolución hecha con una nota de crédito en curso dejaba la nota autorizada por ARCA sin llegar a la cuenta. Ahora se pide terminar o descartar la nota primero.
+  - Dinero: un cobro aceptaba fechas futuras o de hace décadas, y el efectivo podía entrar en un banco.
+- **Corregidas por lectura del código y probadas después del cambio:** anular un cobro o el pago de una comisión con Finanzas apagada; ganancia inflada por bonificaciones; clasificación del IVA 0 en la nota de crédito.
+- **Dos usuarios a la vez:** se ordenaron los turnos en órdenes de fabricación, liquidaciones y activación de lotes. Leído en el código; **no reproducido**, la copia local tiene una sola conexión.
+- **Pantallas:** Vendedores › «Ver cuáles» lista las ventas sin vendedor y permite asignarlas (H-V16); Tesorería ofrece solo cajas para el efectivo; los remitos muestran número y cliente a quien despacha.
+- **Probado en copia local:** `revision_ventas.mjs` 362/362: 9 roles y otra empresa en 12 operaciones, 16 combinaciones de módulos con venta, pedido, entrega, cobro y anulación completos, reintentos, costos, deshacer. `base:probar` completo (23 pruebas), `base:frontend` sin errores (6 restos conocidos) y compila. Listado nuevo con 230 ventas inventadas a 375, 768, 1024 y 1440 px.
+- **Base real, administrador de «Empresa de prueba», solo mirando:** 13 pantallas de Ventas, Facturación, Stock, Finanzas y Reportes sin pedidos con error.
+- **Base real, vendedor con su propia sesión («Empresa de prueba»):** ve solo sus ventas (2 de 17), sin costos, cajas ni comprobantes; la base rechaza cobrar, anular cobros, devolver, cambiar precios, liquidar, ganancias, Libro IVA y ventas sin vendedor. Registró la venta Nº 18 ($ 130, sin cobrar) con doble toque en «Confirmar»: una sola venta y una sola baja de stock. Esa venta queda cargada.
+- **Base real, antes de aplicar:** funciones y reglas iguales al proyecto; ninguna venta, cobro o nota dañada por estas fallas.
+- **Segunda revisión:** `erp-revisor-critico`, 9 hallazgos: 7 corregidos y 2 en `HALLAZGOS.md`.
+- **Sin probar:** en la base real, los demás roles (despacho, cobranzas, facturación) con su propia sesión: se probaron en copia local. Dos personas a la vez y tablet física.
+- **Decisión pendiente (no bloquea):** si hubo una bonificación y después devuelven una parte, hoy se devuelve el precio entero hasta agotar lo que queda. La alternativa es en proporción a la bonificación; cambia también la nota de crédito.

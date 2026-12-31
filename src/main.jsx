@@ -17,6 +17,7 @@ import './compartido/componentes/marco.css';
 import './modulos/stock/stockPantallas.css';
 import './modulos/compras/comprasPantallas.css';
 import './modulos/ventas/ventasPantallas.css';
+import './modulos/facturacion/facturacion.css';
 import './modulos/finanzas/finanzasPantallas.css';
 import './modulos/produccion/ordenes-fabricacion/ordenes.css';
 import './modulos/produccion/formulas/formulas.css';

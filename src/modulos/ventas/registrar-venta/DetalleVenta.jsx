@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Ban, Banknote, HandCoins, Truck, Undo2 } from 'lucide-react';
+import { Ban, Banknote, HandCoins, Printer, ReceiptText, Truck, Undo2 } from 'lucide-react';
 import Avance from '../../../compartido/componentes/Avance';
 import Boton from '../../../compartido/componentes/Boton';
 import Datos from '../../../compartido/componentes/Datos';
@@ -12,24 +12,26 @@ import Tabla from '../../../compartido/componentes/Tabla';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { lotLabel } from '../../../compartido/utilidades/display';
 import { cantidad, dinero, fecha, fechaHora } from '../../../compartido/utilidades/formato';
-import { friendlyError } from '../../../compartido/utilidades/notifications';
+import { friendlyError, notifyError } from '../../../compartido/utilidades/notifications';
 import { cantidadVigente, entregaDe, estaAnulada } from '../compartido/estadoVenta';
 import { getSaleCredit } from '../compartido/sales';
+import { InsigniaMarca } from '../../facturacion/compartido/marcas';
+import ComisionDeVenta from '../vendedores/ComisionDeVenta';
 import AjustarVenta from './AjustarVenta';
 import DevolverDinero from './DevolverDinero';
 import RemitosDeVenta from './RemitosDeVenta';
 
 const COLUMNAS = [
   { clave: 'item_name', titulo: 'Producto', render: (line) => (
-    <span>{line.item_name}{line.lot_code && <span className="dx-sub">Lote {lotLabel(line.lot_code)}</span>}</span>
+    <span>{line.item_name}{!line.item_id && <span className="dx-sub">Sin cargar</span>}{line.lot_code && <span className="dx-sub">Lote {lotLabel(line.lot_code)}</span>}</span>
   ) },
   { clave: 'quantity', titulo: 'Cantidad', numero: true, render: (line) => cantidad(line.quantity, { unidad: line.unit_symbol }) },
   { clave: 'unit_price', titulo: 'Precio c/u', numero: true, render: (line) => dinero(line.unit_price) },
   { clave: 'line_total', titulo: 'Importe', numero: true, render: (line) => dinero(line.line_total) },
 ];
 
-export default function DetalleVenta({ sale, notes, onActualizar }) {
-  const { activeCompanyId, user, can } = useAuth();
+export default function DetalleVenta({ sale, marca, notes, onActualizar }) {
+  const { activeCompanyId, activeCompany, user, can, planIncluye } = useAuth();
   const client = useQueryClient();
   const [ajuste, setAjuste] = useState('');
   const [devolviendo, setDevolviendo] = useState(false);
@@ -52,13 +54,30 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
   const desconto = sale.sale_lines.some((line) => line.warehouse_id);
 
   const puedeCobrar = !anulada && porCobrar > 0 && can('ventas_cobranzas', 'crear');
-  const puedeRemito = !anulada && Boolean(notes) && entrega?.completa !== true && can('ventas_entregas', 'crear');
+  const conRemito = Boolean(notes?.some((n) => n.sale_id === sale.id && n.status === 'emitido'));
+  const puedeRemito = !anulada && Boolean(notes) && can('ventas_entregas', 'crear')
+    && (entrega?.enElActo ? !conRemito : entrega?.completa !== true);
   const puedeDevolver = credit > 0 && can('ventas_cobranzas', 'gestionar')
-    && can('finanzas', 'crear') && can('finanzas', 'ver');
+    && (!planIncluye('finanzas') || (can('finanzas', 'crear') && can('finanzas', 'ver')));
   const puedeAjustar = !anulada && quedanProductos && can('ventas_pedidos', 'gestionar');
 
   const cobrar = `/sales/cobranzas?cliente=${sale.customer_id}&venta=${sale.id}&cobrar=1`;
-  const primera = puedeCobrar ? 'cobro' : puedeRemito ? 'remito' : puedeDevolver ? 'devolver' : '';
+  const primera = puedeCobrar ? 'cobro' : puedeRemito && !entrega?.enElActo ? 'remito' : puedeDevolver ? 'devolver' : '';
+
+  async function imprimir() {
+    try {
+      const { imprimirTicket } = await import('../compartido/ticketPdf');
+      imprimirTicket({
+        empresa: activeCompany?.name, numero: sale.number, fecha: sale.created_at, cliente: sale.customer_name,
+        documento: sale.customer_tax_id, iva: sale.impuesto, total: sale.total,
+        lineas: sale.sale_lines.map((l) => ({
+          nombre: l.item_name, unidad: l.unit_symbol, cantidad: l.quantity, precio: l.unit_price, total: l.line_total,
+        })),
+      });
+    } catch (error) {
+      notifyError(error);
+    }
+  }
 
   let sigue;
   if (primera === 'cobro') {
@@ -93,6 +112,7 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
           <p>{sale.customer_name}{sale.customer_tax_id ? ` · ${sale.customer_tax_id}` : ''}</p>
         </div>
         <div className="dx-grupo">
+          <InsigniaMarca marca={marca} />
           {anulada && <Insignia estado="urgente">Anulada</Insignia>}
           {cobro && <Insignia estado={cobro.insignia}>{cobro.nombre}</Insignia>}
           {!anulada && entrega && <Insignia estado={entrega.insignia}>{entrega.nombre}</Insignia>}
@@ -103,6 +123,9 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
               primera !== 'devolver' && puedeDevolver && {
                 nombre: 'Devolver dinero', icono: <HandCoins size={16} />, onClick: () => setDevolviendo(true),
               },
+              marca && marca.situacion !== 'facturado' && !anulada && !sale.pedido_id && can('facturacion', 'crear')
+                && { nombre: 'Facturar', icono: <ReceiptText size={16} />, a: `/facturacion?venta=${sale.id}` },
+              !anulada && { nombre: 'Imprimir ticket', icono: <Printer size={16} />, onClick: imprimir },
               puedeAjustar && { nombre: 'Devolución parcial', icono: <Undo2 size={16} />, onClick: () => setAjuste('devolucion') },
             ],
             [puedeAjustar && {
@@ -149,6 +172,8 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
           onCerrar={() => setRemitiendo(false)} onActualizar={onActualizar} />
       )}
 
+      <ComisionDeVenta venta={sale} />
+
       {(sale.sale_adjustments ?? []).length > 0 && (
         <details className="dx-plegable">
           <summary>Devoluciones y anulaciones ({sale.sale_adjustments.length})</summary>
@@ -167,7 +192,7 @@ export default function DetalleVenta({ sale, notes, onActualizar }) {
       )}
 
       {ajuste && (
-        <AjustarVenta sale={sale} kind={ajuste} hayRemitos={entrega?.conRemito}
+        <AjustarVenta sale={sale} kind={ajuste} hayRemitos={conRemito}
           onCerrar={() => setAjuste('')} onActualizar={onActualizar} />
       )}
       <DevolverDinero abierto={devolviendo} sale={sale} credit={credit}

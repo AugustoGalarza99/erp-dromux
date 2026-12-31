@@ -152,7 +152,7 @@ Al terminar decime si quedó cerrada, qué tengo que probar yo y cuál sigue.
 ```
 
 ## Sesión 12: Comisiones: base (Opus)
-- **Qué se hace:** Vendedores y equipos; porcentajes por vendedor, lista y general, con fecha de vigencia; gerente con comisión propia que se prende o apaga. Se genera sobre lo cobrado (o lo vendido, según la respuesta), se descuenta por devolución y se liquida por período. Pago conectado a la caja si hay Finanzas.
+- **Qué se hace:** Vendedores y equipos; porcentajes por vendedor, lista y general, con fecha de vigencia; gerentes opcionales (ninguno, uno o varios), cada uno con su porcentaje cargado por la empresa y que se prende o apaga. Se genera sobre lo cobrado (o lo vendido, según la respuesta), se descuenta por devolución y se liquida por período. Pago conectado a la caja si hay Finanzas.
 - **Archivos o tablas:** Tablas nuevas `ventas_vendedores`, `ventas_comisiones_*`.
 - **Cómo se prueba:** El ejemplo del PDF, cobro en partes, cobro anulado después de liquidar, cambio de porcentaje, gerente que también vende.
 - **Queda cerrada si:** la suma de comisiones coincide con los cobros y no se paga dos veces.
@@ -177,20 +177,36 @@ Hacé solo esa sesión. Explicame con contexto y paso a paso, sin palabras técn
 Al terminar decime si quedó cerrada, qué tengo que probar yo y cuál sigue.
 ```
 
-## Sesión 14: Venta rápida de mostrador (Sonnet)
-- **Qué se hace:** Buscar o leer código de barras, cobrar con varios medios, vuelto, ticket o factura y entrega en el acto, usando las mismas funciones que un pedido. Consumidor final sin ficha.
-- **Archivos o tablas:** `src/modulos/ventas/`; base solo si falta un dato, con revisión de Opus.
-- **Cómo se prueba:** Solo teclado, doble clic en cobrar, red lenta, tablet.
+## Sesión 14a: Mostrador, base (Opus)
+- **Pedido del dueño (31/12/2026):** vender y presupuestar sin cliente creado, y vender o presupuestar un producto que no está cargado.
+- **Decidido por el dueño (31/12/2026):** sin cliente cargado **se vende y se cobra en el momento**.
+- **Qué se hizo:** cambio 028, aplicado y verificado el 31/12/2026: **sesión cerrada**. Reglas y pruebas en el plan, «Sesión 14a».
+- **Queda cerrada si:** el dueño lo aplica, los 8 controles dan correcto y las 9 huellas coinciden.
+
+## Sesión 14b: Mostrador, pantalla (Sonnet)
+- **Qué se hizo:** **sesión cerrada** el 31/12/2026. Resultado y pruebas en el plan, «Sesión 14b».
+- **Antes:** 14a cerrada (cambio 028 aplicado).
+- **Qué se hace:** una pantalla para buscar o leer el código de barras, escribir un producto sin cargar, cobrar con varios medios, ver el vuelto y dar ticket o factura con entrega en el acto. Consumidor final sin ficha.
+- **Funciones:**
+  - `ventas_vender_mostrador(p_empresa, p_datos, p_solicitud)` vende y cobra. Datos: `cliente_id` optativo, `contacto {nombre, documento_tipo, documento}`, `nota`, `marca`, `lineas`, `total_esperado` (con IVA si corresponde) y `medios` (como en `ventas_registrar_recibo`). Sin ficha, los medios suman el total exacto; el vuelto es solo de pantalla. Conservar `p_solicitud` al reintentar.
+  - Renglón cargado: `item_id, warehouse_id, quantity, expected_unit_price, discount_percent, discount_reason, lot_code`. Sin cargar: `quantity, suelto {descripcion, unidad, precio, impuesto_porcentaje}`. Precios con `erp_sale_prices` sin cliente.
+  - Pedido: `cantidad, suelto` o, desde una cotización, `cantidad, presupuesto_linea` (número de renglón).
+  - Factura: `receptor {nombre, documento_tipo, documento}` para identificar a quien compró sin ficha.
+  - Devolver dinero sin ficha: `ventas_devolver_dinero` con `venta_id`.
+- **Adaptar:** `item_id` vacío en `EditorPedido.jsx`, `RevisionPedido.jsx`, `DialogosPedido.jsx`, `QuoteEditor.jsx`, `pedidos.js` y Entregas (`suelto` no pide depósito). En Cobranzas, `mostrador`: mostrar el nombre de cada venta y ocultar ficha y saldo a favor. Producto sin cargar solo con el permiso `ventas_productos_sueltos`.
+- **Archivos:** `src/modulos/ventas/`; sin cambios de base.
+- **Cómo se prueba:** solo teclado, doble clic en cobrar, red lenta, tablet, 200 renglones.
 - **Queda cerrada si:** una venta común se hace en una sola pantalla y sin duplicar.
 - **Qué hace el dueño:** recorrer la pantalla con los pasos que le dé Claude y decir si algo no se entiende.
 
 ```
-Sesión 14 del plan docs/ai/planes/ventas/plan.md (detalle en sesiones.md). Usá la skill erp-sesion.
+Sesión 14b del plan docs/ai/planes/ventas/plan.md (detalle en sesiones.md). Usá la skill erp-sesion.
 Hacé solo esa sesión. Explicame con contexto y paso a paso, sin palabras técnicas.
 Al terminar decime si quedó cerrada, qué tengo que probar yo y cuál sigue.
 ```
 
 ## Sesión 15: Libro IVA, estadísticas y exportación (Sonnet)
+- **Estado:** **sesión cerrada** el 31/12/2026. Detalle en el plan, «Sesión 15».
 - **Qué se hace:** Libro IVA Ventas del período, ventas por cliente, vendedor, producto, lista y marca, comparación con el mes anterior y exportación a Excel con permiso verificado.
 - **Archivos o tablas:** `src/modulos/facturacion/`, `src/modulos/reportes/`.
 - **Cómo se prueba:** Un año de datos simulados; sumar contra los comprobantes; exportar sin costos.

@@ -21,9 +21,9 @@ import {
   ItemEditor, ItemsPage, ManufacturingAvailabilityPage, MovementsPage, PackagingPage, PriceListsPage,
   ProductionDocumentSettings, ProductionOrdersPage, ProductionOverview, ProductionPlanningPage,
   ProductionStatsPage, EnvasadoPage, ProfilePage, PurchaseOrdersPage, PurchaseRequestsPage, PurchasesOverview,
-  CobranzasPage, EntregasPage, PedidosPage, QuotesPage, ReplenishmentPage, ReportsPage, RolesPage, SalesOrdersPage,
+  CobranzasPage, EntregasPage, MostradorPage, PedidosPage, QuotesPage, ReplenishmentPage, ReportsPage, RolesPage, SalesOrdersPage,
   SalesOverview, StockOverview, StockPage, SupplierAccountsPage, SuppliersPage, TreasuryPage,
-  UpdatesPage, UsersPage,
+  UpdatesPage, UsersPage, VendedoresPage, PorFacturarPage, ComprobantesPage, PuntosVentaPage, LibroIvaPage, VentasReportPage,
 } from "./pantallas";
 // Muestrario de piezas: en la versión publicada no existe ni la ruta ni el archivo.
 const PiezasPage = import.meta.env.DEV ? lazy(() => import("../modulos/ayuda/PiezasPage")) : null;
@@ -102,10 +102,15 @@ const contenidos = {
   "/sales/pedidos": (
     <ConVistas ruta="/sales/pedidos" contenidos={{ pedidos: PedidosPage, cotizaciones: QuotesPage, entregas: EntregasPage }} />
   ),
-  "/sales/orders": <SalesOrdersPage />,
+  "/sales/orders": <ConVistas ruta="/sales/orders" contenidos={{ ventas: SalesOrdersPage, mostrador: MostradorPage }} />,
   "/sales/cobranzas": <CobranzasPage />,
   "/sales/customers": <CustomersPage />,
+  "/sales/vendedores": <VendedoresPage />,
   "/sales/lista-precios": <PriceListsPage />,
+  "/facturacion": <PorFacturarPage />,
+  "/facturacion/comprobantes": <ComprobantesPage />,
+  "/facturacion/puntos-de-venta": <PuntosVentaPage />,
+  "/facturacion/libro-iva": <LibroIvaPage />,
   "/purchases": <PurchasesOverview />,
   "/purchases/requests": <PurchaseRequestsPage />,
   "/purchases/orders": <PurchaseOrdersPage />,
@@ -114,6 +119,7 @@ const contenidos = {
   "/finance/treasury": <TreasuryPage />,
   "/finance/costs": <CostsPage />,
   "/reports": <ReportsPage />,
+  "/reports/sales": <VentasReportPage />,
   "/reports/production": <ProductionStatsPage />,
   "/settings/users": <UsersPage />,
   "/settings/roles": <RolesPage />,

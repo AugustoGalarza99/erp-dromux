@@ -1,0 +1,14 @@
+/* Facturación: solo lo que no cubren las piezas compartidas. Prefijo fac-. */
+.fac-bien, .fac-atencion, .fac-error { margin: 0; padding: var(--e3) var(--e4); border-radius: var(--r-control); }
+.fac-bien { background: var(--bien-suave); color: var(--bien); }
+.fac-atencion { background: var(--atencion-suave); }
+.fac-error { background: var(--urgente-suave); color: var(--urgente); }
+
+.fac-renglon { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e3); }
+.dx .dx-dialogo-cuerpo .fac-renglon > label { flex: 0 1 150px; }
+.dx .dx-dialogo-cuerpo .fac-renglon > label.fac-ancho { flex: 1 1 220px; }
+.dx .fac-cantidad { width: 120px; min-height: 44px; padding: 0 var(--e3); border: 1px solid var(--linea-fuerte); border-radius: var(--r-control); background: var(--superficie); text-align: right; }
+.dx .fac-cantidad[aria-invalid="true"] { border-color: var(--urgente); }
+.dx .fac-fechas { display: flex; flex-wrap: wrap; gap: var(--e2); margin-bottom: var(--e2); }
+.dx .fac-fechas > label { flex: 1 1 130px; min-width: 0; }
+.fac-caja { padding: var(--e4); }

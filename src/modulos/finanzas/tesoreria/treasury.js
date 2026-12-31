@@ -16,7 +16,7 @@ export async function listTreasuryEntries(companyId) {
 export async function listUnassignedPayments(companyId) {
   // El pago a un tercero no entra en ninguna cuenta propia.
   const rows = unwrap(await supabase.from('ventas_cobros')
-    .select('id, amount:importe, paid_on:fecha_pago, sale_id:venta_id, sale:ventas(number:numero, customer_name:cliente_nombre), receipt:ventas_recibos(number:numero, customer_name:cliente_nombre), allocation:finanzas_cobros_cuentas(account_id:cuenta_id), reversal:ventas_cobros_reversiones(id)')
+    .select('id, amount:importe, method:medio_pago, paid_on:fecha_pago, sale_id:venta_id, sale:ventas(number:numero, customer_name:cliente_nombre), receipt:ventas_recibos(number:numero, customer_name:cliente_nombre), allocation:finanzas_cobros_cuentas(account_id:cuenta_id), reversal:ventas_cobros_reversiones(id)')
     .eq('empresa_id', companyId).neq('medio_pago', 'pago_a_tercero')
     .order('creado_en', { ascending: false }).limit(100));
   // Son relaciones de uno a uno: la base devuelve un objeto (o null), no una lista.

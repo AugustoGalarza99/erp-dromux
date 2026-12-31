@@ -15,7 +15,8 @@ Las carpetas siguen el menú. Si falla una pantalla: carpeta del módulo → car
 | `modulos/stock/` | `resumen`, `items` (con `importacion`), `existencias`, `movimientos`, `remitos` |
 | `modulos/produccion/` | `resumen`, `ordenes-fabricacion`, `formulas`, `planificacion`, `disponibilidad` (¿Alcanza el stock?), `reposicion` (Faltantes), `envasado`, `envases`, `estadistica` |
 | `modulos/compras/` | `resumen`, `pedidos-internos`, `ordenes-compra`, `proveedores`, `cuentas-proveedores` |
-| `modulos/ventas/` | `resumen`, `presupuestos`, `pedidos`, `entregas`, `registrar-venta`, `cobranzas`, `clientes`, `listas-precios` |
+| `modulos/ventas/` | `resumen`, `presupuestos`, `pedidos`, `entregas`, `registrar-venta`, `mostrador`, `cobranzas`, `clientes`, `listas-precios`, `vendedores` (comisiones, liquidaciones y configuración) |
+| `modulos/facturacion/` | `por-facturar`, `comprobantes` (con el PDF y el QR), `libro-iva`, `puntos-de-venta`, `compartido` (servicio, estados, marcas y la ventana para emitir) |
 | `modulos/finanzas/` | `tesoreria`, `rentabilidad` |
 | `modulos/ajustes/` | `usuarios`, `roles`, `catalogos` (depósitos, unidades, categorías), `documentos-produccion`, `archivados`, `perfil` |
 
@@ -25,7 +26,7 @@ Reglas: `compartido/` dentro de un módulo es lo que usan varias de sus pantalla
 | Carpeta | Contenido |
 |---|---|
 | `registro/` | **Empezar acá.** Tablas por módulo, funciones, bitácora y huellas |
-| `cambios/` | Cada cambio posterior, con deshacer y comprobaciones. Próximo libre: 019 |
+| `cambios/` | Cada cambio posterior, con deshacer y comprobaciones. Próximo libre: 030 |
 | `sql/` | Base inicial ya aplicada. No editar |
 | `pruebas/` | Pruebas locales (`npm run base:probar` y `npm run base:frontend`) |
 | `generador/`, `mapa.json`, `origen.csv` | Cómo se armó la base inicial. `mapa.json` lo usa `base:frontend` |

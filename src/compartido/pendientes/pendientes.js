@@ -119,6 +119,23 @@ export function porRecibir(cuantas) {
   };
 }
 
+/* Ventas entregadas cuyo mes para facturar se termina. */
+export function facturarAntesDeFinDeMes(cuantas, limite, hayMas = false) {
+  if (!(cuantas > 0)) return null;
+  return {
+    clave: 'facturar',
+    nivel: 'urgente',
+    icono: CalendarClock,
+    // Inicio mira la primera página: si vinieron todas urgentes y hay más, se avisa «o más».
+    titulo: hayMas
+      ? `${cuantas} o más ventas por facturar antes de fin de mes`
+      : contar(cuantas, 'venta por facturar antes de fin de mes', 'ventas por facturar antes de fin de mes'),
+    detalle: `La factura se emite hasta el último día del mes de la entrega (${limite}).`,
+    accion: 'Facturar',
+    a: '/facturacion',
+  };
+}
+
 export function comprasDemoradas(cuantas) {
   if (!(cuantas > 0)) return null;
   return {

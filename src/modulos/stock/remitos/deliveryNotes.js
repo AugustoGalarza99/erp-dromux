@@ -6,8 +6,20 @@ function unwrap({ data, error }) {
   return data;
 }
 
+/* Quien despacha no puede leer la venta (tiene importes): el número y el cliente se piden aparte. */
+async function completarVentas(companyId, notes) {
+  const faltan = [...new Set(notes.filter((note) => note.sale_id && !note.sale).map((note) => note.sale_id))];
+  if (!faltan.length) return notes;
+  // Sin permiso de entregas no vuelve ninguna: el remito se muestra igual, sin esos datos.
+  const datos = unwrap(await supabase.rpc("ventas_datos_de_remitos", { p_empresa: companyId, p_ventas: faltan }));
+  const ventas = new Map(datos.map((venta) => [venta.id, {
+    number: venta.numero, customer_name: venta.cliente_nombre, pedido_id: venta.pedido_id,
+  }]));
+  return notes.map((note) => (note.sale ? note : { ...note, sale: ventas.get(note.sale_id) ?? null }));
+}
+
 export async function listDeliveryNotes(companyId) {
-  return unwrap(
+  const notes = unwrap(
     await supabase
       .from("stock_remitos")
       .select(
@@ -25,6 +37,7 @@ export async function listDeliveryNotes(companyId) {
       .order("creado_en", { ascending: false })
       .limit(100),
   );
+  return completarVentas(companyId, notes);
 }
 
 export async function issueDeliveryNote(companyId, values, requestId) {

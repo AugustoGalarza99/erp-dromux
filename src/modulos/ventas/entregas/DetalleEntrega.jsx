@@ -10,14 +10,15 @@ import LoQueSigue from '../../../compartido/componentes/LoQueSigue';
 import { useAuth } from '../../../compartido/contextos/AuthContext';
 import { fecha } from '../../../compartido/utilidades/formato';
 import { friendlyError } from '../../../compartido/utilidades/notifications';
-import { MARCAS, numeroPedido } from '../pedidos/estadoPedido';
+import { InsigniaMarca, useMarcas } from '../../facturacion/compartido/marcas';
+import { numeroPedido } from '../pedidos/estadoPedido';
 import ArmarEntrega from './ArmarEntrega';
 import EntregasHechas, { useRemitoPdf } from './EntregasHechas';
 import { prepareDelivery } from './entregas';
 
 /* Un pedido visto por quien despacha: sin precios. */
 export default function DetalleEntrega({ pedidoId, onCambio }) {
-  const { activeCompanyId, user, can, planIncluye } = useAuth();
+  const { activeCompanyId, user, can } = useAuth();
   const pdf = useRemitoPdf();
   const [recien, setRecien] = useState(null);
   const detalle = useQuery({
@@ -27,6 +28,7 @@ export default function DetalleEntrega({ pedidoId, onCambio }) {
     refetchOnWindowFocus: false,
   });
   const pedido = detalle.data;
+  const marcas = useMarcas({ pedidos: [pedidoId] });
 
   if (detalle.isPending) return <Esqueleto />;
   if (detalle.error) {
@@ -62,7 +64,7 @@ export default function DetalleEntrega({ pedidoId, onCambio }) {
           <p>{pedido.cliente_nombre}</p>
         </div>
         <div className="dx-grupo">
-          {planIncluye('facturacion') && pedido.marca && <Insignia>{MARCAS[pedido.marca]}</Insignia>}
+          <InsigniaMarca marca={marcas[pedidoId]} />
           {!abierto ? <Insignia estado={entregado ? 'bien' : 'urgente'}>{
             pedido.estado === 'entregado' ? 'Entregado' : pedido.estado === 'cerrado' ? 'Cerrado'
               : pedido.estado === 'por_autorizar' ? 'Espera autorización' : 'Cancelado'

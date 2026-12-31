@@ -13,7 +13,7 @@ import { getDiscountPolicy, getSalePrices, listCustomers, listSaleProducts } fro
 import ProductosPresupuesto from '../presupuestos/ProductosPresupuesto';
 import { rotuloTotal } from './estadoPedido';
 import RevisionPedido from './RevisionPedido';
-import { createOrder, getQuoteSource, listsForCustomer, reviewOrder } from './pedidos';
+import { createOrder, getQuoteSource, listsForCustomer, reviewOrder, sueltoDe } from './pedidos';
 
 const VACIO = {
   clienteId: '', listaId: '', vendedorId: '', marca: 'con_factura', entrega: '', direccion: null,
@@ -47,11 +47,11 @@ export default function EditorPedido({ abierto, cotizacionId, opciones, onCerrar
   useEffect(() => {
     if (!cotizacion || cargada === cotizacion.id) return;
     setForm({ ...VACIO, clienteId: cotizacion.cliente_id ?? '' });
-    setLines(cotizacion.lineas.map((l) => ({
+    setLines(cotizacion.lineas.map((l) => (l.item_id ? {
       key: l.item_id, itemId: l.item_id, quantity: String(Number(l.cantidad)),
       discount: Number(l.descuento_porcentaje) ? String(Number(l.descuento_porcentaje)) : '',
       discountReason: l.descuento_motivo ?? '',
-    })));
+    } : { key: `suelto-${l.linea}`, presupuestoLinea: l.linea, quantity: String(Number(l.cantidad)), suelto: sueltoDe(l) })));
     setCargada(cotizacion.id);
   }, [cotizacion, cargada]);
 
@@ -59,7 +59,7 @@ export default function EditorPedido({ abierto, cotizacionId, opciones, onCerrar
     || (cotizacion.estado === 'aceptado' && cotizacion.pedidos.length === 0));
   const vencida = Boolean(cotizacion) && !respeta;
   const cotizadas = useMemo(
-    () => Object.fromEntries((cotizacion?.lineas ?? []).map((l) => [l.item_id, l])), [cotizacion]);
+    () => Object.fromEntries((cotizacion?.lineas ?? []).filter((l) => l.item_id).map((l) => [l.item_id, l])), [cotizacion]);
 
   const clientes = useQuery({ queryKey: ['sales-customers', ...scope], queryFn: () => listCustomers(activeCompanyId), enabled });
   const productos = useQuery({ queryKey: ['sales-products', ...scope], queryFn: () => listSaleProducts(activeCompanyId), enabled });
@@ -77,7 +77,9 @@ export default function EditorPedido({ abierto, cotizacionId, opciones, onCerrar
     enabled: enabled && can('ventas_de_todos', 'ver'), retry: false,
   });
 
-  const ids = lines.map((l) => l.itemId);
+  // Lo cotizado y vigente se respeta tal cual; lo demás sin cargar lleva el precio escrito acá.
+  const precioFijo = (l) => respeta && Boolean(l.presupuestoLinea);
+  const ids = lines.filter((l) => l.itemId).map((l) => l.itemId);
   const precios = useQuery({
     queryKey: ['order-prices', ...scope, form.clienteId, form.listaId, [...ids].sort().join(',')],
     queryFn: () => getSalePrices(activeCompanyId, form.clienteId, ids, form.listaId || null),
@@ -95,7 +97,11 @@ export default function EditorPedido({ abierto, cotizacionId, opciones, onCerrar
   const datos = form.clienteId && lines.length > 0 && lines.length <= 200 && cantidadesOk && (!cotizacionId || cargada)
     ? {
       cliente_id: form.clienteId,
-      lineas: lines.map((l) => ({
+      lineas: lines.map((l) => (l.suelto ? {
+        cantidad: l.quantity,
+        ...(precioFijo(l) ? { presupuesto_linea: l.presupuestoLinea }
+          : { suelto: { ...l.suelto, precio: Number(l.suelto.precio) || 0 } }),
+      } : {
         item_id: l.itemId,
         cantidad: l.quantity,
         ...(Number(l.discount) > 0
@@ -136,9 +142,9 @@ export default function EditorPedido({ abierto, cotizacionId, opciones, onCerrar
     setOcupado(true);
     setError('');
     try {
-      const precio = Object.fromEntries(vigente.lineas.map((l) => [l.item_id, l.precio_unitario]));
       const id = await createOrder(activeCompanyId, {
-        ...datos, lineas: datos.lineas.map((l) => ({ ...l, precio_esperado: precio[l.item_id] })),
+        ...datos, // La revisión devuelve los renglones en el mismo orden en que se enviaron.
+        lineas: datos.lineas.map((l, i) => ({ ...l, precio_esperado: vigente.lineas[i].precio_unitario })),
       }, solicitud);
       notifySuccess(vigente.requiere_autorizacion && !vigente.puede_autorizar ? 'Pedido enviado a autorizar' : 'Pedido confirmado',
         vigente.cliente_nombre);
@@ -207,7 +213,8 @@ export default function EditorPedido({ abierto, cotizacionId, opciones, onCerrar
             baseOf={baseOf} policy={topes} canDiscount={!respeta}
             onAdd={(item) => setLines((actual) => [...actual,
               { key: item.id, itemId: item.id, quantity: '1', discount: '', discountReason: '' }])}
-            onChange={cambiarLinea}
+            onChange={cambiarLinea} precioFijo={precioFijo}
+            onSuelto={can('ventas_productos_sueltos', 'ver') ? (linea) => setLines((actual) => [...actual, linea]) : undefined}
             onRemove={(key) => setLines((actual) => actual.filter((l) => l.key !== key))}
           />
 

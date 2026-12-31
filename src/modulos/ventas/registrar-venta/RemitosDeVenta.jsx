@@ -9,7 +9,8 @@ import { notifyError, notifySuccess } from '../../../compartido/utilidades/notif
 import { contar } from '../../../compartido/utilidades/plural';
 import RemitoVenta from '../../stock/remitos/RemitoVenta';
 import { voidDeliveryNote } from '../../stock/remitos/deliveryNotes';
-import { MARCAS } from '../pedidos/estadoPedido';
+import { situacionMarca } from '../../facturacion/compartido/estados';
+import { useMarcas } from '../../facturacion/compartido/marcas';
 
 const A_LA_VISTA = 5;
 
@@ -18,8 +19,9 @@ const A_LA_VISTA = 5;
  * Sirve también a quien no entra a Stock.
  */
 export default function RemitosDeVenta({ sale, notes, remitiendo, onCerrar, onActualizar }) {
-  const { activeCompanyId, activeCompany, can, planIncluye } = useAuth();
-  const marca = (note) => (planIncluye('facturacion') ? MARCAS[note.sale?.sales_order?.mark] : '');
+  const { activeCompanyId, activeCompany, can } = useAuth();
+  const marcas = useMarcas({ ventas: [sale.id] });
+  const marca = () => situacionMarca(marcas[sale.id])?.nombre ?? '';
   const [ocupado, setOcupado] = useState(false);
   const [todos, setTodos] = useState(false);
   const [anulando, setAnulando] = useState(null);
